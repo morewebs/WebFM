@@ -73,7 +73,9 @@ export type ToolName =
   | "image"
   | "oval"
   | "rectangle"
-  | "rounded";
+  | "rounded"
+  | "polygon"
+  | "star";
 export type LeftPanelName = "pages" | "layers" | "assets";
 
 export interface ShortcutActions {

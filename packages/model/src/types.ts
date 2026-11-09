@@ -324,6 +324,14 @@ export interface Shadow {
   inset: boolean;
 }
 
+/**
+ * A CSS clip-path shape. Polygon and star layers are ordinary frames whose
+ * box is clipped; rectangles and ovals keep using corner radius instead.
+ */
+export type ShapeClip =
+  | { type: "polygon"; sides: number; rotation?: number }
+  | { type: "star"; points: number; innerRadius: number; rotation?: number };
+
 export interface StyleProps {
   fill: Fill | null;
   border: Border | null;
@@ -337,6 +345,8 @@ export interface StyleProps {
   blendMode: string;
   /** Degrees. */
   rotate: number;
+  /** Polygon/star clip path; null or absent means a plain box. */
+  clip?: ShapeClip | null;
 }
 
 export interface TextProps {

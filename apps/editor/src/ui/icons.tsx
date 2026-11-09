@@ -21,6 +21,8 @@ export type IconName =
   | "stack"
   | "grid"
   | "oval"
+  | "polygon"
+  | "star"
   | "text"
   | "vector"
   | "image"
@@ -99,6 +101,10 @@ const strokePaths: Partial<Record<IconName, React.ReactNode>> = {
     </>
   ),
   oval: <circle cx="8" cy="8" r="5" />,
+  polygon: <path d="M8 2.75 13 5.9v4.2L8 13.25 3 10.1V5.9z" />,
+  star: (
+    <path d="m8 2.5 1.65 3.35 3.7.54-2.68 2.61.63 3.69L8 10.95l-3.3 1.74.63-3.69L2.65 6.39l3.7-.54z" />
+  ),
   image: (
     <>
       <rect x="2.75" y="3.25" width="10.5" height="9.5" rx="1" />

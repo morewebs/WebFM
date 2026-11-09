@@ -12,7 +12,7 @@ outside this project's scope.
   resize, text editing, layers, grouping/wrapping, core Style panel with
   solid/gradient/image fills, color styles, text styles, positioning modes,
   overflow X/Y/scroll, viewport sizing, min/max fields,
-  rectangle/rounded/oval tools, Google Fonts picker, rulers, guides and
+  rectangle/rounded/oval/polygon/star tools, Google Fonts picker, rulers, guides and
   smart-guide snapping, responsive breakpoints,
   components/instances/variants/property controls, instance style overrides,
   Appear/Hover/Tap effects, scroll effects,
@@ -33,7 +33,7 @@ outside this project's scope.
 | --- | --- | --- |
 | Canvas view | Done | Framer 3.0 geometry, dark tokens, extracted font/SVGs. |
 | Five-view switcher (Canvas/CMS/Localization/Analytics/Settings) | Partial | Canvas only; the other entries are disabled in the menu. |
-| Top bar tools (Insert, Layout, Text, Vector) | Partial | Insert menu, layout flyout, oval, text, vector placeholder. Missing rectangle/rounded/polygon/star/pen/link/scale tools. |
+| Top bar tools (Insert, Layout, Text, Vector) | Partial | Insert menu, layout flyout, text and vector placeholders; the shape flyout has Rectangle (R), Rounded (U), Oval (O), Polygon and Star. Missing pen/link/scale tools. |
 | Project name + branch | Partial | Branch pill is visual only; branching/version history missing. |
 | Preview button | Done | Overlay with breakpoint selector; missing fullscreen/highlights/inspect/responsive toggles. |
 | Publish button | Partial | Static export dialog; no versions/staging/domains/SEO/custom code. |
@@ -70,7 +70,7 @@ outside this project's scope.
 | Clipboard | Done | Cmd/Ctrl+C and V copy/paste layers with fresh ids (one clipboard shared with the context menu); Cmd/Ctrl+A selects every unlocked top-level layer; Cmd/Ctrl+L and Cmd/Ctrl+; toggle lock and visibility. |
 | Text editing (plain text) | Partial | The Text tool starts an empty layer with a caret; the box grows as you type and the layer beneath is hidden while editing. Enter adds a hard line break, Escape commits, and an empty layer is discarded on exit; double-click enters editing and selects the word under the pointer (Enter on a selected text does nothing, as measured in Framer). No rich text spans, links, lists or paragraph spacing. |
 | Draw tools: frame, stack, grid, oval, text, image | Done | |
-| Shape tools: rectangle, rounded, polygon, star | Partial | Rectangle (R), Rounded (U) and Oval (O) work; polygon/star/pen missing. |
+| Shape tools: rectangle, rounded, polygon, star | Partial | Rectangle (R), Rounded (U), Oval (O), Polygon and Star work; pen/vector editing missing. |
 | Pen/path/vector editing | Missing | |
 | Rotation, scale tool, link tool, sample color | Missing | |
 | Rulers, guides and smart-guide snapping | Done | Drag from a ruler to create, drag a guide to move, drag it off the page to delete; nodes snap to parent/sibling/page/guide edges and centers (4px screen threshold, Alt bypasses). Verified. |
@@ -165,7 +165,7 @@ outside this project's scope.
 3. ~~Positioning modes and overflow X/Y/Scroll, viewport sizing, min/max~~ — done and verified.
 4. ~~Google Fonts/custom font picker~~ — Google Fonts done; custom font upload
    remains.
-5. Shape tools: rectangle and rounded done; polygon/star still missing.
+5. ~~Shape tools: rectangle, rounded, oval, polygon, star~~ — done and verified.
 6. ~~Color styles and text styles in Assets~~ — done and verified.
 7. ~~Rulers/guides/smart guides and snapping~~ — done and verified.
 8. ~~Instance style overrides~~ — done and verified.

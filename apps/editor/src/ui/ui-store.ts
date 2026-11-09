@@ -10,7 +10,9 @@ export type EditorTool =
   | "image"
   | "oval"
   | "rectangle"
-  | "rounded";
+  | "rounded"
+  | "polygon"
+  | "star";
 export type LeftTab = "pages" | "layers" | "assets";
 export type RightTab = "agent" | "style";
 

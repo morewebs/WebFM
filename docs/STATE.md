@@ -2,15 +2,14 @@
 
 Living record. Update after every integrated milestone. Dates are absolute.
 
-**Updated:** 2026-11-08 13:33
+**Updated:** 2026-11-09
 
 ## Current milestone
 
 The core editor, component slice (including instance style overrides),
 interactions (Appear/Hover/Tap/Scroll), guides/snapping and linked color/text
-styles are built. Working through the remaining backlog: polygon/star,
-per-variant property defaults, richer interactions, then code components and
-CMS.
+styles are built. Working through the remaining backlog: per-variant property defaults,
+richer interactions, then code components and CMS.
 
 ## Areas
 
@@ -31,7 +30,7 @@ CMS.
 | Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, property controls with defaults/bindings, publish. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
-| Shape tools | partial | Rectangle (R), Rounded (U), Oval (O); polygon/star missing. |
+| Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
 | Grouping | done | Group/ungroup, Add frame/Add stack, Remove wrapper; one history entry; verified. |
 | Fill editor | done | Solid, linear/radial gradients (stops/angle), image fills (asset select/upload, fit, focus); verified. |
 | Context menus | done | Framer-style node/layer and empty-canvas menus with search, submenus and working actions; verified. |
@@ -226,6 +225,15 @@ CMS.
   scroll reveal pinning hover/tap, print-hidden scroll layers,
   component-root scroll effects not reaching the instance wrapper, and
   Text-tool creation not entering editing.
+- Shape tools (2026-11-09): the shape flyout now lists Polygon and Star next to
+  Rectangle/Rounded/Oval. Drawing either creates an ordinary frame with a
+  computed CSS clip-path; the Styles section shows Sides for a polygon and
+  Points + Ratio for a star, and the shape lives in `style.clip`, so published
+  CSS inherits the same clip-path from the shared renderer. Verified in the
+  running editor: a 220x160 polygon rendered a six-sided clip-path and a
+  180x180 star rendered ten alternating points, with the Points and Ratio
+  controls visible in the inspector. The default counts were not measured
+  against the live Framer shape tool while the machine was unattended.
 
 ## Next
 

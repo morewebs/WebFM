@@ -4,6 +4,7 @@ import {
   clampZoom,
   fitZoom,
   constrainDelta,
+  isDrawTool,
   nudgeDelta,
   resizeRect,
   resizeSizePatch,
@@ -144,5 +145,13 @@ describe("zoom to fit", () => {
 
   it("clamps to the editor zoom range", () => {
     expect(fitZoom(2000, 1200, 100, 100)).toBe(4);
+  });
+});
+
+describe("shape tools", () => {
+  it("treats polygon and star as draw tools", () => {
+    expect(isDrawTool("polygon")).toBe(true);
+    expect(isDrawTool("star")).toBe(true);
+    expect(isDrawTool("select")).toBe(false);
   });
 });

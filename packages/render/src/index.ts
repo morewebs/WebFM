@@ -19,6 +19,7 @@ export {
 export { PageView, renderNode } from "./render";
 export {
   type AssetUrlResolver,
+  clipPathFor,
   imageClassName,
   nodeClassName,
   resolveBoxStyles,

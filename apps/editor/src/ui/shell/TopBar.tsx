@@ -17,10 +17,18 @@ const SHAPE_TOOLS = [
   { tool: "rectangle", label: "Rectangle", shortcut: "R", icon: "frame" },
   { tool: "rounded", label: "Rounded", shortcut: "U", icon: "frame" },
   { tool: "oval", label: "Oval", shortcut: "O", icon: "oval" },
+  { tool: "polygon", label: "Polygon", shortcut: "", icon: "polygon" },
+  { tool: "star", label: "Star", shortcut: "", icon: "star" },
 ] as const;
 
 function isShapeTool(tool: EditorTool): boolean {
-  return tool === "rectangle" || tool === "rounded" || tool === "oval";
+  return (
+    tool === "rectangle" ||
+    tool === "rounded" ||
+    tool === "oval" ||
+    tool === "polygon" ||
+    tool === "star"
+  );
 }
 
 interface ShapeToolsMenuProps {

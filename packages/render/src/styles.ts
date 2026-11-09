@@ -8,6 +8,7 @@ import type {
   LayoutDistribution,
   Padding,
   PositionProps,
+  ShapeClip,
   SizeValue,
   TextContent,
   VerticalAlign,
@@ -260,6 +261,44 @@ function positionStyles(position: PositionProps, context: StyleContext): CSSProp
   return style;
 }
 
+/* --------------------------------------------------------------------- shape */
+
+/** Two-decimal percentage for a clip-path coordinate. */
+function percent(value: number): string {
+  return `${Math.round(value * 100) / 100}%`;
+}
+
+/**
+ * CSS polygon() for a regular polygon or star, fitted to the layer box. Angles
+ * start at twelve o'clock so a polygon with an odd number of sides points up.
+ */
+export function clipPathFor(clip: ShapeClip): string {
+  const rotation = clip.rotation ?? 0;
+  const point = (angleDeg: number, radius: number): string => {
+    const angle = ((angleDeg + rotation - 90) * Math.PI) / 180;
+    return `${percent(50 + Math.cos(angle) * radius * 50)} ${percent(
+      50 + Math.sin(angle) * radius * 50,
+    )}`;
+  };
+
+  if (clip.type === "polygon") {
+    const sides = Math.max(3, Math.round(clip.sides));
+    const points = Array.from({ length: sides }, (_, index) =>
+      point((360 / sides) * index, 1),
+    );
+    return `polygon(${points.join(", ")})`;
+  }
+
+  const points = Math.max(3, Math.round(clip.points));
+  const inner = Math.min(1, Math.max(0.05, clip.innerRadius));
+  const coordinates: string[] = [];
+  for (let index = 0; index < points; index += 1) {
+    coordinates.push(point((360 / points) * index, 1));
+    coordinates.push(point((360 / points) * (index + 0.5), inner));
+  }
+  return `polygon(${coordinates.join(", ")})`;
+}
+
 /* ---------------------------------------------------------------------- box */
 
 /** Resolves box, layout and fill props into CSS. Shared by editor and publish. */
@@ -347,6 +386,7 @@ export function resolveBoxStyles(
     style.mixBlendMode = props.style.blendMode as CSSProperties["mixBlendMode"];
   }
   if (props.style.rotate !== 0) style.transform = `rotate(${props.style.rotate}deg)`;
+  if (props.style.clip) style.clipPath = clipPathFor(props.style.clip);
 
   return style;
 }

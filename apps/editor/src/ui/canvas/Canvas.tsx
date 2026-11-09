@@ -255,7 +255,9 @@ export function isDrawTool(tool: EditorTool): boolean {
     tool === "image" ||
     tool === "oval" ||
     tool === "rectangle" ||
-    tool === "rounded"
+    tool === "rounded" ||
+    tool === "polygon" ||
+    tool === "star"
   );
 }
 
@@ -623,6 +625,34 @@ function createNodeForTool(
           position,
           size: fixedSize ?? DEFAULT_FRAME_SIZE,
           style: { radius: ROUNDED_RADIUS, fill: SHAPE_FILL, overflow: "visible" },
+        },
+      });
+    case "polygon":
+      return createFrame({
+        name: "Polygon",
+        props: {
+          position,
+          size: fixedSize ?? DEFAULT_FRAME_SIZE,
+          style: {
+            radius: RECTANGLE_RADIUS,
+            fill: SHAPE_FILL,
+            overflow: "visible",
+            clip: { type: "polygon", sides: 6 },
+          },
+        },
+      });
+    case "star":
+      return createFrame({
+        name: "Star",
+        props: {
+          position,
+          size: fixedSize ?? DEFAULT_FRAME_SIZE,
+          style: {
+            radius: RECTANGLE_RADIUS,
+            fill: SHAPE_FILL,
+            overflow: "visible",
+            clip: { type: "star", points: 5, innerRadius: 0.45 },
+          },
         },
       });
     case "image":

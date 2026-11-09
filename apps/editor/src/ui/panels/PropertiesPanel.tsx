@@ -2175,6 +2175,52 @@ function RadiusControl({ radius, onCommit }: RadiusControlProps) {
   );
 }
 
+interface ShapeControlProps {
+  clip: NonNullable<StyleProps["clip"]>;
+  onChange: (clip: NonNullable<StyleProps["clip"]>) => void;
+}
+
+function ShapeControl({ clip, onChange }: ShapeControlProps) {
+  if (clip.type === "polygon") {
+    return (
+      <div className="wfm-row">
+        <span className="wfm-row__label">Sides</span>
+        <NumberField
+          value={clip.sides}
+          ariaLabel="Polygon sides"
+          min={3}
+          max={64}
+          onCommit={(value) => onChange({ ...clip, sides: Math.round(value) })}
+        />
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="wfm-row">
+        <span className="wfm-row__label">Points</span>
+        <NumberField
+          value={clip.points}
+          ariaLabel="Star points"
+          min={3}
+          max={64}
+          onCommit={(value) => onChange({ ...clip, points: Math.round(value) })}
+        />
+      </div>
+      <div className="wfm-row">
+        <span className="wfm-row__label">Ratio</span>
+        <NumberField
+          value={Math.round(clip.innerRadius * 100)}
+          ariaLabel="Star ratio"
+          min={5}
+          max={100}
+          onCommit={(value) => onChange({ ...clip, innerRadius: value / 100 })}
+        />
+      </div>
+    </>
+  );
+}
+
 interface ShadowControlProps {
   shadows: Shadow[];
   onAdd: () => void;
@@ -2318,6 +2364,10 @@ function StylesSection({
             if (key) write({ radius: { [key]: value } });
           }}
         />
+      ) : null}
+
+      {style.clip ? (
+        <ShapeControl clip={style.clip} onChange={(clip) => write({ clip })} />
       ) : null}
 
       {visible.includes("shadow") ? (
