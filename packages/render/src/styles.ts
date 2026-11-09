@@ -387,6 +387,18 @@ export function resolveBoxStyles(
   }
   if (props.style.rotate !== 0) style.transform = `rotate(${props.style.rotate}deg)`;
   if (props.style.clip) style.clipPath = clipPathFor(props.style.clip);
+  if (props.style.blur !== undefined && props.style.blur > 0) {
+    style.filter = `blur(${props.style.blur}px)`;
+  }
+  if (props.style.backdropBlur !== undefined && props.style.backdropBlur > 0) {
+    style.backdropFilter = `blur(${props.style.backdropBlur}px)`;
+  }
+  if (props.style.cursor !== undefined && props.style.cursor !== "auto") {
+    style.cursor = props.style.cursor as CSSProperties["cursor"];
+  }
+  if (props.style.userSelect !== undefined && props.style.userSelect !== "auto") {
+    style.userSelect = props.style.userSelect;
+  }
 
   return style;
 }

@@ -218,6 +218,10 @@ export function defaultStyle(): StyleProps {
     overflow: "clip",
     blendMode: "normal",
     rotate: 0,
+    blur: 0,
+    backdropBlur: 0,
+    cursor: "auto",
+    userSelect: "auto",
   };
 }
 

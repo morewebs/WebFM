@@ -31,6 +31,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
 | CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text and image bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
+| Visual effects, cursor, user select | done | Blur and Backdrop blur (0-200px) from the Styles + menu, a dedicated Cursor section with CSS keyword select, and User Select in Styles. The shared resolver emits filter, backdrop-filter, cursor and user-select for inline editor styles and publish CSS; instance overrides carry them. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
 | Grouping | done | Group/ungroup, Add frame/Add stack, Remove wrapper; one history entry; verified. |
@@ -322,6 +323,14 @@ remaining backlog is richer interactions and deeper CMS features.
   icon; choosing site-cover.png restored it. The published article used the
   cover asset, and the changes persisted through autosave.
 
+- Visual effects, cursor and user select (2026-11-09): added Blur and Backdrop
+  blur through the Styles + menu, set 8px and 6px on a frame, chose Pointer in
+  the dedicated Cursor section and None for User Select. The canvas computed
+  filter: blur(8px), backdrop-filter: blur(6px), cursor: pointer and
+  user-select: none; autosave persisted all four under the frame's base style.
+  Static publish (`pub_j8sgp111flpv`) emitted the same declarations for
+  `.wfm-node_4d0j145te2ft` in the Desktop, Tablet and Phone media blocks.
+
 ## Next
 
 1. More interactions.
@@ -384,3 +393,7 @@ remaining backlog is richer interactions and deeper CMS features.
 - Settings covers site title, description, canonical URL, favicon and social
   image. Custom site code, redirects, robots.txt, analytics and localization are
   not built.
+
+- Visual effects cover one layer blur and one backdrop blur (0-200px) plus CSS
+  keyword cursors. Custom cursor images, stacked filters and other CSS filters
+  are not built.

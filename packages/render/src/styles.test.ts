@@ -1,5 +1,8 @@
+import type { BoxProps } from "@webfm/model";
+import { defaultBoxProps } from "@webfm/model";
 import { describe, expect, it } from "vitest";
-import { clipPathFor } from "./styles";
+import { styleToCss } from "./css";
+import { clipPathFor, resolveBoxStyles } from "./styles";
 
 describe("shape clip paths", () => {
   it("builds a regular polygon with a vertex at the top", () => {
@@ -24,5 +27,36 @@ describe("shape clip paths", () => {
     expect(clipPathFor({ type: "star", points: 2, innerRadius: 0 })).toContain(
       "polygon(",
     );
+  });
+});
+
+function box(style: Partial<BoxProps["style"]>): BoxProps {
+  const base = defaultBoxProps();
+  return { ...base, style: { ...base.style, ...style } };
+}
+
+describe("visual style properties", () => {
+  it("resolves blur, backdrop blur, cursor and user-select", () => {
+    const resolved = resolveBoxStyles(
+      box({ blur: 8, backdropBlur: 4, cursor: "pointer", userSelect: "none" }),
+      { parentLayout: "root" },
+    );
+    expect(resolved.filter).toBe("blur(8px)");
+    expect(resolved.backdropFilter).toBe("blur(4px)");
+    expect(resolved.cursor).toBe("pointer");
+    expect(resolved.userSelect).toBe("none");
+  });
+
+  it("publishes them through the shared CSS serializer", () => {
+    const css = styleToCss(
+      resolveBoxStyles(
+        box({ blur: 8, backdropBlur: 6, cursor: "pointer", userSelect: "none" }),
+        { parentLayout: "root" },
+      ),
+    );
+    expect(css).toContain("filter: blur(8px);");
+    expect(css).toContain("backdrop-filter: blur(6px);");
+    expect(css).toContain("cursor: pointer;");
+    expect(css).toContain("user-select: none;");
   });
 });

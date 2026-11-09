@@ -402,6 +402,14 @@ export interface StyleProps {
   rotate: number;
   /** Polygon/star clip path; null or absent means a plain box. */
   clip?: ShapeClip | null;
+  /** Blur radius in pixels applied to the layer. */
+  blur?: number;
+  /** Blur radius in pixels applied to the layer's backdrop. */
+  backdropBlur?: number;
+  /** CSS cursor keyword. */
+  cursor?: string;
+  /** CSS user-select behavior. */
+  userSelect?: "auto" | "none" | "text" | "all";
 }
 
 export interface TextProps {

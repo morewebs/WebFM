@@ -114,6 +114,25 @@ const OVERFLOW_AXIS_OPTIONS = [
   { value: "scroll", label: "Scroll" },
 ] as const;
 
+const CURSOR_OPTIONS = [
+  { value: "auto", label: "Auto" },
+  { value: "default", label: "Default" },
+  { value: "pointer", label: "Pointer" },
+  { value: "text", label: "Text" },
+  { value: "move", label: "Move" },
+  { value: "grab", label: "Grab" },
+  { value: "grabbing", label: "Grabbing" },
+  { value: "crosshair", label: "Crosshair" },
+  { value: "not-allowed", label: "Not allowed" },
+] as const;
+
+const USER_SELECT_OPTIONS = [
+  { value: "auto", label: "Auto" },
+  { value: "none", label: "None" },
+  { value: "text", label: "Text" },
+  { value: "all", label: "All" },
+] as const;
+
 const POSITION_MODE_OPTIONS = [
   { value: "relative", label: "Relative" },
   { value: "absolute", label: "Absolute" },
@@ -161,6 +180,8 @@ const STYLE_PROPERTIES = [
   { id: "border", label: "Border" },
   { id: "radius", label: "Radius" },
   { id: "shadow", label: "Shadow" },
+  { id: "blur", label: "Blur" },
+  { id: "backdropBlur", label: "Backdrop blur" },
   { id: "opacity", label: "Opacity" },
   { id: "overflow", label: "Overflow" },
   { id: "userSelect", label: "User Select" },
@@ -2444,6 +2465,34 @@ function StylesSection({
         />
       ) : null}
 
+      {visible.includes("blur") ? (
+        <div className="wfm-row">
+          <span className="wfm-row__label">Blur</span>
+          <NumberField
+            value={style.blur ?? 0}
+            min={0}
+            max={200}
+            onCommit={(value) => write({ blur: value })}
+            ariaLabel="Blur"
+          />
+          <span className="wfm-pp__unit">PX</span>
+        </div>
+      ) : null}
+
+      {visible.includes("backdropBlur") ? (
+        <div className="wfm-row">
+          <span className="wfm-row__label">Backdrop blur</span>
+          <NumberField
+            value={style.backdropBlur ?? 0}
+            min={0}
+            max={200}
+            onCommit={(value) => write({ backdropBlur: value })}
+            ariaLabel="Backdrop blur"
+          />
+          <span className="wfm-pp__unit">PX</span>
+        </div>
+      ) : null}
+
       {visible.includes("opacity") ? (
         <OpacityControl opacity={style.opacity} onChange={(opacity) => write({ opacity })} />
       ) : null}
@@ -2515,9 +2564,20 @@ function StylesSection({
       {visible.includes("userSelect") ? (
         <div className="wfm-row">
           <span className="wfm-row__label">User Select</span>
-          <span className="wfm-style-value">
-            <span className="wfm-pp__value-text wfm-pp__muted">Not in this build</span>
-          </span>
+          <select
+            className="wfm-select wfm-row__grow"
+            value={style.userSelect ?? "auto"}
+            aria-label="User select"
+            onChange={(event) =>
+              write({ userSelect: event.target.value as StyleProps["userSelect"] })
+            }
+          >
+            {USER_SELECT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       ) : null}
     </Section>
@@ -3103,6 +3163,11 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
           ))}
         </Section>
       ) : null}
+      <CursorSection
+        nodeId={node.id}
+        style={effectiveStyle}
+        writeStyle={(patch) => updateInstanceStyle(node.id, patch)}
+      />
       <EffectsSection node={node} target={target} />
       <StylesSection
         nodeId={node.id}
@@ -3246,6 +3311,38 @@ const EFFECT_DEFAULTS: Record<InteractionTrigger, InteractionEffect> = {
 };
 
 const MAX_EFFECT_TIME = 10000;
+
+interface CursorSectionProps {
+  nodeId: NodeId;
+  style: StyleProps;
+  /** Overrides the default `updateBox` write, e.g. for instance style overrides. */
+  writeStyle?: (patch: DeepPartial<StyleProps>) => void;
+}
+
+function CursorSection({ nodeId, style, writeStyle }: CursorSectionProps) {
+  const updateBox = useProjectStore((state) => state.updateBox);
+  const write =
+    writeStyle ?? ((patch: DeepPartial<StyleProps>) => updateBox(nodeId, { style: patch }));
+
+  return (
+    <Section title="Cursor" showAdd={false}>
+      <div className="wfm-row">
+        <select
+          className="wfm-select wfm-row__grow"
+          value={style.cursor ?? "auto"}
+          aria-label="Cursor"
+          onChange={(event) => write({ cursor: event.target.value })}
+        >
+          {CURSOR_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Section>
+  );
+}
 
 interface EffectsAddMenuProps {
   onAdd: (trigger: InteractionTrigger) => void;
@@ -3857,7 +3954,7 @@ function NodeInspector({
         breakpoints={project.breakpoints}
       />
       <Section title="Overlays" placeholder />
-      <Section title="Cursor" placeholder />
+      <CursorSection nodeId={node.id} style={box.style} />
       <EffectsSection node={node} target={target} />
       <StylesSection nodeId={node.id} style={box.style} project={project} />
       {component ? (
