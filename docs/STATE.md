@@ -380,6 +380,13 @@ remaining backlog is richer interactions and deeper CMS features.
   inline property, computed back to normal, and the project ended at version
   143.
 
+- Custom easing (2026-11-09): switched the Star loop effect from Ease to
+  Custom, entered 0.2, 0, 0.8, 1; autosave persisted cubic-bezier with the
+  custom points, and published styles.css emitted
+  cubic-bezier(0.2, 0, 0.8, 1) in all three breakpoint loop animations.
+  Switching back to Ease restored preset timing; the custom values remain
+  available if Custom is selected again (version 146).
+
 ## Next
 
 1. More interactions.
@@ -460,3 +467,6 @@ remaining backlog is richer interactions and deeper CMS features.
 
 - Blend modes are the CSS keyword list only; isolation, backdrop and custom
   composite operations are not exposed.
+
+- Custom easing is a cubic-bezier field only; there is no visual curve editor or
+  spring easing.

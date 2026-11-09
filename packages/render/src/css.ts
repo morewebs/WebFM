@@ -129,23 +129,29 @@ function baseTransform(styles: CSSProperties): string | undefined {
   return typeof styles.transform === "string" ? styles.transform : undefined;
 }
 
+function easingCss(interaction: Interaction): string {
+  if (interaction.easing !== "cubic-bezier") return interaction.easing;
+  const [x1, y1, x2, y2] = interaction.customEasing ?? [0.4, 0, 0.2, 1];
+  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
+}
+
 function interactionTransition(interaction: Interaction): string {
-  const timing = `${interaction.duration}ms ${interaction.easing} ${interaction.delay}ms`;
+  const timing = `${interaction.duration}ms ${easingCss(interaction)} ${interaction.delay}ms`;
   return `opacity ${timing}, transform ${timing}`;
 }
 
 function appearAnimation(interaction: Interaction, breakpointId?: string): string {
-  return `${animationName(interaction.id, "appear", breakpointId)} ${interaction.duration}ms ${interaction.easing} ${interaction.delay}ms both`;
+  return `${animationName(interaction.id, "appear", breakpointId)} ${interaction.duration}ms ${easingCss(interaction)} ${interaction.delay}ms both`;
 }
 
 function loopAnimation(interaction: Interaction, breakpointId?: string): string {
-  return `${animationName(interaction.id, "loop", breakpointId)} ${interaction.duration}ms ${interaction.easing} ${interaction.delay}ms infinite alternate`;
+  return `${animationName(interaction.id, "loop", breakpointId)} ${interaction.duration}ms ${easingCss(interaction)} ${interaction.delay}ms infinite alternate`;
 }
 
 function scrollAnimation(interaction: Interaction, breakpointId?: string): string {
   // `backwards` covers the delay without leaving the finished animation
   // filling opacity/transform forever, which would pin :hover/:active.
-  return `${animationName(interaction.id, "scroll", breakpointId)} ${interaction.duration}ms ${interaction.easing} ${interaction.delay}ms backwards`;
+  return `${animationName(interaction.id, "scroll", breakpointId)} ${interaction.duration}ms ${easingCss(interaction)} ${interaction.delay}ms backwards`;
 }
 
 /** Base styles plus the node's appear animation and hover/tap transition. */

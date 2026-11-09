@@ -144,7 +144,7 @@ outside this project's scope.
 | Show overlay / set variant actions | Missing | |
 | Trigger conditions (cookies, params, visited pages, forms, link click) | Missing | |
 | Page transitions/view transitions | Missing | |
-| Custom easing | Missing | |
+| Custom easing | Done | Ease In Out preset plus a Custom cubic-bezier field (four numbers, x values 0-1); the renderer emits the curve in transitions and keyframes. Custom control points are retained when switching back to a preset. |
 
 ## Content and platform
 

@@ -764,6 +764,11 @@
   min-width: 0;
 }
 
+.wfm-pp__effect-bezier {
+  flex: 1;
+  min-width: 0;
+}
+
 /* ------------------------------------------------------- min/max sizing */
 
 .wfm-pp__minmax {

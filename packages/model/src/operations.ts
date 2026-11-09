@@ -859,8 +859,16 @@ const INTERACTION_TRIGGERS: readonly InteractionTrigger[] = [
 ];
 const INTERACTION_EFFECTS: readonly InteractionEffect[] = ["fade", "slide", "scale"];
 const INTERACTION_DIRECTIONS: readonly InteractionDirection[] = ["up", "down", "left", "right"];
-const INTERACTION_EASINGS: readonly InteractionEasing[] = ["ease", "linear", "ease-in", "ease-out"];
+const INTERACTION_EASINGS: readonly InteractionEasing[] = [
+  "ease",
+  "linear",
+  "ease-in",
+  "ease-out",
+  "ease-in-out",
+  "cubic-bezier",
+];
 const MAX_INTERACTION_TIME = 10000;
+const DEFAULT_CUBIC_BEZIER: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
 /** Input for `addInteraction`: an interaction without, or with, an id. */
 export type InteractionInput = Omit<Interaction, "id"> & { id?: string };
@@ -873,6 +881,22 @@ function assertOneOf<T extends string>(
   if (!allowed.includes(value as T)) {
     throw new Error(
       `Interaction ${field} must be one of ${allowed.map((entry) => `"${entry}"`).join(", ")}, received "${String(value)}".`,
+    );
+  }
+}
+
+function assertCubicBezier(value: unknown): asserts value is [number, number, number, number] {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 4 ||
+    !value.every((entry) => typeof entry === "number" && Number.isFinite(entry)) ||
+    value[0] < 0 ||
+    value[0] > 1 ||
+    value[2] < 0 ||
+    value[2] > 1
+  ) {
+    throw new Error(
+      "Interaction customEasing must be four finite numbers with x values from 0 to 1.",
     );
   }
 }
@@ -892,6 +916,12 @@ function validateInteraction(input: Partial<InteractionInput>): void {
     assertOneOf("direction", input.direction, INTERACTION_DIRECTIONS);
   }
   if (input.easing !== undefined) assertOneOf("easing", input.easing, INTERACTION_EASINGS);
+  if (input.customEasing !== undefined && input.customEasing !== null) {
+    assertCubicBezier(input.customEasing);
+  }
+  if (input.easing === "cubic-bezier") {
+    assertCubicBezier(input.customEasing ?? DEFAULT_CUBIC_BEZIER);
+  }
   if (input.duration !== undefined) assertInteractionTime("duration", input.duration);
   if (input.delay !== undefined) assertInteractionTime("delay", input.delay);
 }
@@ -928,6 +958,9 @@ export function addInteraction(
   }
 
   const { id: _ignored, ...fields } = input;
+  if (fields.easing === "cubic-bezier" && fields.customEasing === undefined) {
+    fields.customEasing = [...DEFAULT_CUBIC_BEZIER];
+  }
   interactions.push({ id, ...fields });
   return id;
 }
@@ -949,6 +982,10 @@ export function updateInteraction(
   if (patch.duration !== undefined) interaction.duration = patch.duration;
   if (patch.delay !== undefined) interaction.delay = patch.delay;
   if (patch.easing !== undefined) interaction.easing = patch.easing;
+  if (patch.customEasing !== undefined) interaction.customEasing = patch.customEasing;
+  if (patch.easing === "cubic-bezier" && interaction.customEasing == null) {
+    interaction.customEasing = [...DEFAULT_CUBIC_BEZIER];
+  }
 }
 
 /** Removes an effect from a node. */

@@ -3348,7 +3348,18 @@ const EFFECT_EASINGS: ReadonlyArray<EffectOption<InteractionEasing>> = [
   { value: "linear", label: "Linear" },
   { value: "ease-in", label: "Ease In" },
   { value: "ease-out", label: "Ease Out" },
+  { value: "ease-in-out", label: "Ease In Out" },
+  { value: "cubic-bezier", label: "Custom" },
 ];
+
+function parseCubicBezier(value: string): [number, number, number, number] | null {
+  const parts = value.split(",").map((entry) => Number(entry.trim()));
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return null;
+  const x1 = parts[0]!;
+  const x2 = parts[2]!;
+  if (x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1) return null;
+  return parts as [number, number, number, number];
+}
 
 /** Framer's defaults: Appear and Scroll fade, Hover and Tap scale. */
 const EFFECT_DEFAULTS: Record<InteractionTrigger, InteractionEffect> = {
@@ -3619,6 +3630,23 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                   </select>
                 </label>
               </div>
+              {interaction.easing === "cubic-bezier" ? (
+                <div className="wfm-row wfm-pp__effect-row">
+                  <label className="wfm-pp__effect-control wfm-pp__effect-control--grow">
+                    <span className="wfm-row__label wfm-pp__effect-label">Bezier</span>
+                    <TextCommitField
+                      value={(interaction.customEasing ?? [0.4, 0, 0.2, 1]).join(", ")}
+                      onCommit={(value) => {
+                        const custom = parseCubicBezier(value);
+                        if (custom) updateEffect(interaction.id, { customEasing: custom });
+                      }}
+                      ariaLabel="Custom easing"
+                      className="wfm-pp__effect-bezier"
+                      placeholder="0.4, 0, 0.2, 1"
+                    />
+                  </label>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

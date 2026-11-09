@@ -99,6 +99,15 @@ describe("interaction appear effects", () => {
     expect(css).toContain("from { opacity: 0; transform: translate3d(16px, 0, 0) rotate(15deg); }");
     expect(css).toContain("to { opacity: 0.5; transform: rotate(15deg); }");
   });
+
+  it("emits a custom cubic-bezier timing function", () => {
+    const card = createFrame({ id: "node_custom_ease" });
+    card.interactions = [effect({ easing: "cubic-bezier", customEasing: [0.2, 0, 0.8, 1] })];
+
+    const css = cssFor([card]);
+
+    expect(css).toContain("cubic-bezier(0.2, 0, 0.8, 1)");
+  });
 });
 
 describe("interaction hover and tap effects", () => {

@@ -177,7 +177,13 @@ export type InteractionTrigger =
   | "loop";
 export type InteractionEffect = "fade" | "slide" | "scale";
 export type InteractionDirection = "up" | "down" | "left" | "right";
-export type InteractionEasing = "ease" | "linear" | "ease-in" | "ease-out";
+export type InteractionEasing =
+  | "ease"
+  | "linear"
+  | "ease-in"
+  | "ease-out"
+  | "ease-in-out"
+  | "cubic-bezier";
 
 /** One Appear, Scroll, Hover, Tap, Press, Drag or Loop effect on a node. */
 export interface Interaction {
@@ -191,6 +197,8 @@ export interface Interaction {
   /** Milliseconds. */
   delay: number;
   easing: InteractionEasing;
+  /** Cubic-bezier control points when easing is "cubic-bezier". */
+  customEasing?: [number, number, number, number] | null;
 }
 
 export interface NodeBase<P> {

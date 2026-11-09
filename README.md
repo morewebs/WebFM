@@ -46,7 +46,8 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - Settings: site title, description, canonical URL, favicon and social image;
   published pages emit the title, description, favicon and Open Graph tags.
 - Custom breakpoints (add/remove) and Appear/Hover/Tap/Press/Drag/Scroll/Loop
-  effects with Fade/Slide/Scale, duration, delay and easing.
+  effects with Fade/Slide/Scale, duration, delay, Ease In Out and custom
+  cubic-bezier easing.
 - Preview and a pluggable static publish pipeline with assets and zip download.
 
 Not built yet: auth/cloud deployment, hosting,

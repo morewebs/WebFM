@@ -1032,6 +1032,28 @@ describe("interactions", () => {
     expect(interactionsOf(removed.project, "hero")).toEqual([]);
   });
 
+  it("accepts ease-in-out and custom cubic-bezier easing", () => {
+    const eased = run(seeded, (draft) =>
+      addInteraction(draft, { pageId, nodeId: "hero" }, {
+        ...DEFAULT_INTERACTION,
+        easing: "ease-in-out",
+      }),
+    );
+    expect(interactionsOf(eased.project, "hero")[0]?.easing).toBe("ease-in-out");
+
+    const custom = run(seeded, (draft) =>
+      addInteraction(draft, { pageId, nodeId: "hero" }, {
+        ...DEFAULT_INTERACTION,
+        easing: "cubic-bezier",
+        customEasing: [0.2, 0, 0.8, 1],
+      }),
+    );
+    expect(interactionsOf(custom.project, "hero")[0]).toMatchObject({
+      easing: "cubic-bezier",
+      customEasing: [0.2, 0, 0.8, 1],
+    });
+  });
+
   it("accepts a scroll interaction and updates or removes it", () => {
     const added = run(seeded, (draft) =>
       addInteraction(draft, { pageId, nodeId: "hero" }, {
@@ -1130,6 +1152,8 @@ describe("interactions", () => {
       { effect: "blur" as unknown as InteractionEffect },
       { direction: "diagonal" as unknown as InteractionDirection },
       { easing: "spring" as unknown as InteractionEasing },
+      { easing: "cubic-bezier", customEasing: [1.2, 0, 0.2, 1] },
+      { easing: "cubic-bezier", customEasing: [0, 0, 0] as unknown as [number, number, number, number] },
       { duration: -1 },
       { duration: 10001 },
       { duration: 12.5 },
