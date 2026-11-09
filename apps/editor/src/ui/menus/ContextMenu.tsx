@@ -444,6 +444,11 @@ export function ContextMenu() {
       entries.push(
         menuItem("Create Component", {
           shortcut: "Ctrl+Alt+K",
+          disabled: target.type === "codeComponent",
+          note:
+            target.type === "codeComponent"
+              ? "Code components cannot become design components"
+              : undefined,
           run: run(() => createComponentAt(target.id)),
         }),
       );
