@@ -25,6 +25,7 @@ export {
   projectFontHrefs,
 } from "./fonts";
 export { PageView, renderNode } from "./render";
+export { pageTransitionCss } from "./transitions";
 export {
   type AssetUrlResolver,
   clipPathFor,

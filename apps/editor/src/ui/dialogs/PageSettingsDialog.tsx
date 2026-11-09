@@ -3,7 +3,14 @@
  * binding and any background fill are edited locally and committed as one
  * history entry.
  */
-import { type CollectionId, type Fill, updatePage } from "@webfm/model";
+import {
+  type CollectionId,
+  type Fill,
+  type InteractionDirection,
+  type InteractionEasing,
+  type PageTransition,
+  updatePage,
+} from "@webfm/model";
 import { type ReactElement, useEffect, useState } from "react";
 import { useProjectStore } from "../../state/project-store";
 import { Icon } from "../icons";
@@ -20,6 +27,28 @@ function pageSlug(value: string): string {
       .replace(/^-+|-+$/g, "") || "page"
   );
 }
+
+const PAGE_TRANSITION_DIRECTIONS: ReadonlyArray<{
+  value: InteractionDirection;
+  label: string;
+}> = [
+  { value: "up", label: "Up" },
+  { value: "down", label: "Down" },
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+];
+
+const PAGE_TRANSITION_EASINGS: ReadonlyArray<{
+  value: InteractionEasing;
+  label: string;
+}> = [
+  { value: "ease", label: "Ease" },
+  { value: "linear", label: "Linear" },
+  { value: "ease-in", label: "Ease In" },
+  { value: "ease-out", label: "Ease Out" },
+  { value: "ease-in-out", label: "Ease In Out" },
+  { value: "cubic-bezier", label: "Custom" },
+];
 
 export function PageSettingsDialog(): ReactElement | null {
   const pageSettingsId = useUIStore((state) => state.pageSettingsId);
@@ -39,6 +68,9 @@ export function PageSettingsDialog(): ReactElement | null {
   );
   const [headCode, setHeadCode] = useState(page?.customHeadCode ?? "");
   const [bodyCode, setBodyCode] = useState(page?.customBodyCode ?? "");
+  const [transition, setTransition] = useState<PageTransition | null>(
+    page?.transition ?? null,
+  );
 
   useEffect(() => {
     if (!page) {
@@ -51,6 +83,7 @@ export function PageSettingsDialog(): ReactElement | null {
     setCollectionId(page.collectionId ?? null);
     setHeadCode(page.customHeadCode ?? "");
     setBodyCode(page.customBodyCode ?? "");
+    setTransition(page.transition ?? null);
   }, [page?.id, pageSettingsId, closePageSettings]);
 
   useEffect(() => {
@@ -82,6 +115,7 @@ export function PageSettingsDialog(): ReactElement | null {
         collectionId,
         customHeadCode: headCode,
         customBodyCode: bodyCode,
+        transition,
       });
     });
     closePageSettings();
@@ -194,6 +228,108 @@ export function PageSettingsDialog(): ReactElement | null {
               onChange={(event) => setBodyCode(event.target.value)}
             />
           </label>
+
+          <div className="wfm-page-settings__row">
+            <span className="wfm-page-settings__label">Transition</span>
+            <select
+              className="wfm-select wfm-page-settings__input"
+              value={transition?.effect ?? "none"}
+              aria-label="Page transition"
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "none") {
+                  setTransition(null);
+                  return;
+                }
+                setTransition({
+                  effect: value as PageTransition["effect"],
+                  direction: transition?.direction ?? "down",
+                  duration: transition?.duration ?? 500,
+                  easing: transition?.easing ?? "ease",
+                  customEasing: transition?.customEasing ?? null,
+                });
+              }}
+            >
+              <option value="none">None</option>
+              <option value="fade">Fade</option>
+              <option value="slide">Slide</option>
+            </select>
+          </div>
+
+          {transition ? (
+            <>
+              {transition.effect === "slide" ? (
+                <div className="wfm-page-settings__row">
+                  <span className="wfm-page-settings__label">Direction</span>
+                  <select
+                    className="wfm-select wfm-page-settings__input"
+                    value={transition.direction}
+                    aria-label="Page transition direction"
+                    onChange={(event) =>
+                      setTransition({
+                        ...transition,
+                        direction: event.target.value as InteractionDirection,
+                      })
+                    }
+                  >
+                    {PAGE_TRANSITION_DIRECTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+
+              <div className="wfm-page-settings__row">
+                <span className="wfm-page-settings__label">Duration</span>
+                <input
+                  type="number"
+                  className="wfm-field wfm-page-settings__input"
+                  min={0}
+                  max={10000}
+                  step={50}
+                  value={transition.duration}
+                  aria-label="Page transition duration"
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (!Number.isFinite(value)) return;
+                    setTransition({
+                      ...transition,
+                      duration: Math.min(10000, Math.max(0, Math.round(value))),
+                    });
+                  }}
+                />
+                <span className="wfm-pp__unit">ms</span>
+              </div>
+
+              <div className="wfm-page-settings__row">
+                <span className="wfm-page-settings__label">Easing</span>
+                <select
+                  className="wfm-select wfm-page-settings__input"
+                  value={transition.easing}
+                  aria-label="Page transition easing"
+                  onChange={(event) => {
+                    const easing = event.target.value as InteractionEasing;
+                    setTransition({
+                      ...transition,
+                      easing,
+                      customEasing:
+                        easing === "cubic-bezier"
+                          ? (transition.customEasing ?? [0.4, 0, 0.2, 1])
+                          : transition.customEasing,
+                    });
+                  }}
+                >
+                  {PAGE_TRANSITION_EASINGS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          ) : null}
 
           {boundCollection ? (
             <p className="wfm-page-settings__note">

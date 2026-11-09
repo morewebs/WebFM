@@ -118,6 +118,16 @@ export interface Guide {
   position: number;
 }
 
+export type PageTransitionEffect = "fade" | "slide";
+
+export interface PageTransition {
+  effect: PageTransitionEffect;
+  direction: InteractionDirection;
+  duration: number;
+  easing: InteractionEasing;
+  customEasing?: [number, number, number, number] | null;
+}
+
 export interface Page {
   id: PageId;
   name: string;
@@ -136,6 +146,8 @@ export interface Page {
   customHeadCode?: string;
   /** Raw HTML appended before this page's body closes when published. */
   customBodyCode?: string;
+  /** Enter animation played when Preview or a published page loads. */
+  transition?: PageTransition | null;
 }
 
 /**

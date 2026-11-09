@@ -693,6 +693,12 @@ describe("static adapter site settings", () => {
     const home = page("Home", "/", [textNode("node_home", "Home")], "home");
     home.customHeadCode = '<meta name="page" content="yes">';
     home.customBodyCode = "<script>window.page = true;</script>";
+    home.transition = {
+      effect: "fade",
+      direction: "down",
+      duration: 400,
+      easing: "ease",
+    };
     const project = projectWithPages(
       [home, page("About", "/about", [textNode("node_about", "About")], "about")],
       "Acme",
@@ -741,6 +747,9 @@ describe("static adapter site settings", () => {
     const aboutHtml = result.files["about/index.html"] as string;
     expect(aboutHtml).not.toContain('<meta name="page" content="yes">');
     expect(aboutHtml).not.toContain("<script>window.page = true;</script>");
+    expect(html).toContain("@keyframes wfm-page-enter");
+    expect(html).toContain(".wfm-page { animation: wfm-page-enter 400ms ease 0ms both; }");
+    expect(aboutHtml).not.toContain("@keyframes wfm-page-enter");
     expect(result.files["robots.txt"]).toBe("User-agent: *\nAllow: /");
   });
 

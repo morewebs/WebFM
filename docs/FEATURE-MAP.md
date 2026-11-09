@@ -143,7 +143,7 @@ outside this project's scope.
 | Scroll effects | Partial | Scroll trigger with Fade/Slide/Scale, direction, duration, delay and easing; all scroll effects on a layer compose into one reveal that runs once when it enters the viewport. Published CSS hides layers only under `.wfm-js`; the static exporter emits `webfm-scroll.js` (IntersectionObserver, dependency-free) and Preview mirrors it with an effect. Verified; hover/tap still work after reveal, print shows final states, and variant-root effects apply to instances. No parallax, speed, sticky or scroll-linked transforms; no scroll variants. |
 | Show overlay / set variant actions | Missing | |
 | Trigger conditions (cookies, params, visited pages, forms, link click) | Missing | |
-| Page transitions/view transitions | Missing | |
+| Page transitions/view transitions | Partial | Page settings selects Fade or Slide with direction, duration and easing; Preview and published pages play the enter animation, and reduced motion disables it. Route-to-route exit transitions and the View Transitions API are not built. |
 | Custom easing | Done | Ease In Out preset plus a Custom cubic-bezier field (four numbers, x values 0-1); the renderer emits the curve in transitions and keyframes. Custom control points are retained when switching back to a preset. |
 
 ## Content and platform

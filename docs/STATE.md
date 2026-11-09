@@ -24,7 +24,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Editor shell | done | Exact Framer 3.0 geometry (51px top bar, 260px panels), extracted Inter UI font and chrome SVGs. |
 | Canvas | done | Select, move, resize, text edit, draw tools, zoom/pan, breakpoint bar states, component stage and bar. |
 | Panels | done | Layers (component breadcrumb, instance purple accent, Create/Edit component), Pages, Assets (Components, Colors, Text styles, Images), Properties (instance inspector), Insert, menus, Publish dialog, Preview. |
-| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, any background fill (solid, gradient or image), page head/body code and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Page templates are saved and applied from Assets. Verified. |
+| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, any background fill (solid, gradient or image), page head/body code, an optional enter transition and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Page templates are saved and applied from Assets. Verified. |
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
@@ -503,10 +503,17 @@ Second" and
   index.html and kept them out of about/index.html. The project was restored
   (version 197).
 
+- Page transitions (2026-11-09): set Home to Slide Up, 400ms, Ease Out in Page
+  settings; the saved project stored the transition (version 198). A static
+  publish emitted `@keyframes wfm-page-enter`, the 24px slide start,
+  `.wfm-page { animation: ... }` and the reduced-motion rule in index.html,
+  while about/index.html had no transition. The project was restored
+  (version 199).
+
 ## Next
 
-1. More interactions: show overlay/set variant actions, trigger conditions and
-   page transitions.
+1. More interactions: show overlay/set variant actions and trigger
+   conditions.
 2. Scroll-linked transforms and parallax; scroll variants.
 3. Cloud/auth design discussion (deferred).
 
@@ -542,6 +549,10 @@ Second" and
 - Text layers auto-rename from their content when an edit commits.
 - Scroll effects reveal once when a layer enters the viewport. There is no
   parallax, speed control, sticky behavior or scroll-linked transform.
+
+- Page transitions run when Preview or a published document loads. Published
+  routes are separate documents, so exit transitions and the View Transitions
+  API are not built.
 - Alignment applies to siblings whose parent uses free layout; stack/grid
   alignment follows the layout and the buttons disable. Distribution needs 3+
   layers; the extra alignment menu is not built.

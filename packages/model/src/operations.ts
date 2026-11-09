@@ -73,6 +73,7 @@ import type {
   NodeLocation,
   Page,
   PageId,
+  PageTransition,
   Project,
   PropertyBinding,
   PropertyId,
@@ -2931,6 +2932,36 @@ export function addPage(
   return page.id;
 }
 
+function validatePageTransition(transition: PageTransition): void {
+  assertOneOf("Page transition effect", transition.effect, ["fade", "slide"]);
+  assertOneOf("Page transition direction", transition.direction, [
+    "up",
+    "down",
+    "left",
+    "right",
+  ]);
+  assertOneOf("Page transition easing", transition.easing, [
+    "ease",
+    "linear",
+    "ease-in",
+    "ease-out",
+    "ease-in-out",
+    "cubic-bezier",
+  ]);
+  if (
+    !Number.isInteger(transition.duration) ||
+    transition.duration < 0 ||
+    transition.duration > MAX_INTERACTION_TIME
+  ) {
+    throw new Error(
+      `Page transition duration must be a whole number from 0 to ${MAX_INTERACTION_TIME}.`,
+    );
+  }
+  if (transition.easing === "cubic-bezier") {
+    assertCubicBezier(transition.customEasing ?? DEFAULT_CUBIC_BEZIER);
+  }
+}
+
 export function updatePage(
   draft: Draft<Project>,
   {
@@ -2941,6 +2972,7 @@ export function updatePage(
     collectionId,
     customHeadCode,
     customBodyCode,
+    transition,
   }: {
     pageId: PageId;
     name?: string;
@@ -2949,6 +2981,7 @@ export function updatePage(
     collectionId?: CollectionId | null;
     customHeadCode?: string;
     customBodyCode?: string;
+    transition?: PageTransition | null;
   },
 ): void {
   const page = getPageOrThrow(draft, pageId);
@@ -2972,6 +3005,15 @@ export function updatePage(
   }
   if (customHeadCode !== undefined) page.customHeadCode = customHeadCode;
   if (customBodyCode !== undefined) page.customBodyCode = customBodyCode;
+  if (transition !== undefined) {
+    if (transition === null) {
+      page.transition = null;
+    } else {
+      const next: PageTransition = { ...transition };
+      validatePageTransition(next);
+      page.transition = castDraft(next);
+    }
+  }
 }
 
 export function removePage(draft: Draft<Project>, pageId: PageId): void {
@@ -3020,6 +3062,7 @@ export function duplicatePage(draft: Draft<Project>, pageId: PageId): PageId {
   if (page.collectionId !== undefined) copy.collectionId = page.collectionId;
   if (page.customHeadCode !== undefined) copy.customHeadCode = page.customHeadCode;
   if (page.customBodyCode !== undefined) copy.customBodyCode = page.customBodyCode;
+  if (page.transition !== undefined) copy.transition = toPlain(page.transition);
   draft.pages.push(castDraft(copy));
   return copy.id;
 }

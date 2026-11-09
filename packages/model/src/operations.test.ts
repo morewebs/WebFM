@@ -797,6 +797,12 @@ describe("pages", () => {
         background: null,
         customHeadCode: '<meta name="page" content="yes">',
         customBodyCode: "<script>window.page = true;</script>",
+        transition: {
+          effect: "slide",
+          direction: "up",
+          duration: 400,
+          easing: "ease-out",
+        },
       }),
     );
     const page = project.pages[1]!;
@@ -805,6 +811,12 @@ describe("pages", () => {
     expect(page.background).toBeNull();
     expect(page.customHeadCode).toBe('<meta name="page" content="yes">');
     expect(page.customBodyCode).toBe("<script>window.page = true;</script>");
+    expect(page.transition).toEqual({
+      effect: "slide",
+      direction: "up",
+      duration: 400,
+      easing: "ease-out",
+    });
 
     const { project: deduped } = run(project, (draft) =>
       updatePage(draft, { pageId: added.id, path: "/" }),
@@ -843,6 +855,12 @@ describe("pages", () => {
     original.guides = [{ id: "guide_original", axis: "x", position: 120 }];
     original.customHeadCode = '<meta name="page" content="yes">';
     original.customBodyCode = "<script>window.page = true;</script>";
+    original.transition = {
+      effect: "fade",
+      direction: "down",
+      duration: 500,
+      easing: "ease",
+    };
 
     const { project, result } = run(base, (draft) => duplicatePage(draft, original.id));
     expect(result).not.toBe(original.id);
@@ -858,6 +876,7 @@ describe("pages", () => {
     expect(copy.guides?.[0]?.position).toBe(120);
     expect(copy.customHeadCode).toBe('<meta name="page" content="yes">');
     expect(copy.customBodyCode).toBe("<script>window.page = true;</script>");
+    expect(copy.transition).toEqual(original.transition);
     expect(base.pages[0]!.root.children[0]!.id).toBe("card");
     expect(base.pages[0]!.guides?.[0]?.id).toBe("guide_original");
 

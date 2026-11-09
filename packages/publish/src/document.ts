@@ -53,6 +53,8 @@ export interface PageDocumentOptions {
   customHeadCode?: string;
   /** Raw HTML appended before the body closes. */
   customBodyCode?: string;
+  /** Generated CSS for this page's enter transition. */
+  headStyle?: string;
   /**
    * Relative link to the optional dependency-free scroll runtime. Omitted when
    * the project has no scroll effects.
@@ -83,6 +85,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     ogImageHref,
     customHeadCode = "",
     customBodyCode = "",
+    headStyle = "",
     scriptHref,
     pointerScriptHref,
     codeScriptHref,
@@ -92,6 +95,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
   const hasSocial = hasDescription || ogImageHref !== undefined;
   const hasHeadCode = customHeadCode.trim().length > 0;
   const hasBodyCode = customBodyCode.trim().length > 0;
+  const hasHeadStyle = headStyle.trim().length > 0;
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -112,6 +116,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
       : []),
     ...fontLinks.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`),
     `<link rel="stylesheet" href="${escapeHtml(stylesheetHref)}">`,
+    ...(hasHeadStyle ? [`<style>${headStyle}</style>`] : []),
     // Mark JavaScript as available before the body paints, so scroll layers
     // never flash in their final state before the deferred observer runs.
     ...(scriptHref

@@ -1,5 +1,10 @@
 import type { Asset, CollectionValue, Page, Project } from "@webfm/model";
-import { customFontFaceCss, projectFontHrefs, type RenderOptions } from "@webfm/render";
+import {
+  customFontFaceCss,
+  pageTransitionCss,
+  projectFontHrefs,
+  type RenderOptions,
+} from "@webfm/render";
 import { buildPageCss, renderPageToHtml } from "@webfm/render/server";
 import { defaultAssetPath, normalizeAssetPath, publishAssetUrl } from "../asset-paths";
 import { buildCodeRuntime, projectHasCodeComponents } from "../code-runtime";
@@ -189,6 +194,7 @@ export const staticAdapter: PublishAdapter = {
         files[filePath] = renderPageDocument({
           title: pageTitle(page, project),
           stylesheetHref: relativeStylesheetHref(depth),
+          headStyle: pageTransitionCss(page),
           fontLinks,
           description: settings.description,
           customHeadCode: combinedCode(settings.customHeadCode, page.customHeadCode),
