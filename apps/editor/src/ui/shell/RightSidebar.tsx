@@ -35,7 +35,7 @@ export function RightSidebar() {
     return () => window.removeEventListener("wfm:align", handleAlign);
   }, [align]);
 
-  if (mainView === "cms") return null;
+  if (mainView !== "canvas") return null;
 
   return (
     <aside className="wfm-rightbar">

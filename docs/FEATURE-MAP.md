@@ -35,7 +35,7 @@ outside this project's scope.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Canvas view | Done | Framer 3.0 geometry, dark tokens, extracted font/SVGs. |
-| Five-view switcher (Canvas/CMS/Localization/Analytics/Settings) | Partial | Canvas and CMS are live (Alt+1/Alt+2); Localization, Analytics and Settings are disabled. |
+| Five-view switcher (Canvas/CMS/Localization/Analytics/Settings) | Partial | Canvas, CMS and Settings are live (Alt+1/Alt+2/Alt+5); Localization and Analytics are disabled. |
 | Top bar tools (Insert, Layout, Text, Vector) | Partial | Insert menu, layout flyout, text and vector placeholders; the shape flyout has Rectangle (R), Rounded (U), Oval (O), Polygon and Star. Missing pen/link/scale tools. |
 | Project name + branch | Partial | Branch pill is visual only; branching/version history missing. |
 | Preview button | Done | Overlay with breakpoint selector; missing fullscreen/highlights/inspect/responsive toggles. |
@@ -153,7 +153,7 @@ outside this project's scope.
 | CMS references, filters, pagination, rich text, on-page editing, localization | Missing | |
 | Localization/locales/content panel | Missing | |
 | Analytics view | Missing | |
-| Settings view (site settings, code, fonts, redirects, robots) | Missing | |
+| Settings view (site settings, code, fonts, redirects, robots) | Partial | Site title, description, site URL, favicon and social image are editable and published (meta description, favicon, Open Graph tags). Custom site code, redirects and robots are missing. |
 | Code overrides/custom code/plugins | Missing | Code components are built; overrides, custom code and plugins are not. |
 | Branching/version history | Missing | |
 | Figma import | Missing | |
@@ -181,7 +181,7 @@ outside this project's scope.
 - Named component slots, replace/unlink and update badges.
 - Code overrides and custom code (code components are done).
 - Deeper CMS (references, filters, pagination, rich text, on-page editing), localization, analytics, settings.
-- Versioned publishing/SEO/domains (hosting out).
+- Versioned publishing/domains (hosting out); SEO meta tags are built.
 
 Every row above is a candidate for a verified slice; this map is the shared
 backlog. Update the status here when a slice lands.

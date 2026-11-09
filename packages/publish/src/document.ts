@@ -43,6 +43,12 @@ export interface PageDocumentOptions {
   stylesheetHref: string;
   /** Google Fonts stylesheet URLs used by the page. */
   fontLinks?: string[];
+  /** Meta description for search and social previews. */
+  description?: string;
+  /** Root-relative favicon URL, when a favicon asset is set. */
+  faviconHref?: string;
+  /** Absolute social image URL, when a social image is set. */
+  ogImageHref?: string;
   /**
    * Relative link to the optional dependency-free scroll runtime. Omitted when
    * the project has no scroll effects.
@@ -68,11 +74,16 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     title,
     stylesheetHref,
     fontLinks = [],
+    description = "",
+    faviconHref,
+    ogImageHref,
     scriptHref,
     pointerScriptHref,
     codeScriptHref,
     body,
   } = options;
+  const hasDescription = description.trim().length > 0;
+  const hasSocial = hasDescription || ogImageHref !== undefined;
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -80,6 +91,17 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
+    ...(hasDescription
+      ? [`<meta name="description" content="${escapeHtml(description)}">`]
+      : []),
+    ...(faviconHref ? [`<link rel="icon" href="${escapeHtml(faviconHref)}">`] : []),
+    ...(hasSocial ? [`<meta property="og:title" content="${escapeHtml(title)}">`] : []),
+    ...(hasDescription
+      ? [`<meta property="og:description" content="${escapeHtml(description)}">`]
+      : []),
+    ...(ogImageHref
+      ? [`<meta property="og:image" content="${escapeHtml(ogImageHref)}">`]
+      : []),
     ...fontLinks.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`),
     `<link rel="stylesheet" href="${escapeHtml(stylesheetHref)}">`,
     // Mark JavaScript as available before the body paints, so scroll layers

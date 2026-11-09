@@ -12,7 +12,7 @@ export function BottomBar() {
   const setPan = useProjectStore((state) => state.setPan);
   const mainView = useUIStore((state) => state.mainView);
 
-  if (mainView === "cms") return null;
+  if (mainView !== "canvas") return null;
 
   return (
     <div className="wfm-bottombar">

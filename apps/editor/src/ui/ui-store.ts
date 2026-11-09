@@ -14,7 +14,7 @@ export type EditorTool =
   | "polygon"
   | "star";
 export type LeftTab = "pages" | "layers" | "assets";
-export type MainView = "canvas" | "cms";
+export type MainView = "canvas" | "cms" | "settings";
 export type RightTab = "agent" | "style";
 
 /** An open context menu, anchored at viewport coordinates. */

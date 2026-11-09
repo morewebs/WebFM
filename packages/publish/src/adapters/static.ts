@@ -24,7 +24,7 @@ import type {
 
 function pageTitle(page: Page, project: Project): string {
   const name = page.name.trim() || "Untitled";
-  const projectName = project.name.trim();
+  const projectName = project.siteSettings.title.trim() || project.name.trim();
   return projectName ? `${name} — ${projectName}` : name;
 }
 
@@ -145,6 +145,19 @@ export const staticAdapter: PublishAdapter = {
       mode: "publish",
       assetUrl: (asset: Asset) => resolved.urls.get(asset.id) ?? asset.url,
     };
+    const settings = project.siteSettings;
+    const faviconHref = settings.faviconAssetId
+      ? resolved.urls.get(settings.faviconAssetId) ?? null
+      : null;
+    const ogImagePath = settings.ogImageAssetId
+      ? resolved.urls.get(settings.ogImageAssetId) ?? null
+      : null;
+    const ogImageHref =
+      ogImagePath && settings.siteUrl.trim().length > 0
+        ? `${settings.siteUrl.trim().replace(/\/$/, "")}${
+            ogImagePath.startsWith("/") ? "" : "/"
+          }${ogImagePath}`
+        : ogImagePath;
 
     const usedPaths = new Set<string>();
     const stylesheets: string[] = [];
@@ -170,6 +183,9 @@ export const staticAdapter: PublishAdapter = {
           title: pageTitle(page, project),
           stylesheetHref: relativeStylesheetHref(depth),
           fontLinks,
+          description: settings.description,
+          faviconHref: faviconHref ?? undefined,
+          ogImageHref: ogImageHref ?? undefined,
           scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,
           pointerScriptHref: hasPointer ? relativePointerScriptHref(depth) : undefined,
           codeScriptHref: codeRuntime ? relativeCodeScriptHref(depth) : undefined,

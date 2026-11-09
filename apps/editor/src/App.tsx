@@ -6,6 +6,7 @@ import { useProjectStore } from "./state/project-store";
 import { Canvas } from "./ui/canvas/Canvas";
 import { CodeEditorDialog } from "./ui/code/CodeEditorDialog";
 import { CmsView } from "./ui/cms/CmsView";
+import { SettingsView } from "./ui/settings/SettingsView";
 import { PublishDialog } from "./ui/dialogs/PublishDialog";
 import { ensureProjectFonts } from "./ui/fonts";
 import { ContextMenu } from "./ui/menus/ContextMenu";
@@ -161,7 +162,13 @@ export function App() {
             </div>
           ) : null}
           {!booting && !showCanvasError && project ? (
-            mainView === "cms" ? <CmsView /> : <Canvas />
+            mainView === "cms" ? (
+              <CmsView />
+            ) : mainView === "settings" ? (
+              <SettingsView />
+            ) : (
+              <Canvas />
+            )
           ) : null}
           {!booting && !showCanvasError && !project ? (
             <div className="wfm-canvas-message">No project is open.</div>

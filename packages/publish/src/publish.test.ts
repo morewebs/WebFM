@@ -687,3 +687,58 @@ describe("static adapter pointer runtime", () => {
     expect(result.files["styles.css"]).toContain('.wfm-node_drag.wfm-dragging');
   });
 });
+
+describe("static adapter site settings", () => {
+  it("publishes the title, description, favicon and social image", async () => {
+    const project = projectWithPages(
+      [page("Home", "/", [textNode("node_home", "Home")], "home")],
+      "Acme",
+    );
+    const logo: Asset = { ...LOGO, id: "asset_site_icon", name: "icon.png" };
+    project.assets = [logo];
+    project.siteSettings = {
+      title: "Acme Showcase",
+      description: "A test site",
+      faviconAssetId: logo.id,
+      ogImageAssetId: logo.id,
+      siteUrl: "https://example.com",
+    };
+    const iconResolver: AssetResolver = {
+      async resolve(assetId) {
+        if (assetId !== logo.id) return null;
+        return {
+          path: "assets/icon.png",
+          mimeType: "image/png",
+          bytes: new Uint8Array([1, 2, 3]),
+        };
+      },
+    };
+
+    const result = await staticAdapter.publish(request(project, iconResolver));
+    const html = result.files["index.html"] as string;
+
+    expect(html).toContain("<title>Home — Acme Showcase</title>");
+    expect(html).toContain('<meta name="description" content="A test site">');
+    expect(html).toContain('<link rel="icon" href="/assets/icon.png">');
+    expect(html).toContain('<meta property="og:title" content="Home — Acme Showcase">');
+    expect(html).toContain('<meta property="og:description" content="A test site">');
+    expect(html).toContain(
+      '<meta property="og:image" content="https://example.com/assets/icon.png">',
+    );
+  });
+
+  it("falls back to the project name and skips empty meta tags", async () => {
+    const project = projectWithPages(
+      [page("Home", "/", [textNode("node_home", "Home")], "home")],
+      "Acme",
+    );
+
+    const result = await staticAdapter.publish(request(project));
+    const html = result.files["index.html"] as string;
+
+    expect(html).toContain("<title>Home — Acme</title>");
+    expect(html).not.toContain('name="description"');
+    expect(html).not.toContain('rel="icon"');
+    expect(html).not.toContain('property="og:');
+  });
+});

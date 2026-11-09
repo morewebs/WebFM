@@ -43,6 +43,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
+| Settings | done (core) | Site title, description, canonical URL, favicon and social image; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags. Verified. Custom site code, redirects and robots are not built. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
 | Manual verification | done for core+components | See verified list below. |
 
@@ -294,6 +295,12 @@ remaining backlog is richer interactions and deeper CMS features.
   pointerup cleared both classes. Published output carries the same state
   rules, data attributes and a dependency-free `webfm-pointer.js`; renderer and
   publish tests cover the classes, transition and script emission.
+- Settings (2026-11-09): the Settings view switched the shell to a single form
+  (left/right panels and bottom bar hidden). Title "WebFM Showcase", the
+  description and site URL persisted; the favicon and social selects listed and
+  saved the uploaded site-icon.png. Publish emitted `Home — WebFM Showcase`, the
+  description meta, the favicon link, absolute og:title/description/image, and
+  copied the icon asset.
 
 ## Next
 
@@ -353,3 +360,6 @@ remaining backlog is richer interactions and deeper CMS features.
   variable-font axis UI, family-rename propagation or fallback registration.
 - Press and Drag are visual state effects (`.wfm-pressed` / `.wfm-dragging`);
   they do not move or reorder layers, and the 4px drag threshold is fixed.
+- Settings covers site title, description, canonical URL, favicon and social
+  image. Custom site code, redirects, robots.txt, analytics and localization are
+  not built.

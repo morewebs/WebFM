@@ -125,7 +125,7 @@ export function TopBar({ projects, onOpenProject, onNewProject }: TopBarProps) {
           }}
         >
           <Icon name="framer" size={15} />
-          {mainView === "cms" ? "CMS" : "Canvas"}
+          {mainView === "cms" ? "CMS" : mainView === "settings" ? "Settings" : "Canvas"}
           <Icon name="chevron-down" size={8} />
         </button>
 

@@ -79,6 +79,7 @@ import type {
   Responsive,
   SceneNode,
   SceneTarget,
+  SiteSettings,
   StyleProps,
   TextProps,
   TextStyle,
@@ -2808,6 +2809,24 @@ export function removeGuide(
     throw new Error(`Guide "${guideId}" was not found on page "${pageId}".`);
   }
   page.guides?.splice(index, 1);
+}
+
+export function updateSiteSettings(
+  draft: Draft<Project>,
+  patch: Partial<SiteSettings>,
+): void {
+  const settings = draft.siteSettings;
+  if (patch.title !== undefined) settings.title = patch.title.trim();
+  if (patch.description !== undefined) settings.description = patch.description;
+  if (patch.siteUrl !== undefined) settings.siteUrl = patch.siteUrl.trim();
+  for (const key of ["faviconAssetId", "ogImageAssetId"] as const) {
+    const id = patch[key];
+    if (id === undefined) continue;
+    if (id !== null && !draft.assets.some((asset) => asset.id === id)) {
+      throw new Error(`Asset "${id}" was not found.`);
+    }
+    settings[key] = id;
+  }
 }
 
 export function renameProject(draft: Draft<Project>, name: string): void {

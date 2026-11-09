@@ -37,7 +37,7 @@ interface MenuSubmenu {
 
 type TopItem = { kind: "entry"; entry: MenuEntry } | { kind: "submenu"; submenu: MenuSubmenu };
 
-const VIEW_DISABLED = "Only the Canvas and CMS views are in this build";
+const VIEW_DISABLED = "Localization and Analytics are not in this build";
 
 /**
  * The Framer-logo main menu. Two levels: top-level rows and hover flyouts.
@@ -213,8 +213,8 @@ export function MainMenu({ style, onClose }: MainMenuProps): ReactElement {
           id: "settings",
           label: "Settings",
           shortcut: "Alt+5",
-          disabled: true,
-          reason: VIEW_DISABLED,
+          active: mainView === "settings",
+          action: () => setMainView("settings"),
         },
       },
     ],

@@ -36,6 +36,7 @@ import {
   type CollectionValue,
   type AddFontAssetOptions,
   type ColorStylePatch,
+  type SiteSettings,
   type UpdateFontAssetOptions,
   type ComponentDefinition,
   type ComponentId,
@@ -105,6 +106,7 @@ import {
   updateCodeComponent as updateCodeComponentOperation,
   updateCollectionField as updateCollectionFieldOperation,
   updateFontAsset as updateFontAssetOperation,
+  updateSiteSettings as updateSiteSettingsOperation,
   updateColorStyle as updateColorStyleOperation,
   updateGuide as updateGuideOperation,
   updateImageProps,
@@ -290,6 +292,8 @@ export interface ProjectStoreState {
   addFontAsset(input: AddFontAssetOptions): string | null;
   updateFontAsset(id: string, patch: UpdateFontAssetOptions): boolean;
   removeFontAsset(id: string): void;
+  /** Updates site-wide options used by publishing. */
+  updateSiteSettings(patch: Partial<SiteSettings>): boolean;
   addComponentVariant(): VariantId | null;
   setEditingVariant(variantId: VariantId): void;
   setInstanceVariant(nodeId: NodeId, variantId: VariantId): void;
@@ -1459,6 +1463,12 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       removeFontAsset(id) {
         applyRecipe("Remove font", (draft) => {
           removeFontAssetOperation(draft, id);
+        });
+      },
+
+      updateSiteSettings(patch) {
+        return runRecipe("Update site settings", (draft) => {
+          updateSiteSettingsOperation(draft, patch);
         });
       },
 

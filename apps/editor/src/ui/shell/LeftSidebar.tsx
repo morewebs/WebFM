@@ -25,6 +25,8 @@ export function LeftSidebar() {
     );
   }
 
+  if (mainView === "settings") return null;
+
   if (insertOpen) {
     return (
       <aside className="wfm-leftbar">

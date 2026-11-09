@@ -1,0 +1,195 @@
+/**
+ * Settings view: site-wide options consumed by Preview and the publish adapter.
+ * Edits go through the project store so undo and autosave cover them.
+ */
+
+import type { Asset } from "@webfm/model";
+import {
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useProjectStore } from "../../state/project-store";
+import "./SettingsView.css";
+
+interface CommitFieldProps {
+  value: string;
+  onCommit(value: string): void;
+  ariaLabel: string;
+  placeholder?: string;
+  textarea?: boolean;
+}
+
+/** A text/textarea field that commits on blur or Enter and cancels on Escape. */
+function CommitField({
+  value,
+  onCommit,
+  ariaLabel,
+  placeholder,
+  textarea = false,
+}: CommitFieldProps) {
+  const [draft, setDraft] = useState(value);
+  const focused = useRef(false);
+  const cancelled = useRef(false);
+
+  useEffect(() => {
+    if (!focused.current) setDraft(value);
+  }, [value]);
+
+  const handleFocus = (): void => {
+    focused.current = true;
+  };
+  const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
+    setDraft(event.target.value);
+  };
+  const handleBlur = (): void => {
+    focused.current = false;
+    if (cancelled.current) {
+      cancelled.current = false;
+      setDraft(value);
+      return;
+    }
+    if (draft !== value) onCommit(draft);
+  };
+  const handleKeyDown = (
+    event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ): void => {
+    if (event.key === "Escape") {
+      cancelled.current = true;
+      event.currentTarget.blur();
+    } else if (event.key === "Enter" && !textarea) {
+      event.currentTarget.blur();
+    }
+  };
+
+  if (textarea) {
+    return (
+      <textarea
+        className="wfm-settings__input wfm-settings__textarea"
+        value={draft}
+        aria-label={ariaLabel}
+        placeholder={placeholder}
+        spellCheck={false}
+        onFocus={handleFocus}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+      />
+    );
+  }
+
+  return (
+    <input
+      type="text"
+      className="wfm-settings__input"
+      value={draft}
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      spellCheck={false}
+      onFocus={handleFocus}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    />
+  );
+}
+
+export function SettingsView() {
+  const project = useProjectStore((state) => state.project);
+  const updateSiteSettings = useProjectStore((state) => state.updateSiteSettings);
+  if (!project) return null;
+
+  const settings = project.siteSettings;
+  const images = project.assets.filter((asset: Asset) =>
+    asset.mimeType.startsWith("image/"),
+  );
+
+  return (
+    <div className="wfm-settings">
+      <div className="wfm-settings__content">
+        <header className="wfm-settings__header">
+          <h1>Settings</h1>
+          <p>Site-wide options used by Preview and published pages.</p>
+        </header>
+
+        <section className="wfm-settings__section" aria-label="Site">
+          <h2>Site</h2>
+          <label className="wfm-settings__field">
+            <span>Title</span>
+            <CommitField
+              value={settings.title}
+              onCommit={(title) => updateSiteSettings({ title })}
+              ariaLabel="Site title"
+              placeholder={project.name}
+            />
+          </label>
+          <label className="wfm-settings__field">
+            <span>Description</span>
+            <CommitField
+              textarea
+              value={settings.description}
+              onCommit={(description) => updateSiteSettings({ description })}
+              ariaLabel="Site description"
+              placeholder="A short description for search and social previews."
+            />
+          </label>
+          <label className="wfm-settings__field">
+            <span>Site URL</span>
+            <CommitField
+              value={settings.siteUrl}
+              onCommit={(siteUrl) => updateSiteSettings({ siteUrl })}
+              ariaLabel="Site URL"
+              placeholder="https://example.com"
+            />
+          </label>
+        </section>
+
+        <section className="wfm-settings__section" aria-label="Branding">
+          <h2>Branding</h2>
+          <label className="wfm-settings__field">
+            <span>Favicon</span>
+            <select
+              className="wfm-settings__input wfm-settings__select"
+              value={settings.faviconAssetId ?? ""}
+              aria-label="Favicon"
+              onChange={(event) =>
+                updateSiteSettings({ faviconAssetId: event.target.value || null })
+              }
+            >
+              <option value="">None</option>
+              {images.map((asset) => (
+                <option key={asset.id} value={asset.id}>
+                  {asset.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="wfm-settings__field">
+            <span>Social image</span>
+            <select
+              className="wfm-settings__input wfm-settings__select"
+              value={settings.ogImageAssetId ?? ""}
+              aria-label="Social image"
+              onChange={(event) =>
+                updateSiteSettings({ ogImageAssetId: event.target.value || null })
+              }
+            >
+              <option value="">None</option>
+              {images.map((asset) => (
+                <option key={asset.id} value={asset.id}>
+                  {asset.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="wfm-settings__note">
+            Social images publish with an absolute URL when a site URL is set. Upload
+            images in Assets first.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -57,6 +57,8 @@ export interface Project {
   collections: Collection[];
   /** Uploaded font files registered as project font families. */
   fonts: FontAsset[];
+  /** Site-wide options used by Preview and publishing. */
+  siteSettings: SiteSettings;
   publish?: PublishConfig;
 }
 
@@ -123,6 +125,17 @@ export interface Page {
    * `:slug`; publishing renders one route per collection item.
    */
   collectionId?: CollectionId | null;
+}
+
+/** Site-wide settings used by the publish adapter. */
+export interface SiteSettings {
+  /** Document title; falls back to the project name. */
+  title: string;
+  description: string;
+  faviconAssetId: AssetId | null;
+  ogImageAssetId: AssetId | null;
+  /** Canonical site URL, used for absolute social image URLs. */
+  siteUrl: string;
 }
 
 export interface PublishConfig {

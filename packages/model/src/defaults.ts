@@ -23,6 +23,7 @@ import type {
   Project,
   Responsive,
   SceneNode,
+  SiteSettings,
   SizeProps,
   StyleProps,
   TextContent,
@@ -191,6 +192,16 @@ export function defaultSize(width?: SizeProps["width"], height?: SizeProps["heig
 
 export function defaultRadius(): CornerRadius {
   return { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 };
+}
+
+export function defaultSiteSettings(): SiteSettings {
+  return {
+    title: "",
+    description: "",
+    faviconAssetId: null,
+    ogImageAssetId: null,
+    siteUrl: "",
+  };
 }
 
 export function defaultFill(): Fill | null {
@@ -606,6 +617,7 @@ export function createProject(options: CreateProjectOptions = {}): Project {
     codeComponents: [],
     collections: [],
     fonts: [],
+    siteSettings: defaultSiteSettings(),
   };
 }
 
@@ -620,14 +632,27 @@ export function normalizeProject(project: Project): Project {
   const codeComponents = Array.isArray(project.codeComponents) ? project.codeComponents : [];
   const collections = Array.isArray(project.collections) ? project.collections : [];
   const fonts = Array.isArray(project.fonts) ? project.fonts : [];
+  const siteSettings =
+    project.siteSettings && typeof project.siteSettings === "object"
+      ? project.siteSettings
+      : defaultSiteSettings();
   if (
     colorStyles === project.colorStyles &&
     textStyles === project.textStyles &&
     codeComponents === project.codeComponents &&
     collections === project.collections &&
-    fonts === project.fonts
+    fonts === project.fonts &&
+    siteSettings === project.siteSettings
   ) {
     return project;
   }
-  return { ...project, colorStyles, textStyles, codeComponents, collections, fonts };
+  return {
+    ...project,
+    colorStyles,
+    textStyles,
+    codeComponents,
+    collections,
+    fonts,
+    siteSettings,
+  };
 }
