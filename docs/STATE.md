@@ -33,7 +33,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text and image bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Visual effects, cursor, user select | done | Blur and Backdrop blur (0-200px) from the Styles + menu, a dedicated Cursor section with CSS keyword select, and User Select in Styles. The shared resolver emits filter, backdrop-filter, cursor and user-select for inline editor styles and publish CSS; instance overrides carry them. Verified. |
-| Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
+| Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; scroll containers consume the wheel on canvas. Verified. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
 | Grouping | done | Group/ungroup, Add frame/Add stack, Remove wrapper; one history entry; verified. |
 | Fill editor | done | Solid, linear/radial gradients (stops/angle), image fills (asset select/upload, fit, focus); verified. |
@@ -448,6 +448,13 @@ Second" and
   overlay, left no column elements and set `aria-pressed` false. No project
   mutation.
 
+- Scroll containers (2026-11-09): a 143x40 Frame with 900px of content and
+  overflow-y scroll consumed a wheel delta over it (`defaultPrevented` false,
+  canvas pan unchanged); setting scrollTop to 240 proved the frame scrolls
+  natively. A wheel over a non-scrollable layer panned the canvas (top 160 to
+  40), and at the frame's scroll limit the wheel panned again (40 to -80).
+  Probe removed and project restored (version 171).
+
 ## Next
 
 1. More interactions.
@@ -547,6 +554,10 @@ Second" and
 - Group resize uses four corner handles with Shift aspect preservation and
   snaps to page/sibling/guide targets, matching Framer's multi-selection
   chrome; resizing stack/grid children is not built.
+
+- Scroll containers use native overflow scrolling in the editor, Preview and
+  publish. Scrollbar styling, drag-to-scroll and scroll-linked transforms are
+  not built.
 
 - Asset folders are one flat level with a prompt rename; nested folders,
   drag/drop moves, folder templates and bulk moves are not built.

@@ -279,6 +279,68 @@ export function groupResizeValues(
   });
 }
 
+/** Whether an overflow container can consume a wheel delta in its direction. */
+export function hasWheelScrollRoom(
+  overflowX: string,
+  overflowY: string,
+  deltaX: number,
+  deltaY: number,
+  metrics: {
+    scrollLeft: number;
+    scrollTop: number;
+    clientWidth: number;
+    clientHeight: number;
+    scrollWidth: number;
+    scrollHeight: number;
+  },
+): boolean {
+  const scrollableX = overflowX === "auto" || overflowX === "scroll";
+  const scrollableY = overflowY === "auto" || overflowY === "scroll";
+  if (deltaY < 0 && scrollableY && metrics.scrollTop > 0) return true;
+  if (
+    deltaY > 0 &&
+    scrollableY &&
+    metrics.scrollTop + metrics.clientHeight < metrics.scrollHeight - 1
+  ) {
+    return true;
+  }
+  if (deltaX < 0 && scrollableX && metrics.scrollLeft > 0) return true;
+  if (
+    deltaX > 0 &&
+    scrollableX &&
+    metrics.scrollLeft + metrics.clientWidth < metrics.scrollWidth - 1
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function findScrollableAncestor(
+  target: Element | null,
+  root: HTMLElement,
+  deltaX: number,
+  deltaY: number,
+): HTMLElement | null {
+  let element = target instanceof HTMLElement ? target : null;
+  while (element && element !== root) {
+    const style = getComputedStyle(element);
+    if (
+      hasWheelScrollRoom(style.overflowX, style.overflowY, deltaX, deltaY, {
+        scrollLeft: element.scrollLeft,
+        scrollTop: element.scrollTop,
+        clientWidth: element.clientWidth,
+        clientHeight: element.clientHeight,
+        scrollWidth: element.scrollWidth,
+        scrollHeight: element.scrollHeight,
+      })
+    ) {
+      return element;
+    }
+    element = element.parentElement;
+  }
+  return null;
+}
+
 /** Pixel delta for an arrow key, or null when the key is not an arrow. */
 export function nudgeDelta(key: string, step: number): CanvasPoint | null {
   switch (key) {
@@ -1121,8 +1183,21 @@ export function Canvas() {
         state.setPan(nextPan);
         return;
       }
-      // A plain wheel scroll pans the canvas, as in Framer.
+      // A plain wheel scroll pans the canvas, as in Framer, unless a scroll
+      // container under the pointer can consume the delta itself.
       if (event.deltaX === 0 && event.deltaY === 0) return;
+      const stage = stageRef.current;
+      if (
+        stage &&
+        findScrollableAncestor(
+          document.elementFromPoint(event.clientX, event.clientY),
+          stage,
+          event.deltaX,
+          event.deltaY,
+        )
+      ) {
+        return;
+      }
       event.preventDefault();
       state.setPan({ x: state.pan.x - event.deltaX, y: state.pan.y - event.deltaY });
     };

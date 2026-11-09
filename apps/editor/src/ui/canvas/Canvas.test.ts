@@ -9,6 +9,7 @@ import {
   nudgeDelta,
   GROUP_RESIZE_HANDLES,
   groupResizeValues,
+  hasWheelScrollRoom,
   resizeRect,
   resizeSizePatch,
   STAGE_TOP,
@@ -174,6 +175,40 @@ describe("group resize", () => {
     );
 
     expect(values).toEqual([{ nodeId: "child", x: 20, y: 40, width: 60, height: 30 }]);
+  });
+});
+
+describe("wheel scrolling", () => {
+  const base = {
+    scrollLeft: 0,
+    scrollTop: 0,
+    clientWidth: 100,
+    clientHeight: 100,
+    scrollWidth: 100,
+    scrollHeight: 300,
+  };
+
+  it("lets a vertical scroll container consume wheel deltas with room", () => {
+    expect(hasWheelScrollRoom("visible", "scroll", 0, 10, base)).toBe(true);
+    expect(hasWheelScrollRoom("visible", "scroll", 0, -10, base)).toBe(false);
+    expect(hasWheelScrollRoom("visible", "scroll", 0, -10, { ...base, scrollTop: 40 })).toBe(
+      true,
+    );
+  });
+
+  it("stops at the container edge", () => {
+    expect(hasWheelScrollRoom("visible", "auto", 0, 10, { ...base, scrollTop: 200 })).toBe(
+      false,
+    );
+  });
+
+  it("uses per-axis overflow and horizontal deltas", () => {
+    expect(hasWheelScrollRoom("scroll", "visible", 10, 0, { ...base, scrollWidth: 300 })).toBe(
+      true,
+    );
+    expect(
+      hasWheelScrollRoom("hidden", "visible", 10, 0, { ...base, scrollWidth: 300 }),
+    ).toBe(false);
   });
 });
 

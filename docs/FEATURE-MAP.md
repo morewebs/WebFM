@@ -85,7 +85,7 @@ outside this project's scope.
 | Nested components | Done | Component create/insert accepts pages and component variants; Create Component is enabled inside a master and Assets cards insert into variants. Direct self-insertion is refused. |
 | Positioning modes | Done | Relative/Absolute/Fixed/Sticky; fixed is absolute in the editor and fixed when published. |
 | Constraints/auto-pin | Missing | |
-| Scroll containers | Missing | |
+| Scroll containers | Done | Overflow auto/scroll containers consume plain wheel deltas in the editor while the pointer is over them; at their scroll limits the wheel pans the canvas. Preview and published pages use native scrolling. Verified. |
 | Page templates | Missing | |
 | Comments/cursor chat | Missing | |
 | Preview inspect/highlights | Done | Inspect toggle in Preview emits node hooks, outlines and labels the hovered layer, and clicking selects it in the editor and closes Preview. |
