@@ -1,6 +1,7 @@
 import { buildPageCss, PageView } from "@webfm/render";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { activePageOf, useProjectStore } from "../../state/project-store";
+import { CodeComponentMount } from "../code/code-registry";
 import { useUIStore } from "../ui-store";
 import "./Preview.css";
 
@@ -116,7 +117,17 @@ export function Preview(): ReactElement {
             <PageView
               project={project}
               page={page}
-              options={{ breakpointId: breakpoint.id, mode: "publish" }}
+              options={{
+                breakpointId: breakpoint.id,
+                mode: "publish",
+                renderCodeComponent: (node, renderProject, renderBreakpointId) => (
+                  <CodeComponentMount
+                    node={node}
+                    project={renderProject}
+                    breakpointId={renderBreakpointId}
+                  />
+                ),
+              }}
             />
           </div>
         </div>

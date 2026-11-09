@@ -15,6 +15,7 @@ import {
   countColorStyleUsages,
   countTextStyleUsages,
   createImage,
+  findCodeComponentNodes,
   findComponentInstances,
   type TextAlign,
   type TextDecoration,
@@ -26,6 +27,7 @@ import { type ChangeEvent, type KeyboardEvent, useEffect, useMemo, useRef, useSt
 import { useProjectStore } from "../../state/project-store";
 import { ensureFontLoaded } from "../fonts";
 import { Icon } from "../icons";
+import { useUIStore } from "../ui-store";
 import "./AssetsPanel.css";
 
 function isImage(asset: Asset): boolean {
@@ -114,7 +116,9 @@ export function AssetsPanel() {
   const uploadAsset = useProjectStore((state) => state.uploadAsset);
   const insertNode = useProjectStore((state) => state.insertNode);
   const insertComponentInstance = useProjectStore((state) => state.insertComponentInstance);
+  const insertCodeComponent = useProjectStore((state) => state.insertCodeComponent);
   const enterComponent = useProjectStore((state) => state.enterComponent);
+  const openCodeEditor = useUIStore((state) => state.openCodeEditor);
   const createColorStyle = useProjectStore((state) => state.createColorStyle);
   const updateColorStyle = useProjectStore((state) => state.updateColorStyle);
   const removeColorStyle = useProjectStore((state) => state.removeColorStyle);
@@ -138,6 +142,7 @@ export function AssetsPanel() {
 
   const assets = project?.assets ?? [];
   const components = project?.components ?? [];
+  const codeComponents = project?.codeComponents ?? [];
   const colorStyles = project?.colorStyles ?? [];
   const textStyles = project?.textStyles ?? [];
   const componentMode = editingComponent !== null;
@@ -357,6 +362,16 @@ export function AssetsPanel() {
     inputRef.current?.click();
   };
 
+  // Layer counts scan every page and component variant, so derive them once.
+  const codeLayerCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!project) return counts;
+    for (const definition of project.codeComponents) {
+      counts.set(definition.id, findCodeComponentNodes(project, definition.id).length);
+    }
+    return counts;
+  }, [project]);
+
   const handleFiles = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const input = event.currentTarget;
     const file = input.files?.[0] ?? null;
@@ -428,6 +443,74 @@ export function AssetsPanel() {
           {error}
         </p>
       ) : null}
+
+      <section className="wfm-assets__section" aria-label="Code">
+        <div className="wfm-panel-section__header">
+          <span>Code</span>
+          <button
+            type="button"
+            className="wfm-panel-add"
+            title="Create code file"
+            aria-label="Create code file"
+            onClick={() => openCodeEditor()}
+          >
+            <Icon name="plus" size={12} />
+          </button>
+        </div>
+        {codeComponents.length === 0 ? (
+          <button
+            type="button"
+            className="wfm-assets__empty-add"
+            onClick={() => openCodeEditor()}
+          >
+            <Icon name="plus" size={12} />
+            Create Code File
+          </button>
+        ) : (
+          <div className="wfm-assets__components">
+            {codeComponents.map((definition) => {
+              const layers = codeLayerCounts.get(definition.id) ?? 0;
+              return (
+                <div
+                  key={definition.id}
+                  className={`wfm-component-card${componentMode ? " is-disabled" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="wfm-component-card__main"
+                    onClick={() => insertCodeComponent(definition.id)}
+                    disabled={componentMode}
+                    title={
+                      componentMode
+                        ? "Inserting is unavailable while editing a component"
+                        : `Insert ${definition.name}`
+                    }
+                  >
+                    <span className="wfm-component-card__glyph">
+                      <Icon name="component" size={16} />
+                    </span>
+                    <span className="wfm-component-card__meta">
+                      <span className="wfm-component-card__name">{definition.name}</span>
+                      <span className="wfm-component-card__stats">
+                        {layers} {layers === 1 ? "layer" : "layers"}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="wfm-component-card__edit"
+                    onClick={() => openCodeEditor(definition.id)}
+                    title="Edit code file"
+                    aria-label={`Edit ${definition.name}`}
+                  >
+                    Edit
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {components.length > 0 ? (
         <section className="wfm-assets__section" aria-label="Components">
@@ -993,6 +1076,7 @@ export function AssetsPanel() {
       </section>
 
       {components.length === 0 &&
+      codeComponents.length === 0 &&
       assets.length === 0 &&
       colorStyles.length === 0 &&
       textStyles.length === 0 ? (

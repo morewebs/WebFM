@@ -314,6 +314,15 @@ function collectEntries(
         });
         break;
       }
+      case "codeComponent": {
+        const props = resolveNodeProps(node, breakpointId, project.breakpoints);
+        entries.set(className, {
+          className,
+          styles: resolveBoxStyles(props, context, resolveAssetUrl),
+          interactions: node.interactions ?? [],
+        });
+        break;
+      }
       case "componentInstance": {
         if (depth > 8) break;
         const resolved = resolveComponentInstance(project, node);

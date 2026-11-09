@@ -16,6 +16,9 @@ import {
   type BoxProps,
   type Breakpoint,
   type BreakpointId,
+  type CodeComponentNode,
+  type CodeComponentPropValue,
+  type CodePropertyControl,
   type ColorStyle,
   type ComponentDefinition,
   type ComponentInstanceNode,
@@ -67,6 +70,7 @@ import {
 import { FONT_OPTIONS, resolveFillStyles, resolveInstanceBox } from "@webfm/render";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { activeSceneOf, useProjectStore } from "../../state/project-store";
+import { useCodeModules } from "../code/code-registry";
 import { ensureFontLoaded } from "../fonts";
 import { Icon } from "../icons";
 import { useUIStore } from "../ui-store";
@@ -412,6 +416,7 @@ interface NumberFieldProps {
   disabled?: boolean;
   min?: number;
   max?: number;
+  step?: number;
 }
 
 function NumberField({
@@ -422,6 +427,7 @@ function NumberField({
   disabled = false,
   min,
   max,
+  step = 1,
 }: NumberFieldProps) {
   const [draft, setDraft] = useState(() => formatNumber(value));
   const focused = useRef(false);
@@ -481,9 +487,9 @@ function NumberField({
           event.preventDefault();
           const parsed = Number.parseFloat(draft);
           const base = Number.isFinite(parsed) ? parsed : (value ?? 0);
-          const step = event.shiftKey ? 10 : 1;
+          const delta = event.shiftKey ? step * 10 : step;
           const next = clampNumber(
-            base + (event.key === "ArrowUp" ? step : -step),
+            base + (event.key === "ArrowUp" ? delta : -delta),
             min,
             max,
           );
@@ -500,9 +506,18 @@ interface TextCommitFieldProps {
   onCommit: (value: string) => void;
   ariaLabel: string;
   className?: string;
+  placeholder?: string;
+  textarea?: boolean;
 }
 
-function TextCommitField({ value, onCommit, ariaLabel, className }: TextCommitFieldProps) {
+function TextCommitField({
+  value,
+  onCommit,
+  ariaLabel,
+  className,
+  placeholder,
+  textarea = false,
+}: TextCommitFieldProps) {
   const [draft, setDraft] = useState(value);
   const focused = useRef(false);
   const cancelled = useRef(false);
@@ -513,34 +528,61 @@ function TextCommitField({ value, onCommit, ariaLabel, className }: TextCommitFi
 
   const reset = () => setDraft(value);
 
+  const handleFocus = () => {
+    focused.current = true;
+  };
+
+  const handleChange = (next: string) => setDraft(next);
+
+  const handleBlur = () => {
+    focused.current = false;
+    if (cancelled.current) {
+      cancelled.current = false;
+      reset();
+      return;
+    }
+    const next = draft.trim();
+    if (next !== value) onCommit(next);
+  };
+
+  const handleKeyDown = (event: { key: string; currentTarget: { blur: () => void } }) => {
+    if (event.key === "Enter" && !textarea) {
+      event.currentTarget.blur();
+    } else if (event.key === "Escape") {
+      cancelled.current = true;
+      event.currentTarget.blur();
+    }
+  };
+
+  const fieldClass = `wfm-field${className ? ` ${className}` : ""}`;
+
+  if (textarea) {
+    return (
+      <textarea
+        className={fieldClass}
+        value={draft}
+        aria-label={ariaLabel}
+        placeholder={placeholder}
+        rows={3}
+        onFocus={handleFocus}
+        onChange={(event) => handleChange(event.target.value)}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+      />
+    );
+  }
+
   return (
     <input
       type="text"
-      className={`wfm-field${className ? ` ${className}` : ""}`}
+      className={fieldClass}
       value={draft}
       aria-label={ariaLabel}
-      onFocus={() => {
-        focused.current = true;
-      }}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => {
-        focused.current = false;
-        if (cancelled.current) {
-          cancelled.current = false;
-          reset();
-          return;
-        }
-        const next = draft.trim();
-        if (next !== value) onCommit(next);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.currentTarget.blur();
-        } else if (event.key === "Escape") {
-          cancelled.current = true;
-          event.currentTarget.blur();
-        }
-      }}
+      placeholder={placeholder}
+      onFocus={handleFocus}
+      onChange={(event) => handleChange(event.target.value)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
     />
   );
 }
@@ -3319,6 +3361,218 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
   );
 }
 
+/* ------------------------------------------------------- code component props */
+
+function stringPropValue(value: CodeComponentPropValue | undefined): string {
+  if (typeof value === "string") return value;
+  if (value === undefined) return "";
+  return String(value);
+}
+
+interface CodeEnumEntry {
+  value: string;
+  label: string;
+  raw: string | number;
+}
+
+/** Select entries keep numbers writable even though `<option>` values are strings. */
+function codeEnumEntries(control: CodePropertyControl, current: string): CodeEnumEntry[] {
+  const options = control.options ?? [];
+  const titles = control.optionTitles ?? [];
+  const entries: CodeEnumEntry[] = options.map((option, index) => ({
+    value: String(option),
+    label: titles[index] ?? String(option),
+    raw: option,
+  }));
+  if (!entries.some((entry) => entry.value === current)) {
+    entries.unshift({ value: current, label: current, raw: current });
+  }
+  return entries;
+}
+
+interface CodePropertiesSectionProps {
+  node: CodeComponentNode;
+  project: Project;
+}
+
+/**
+ * Controls parsed from the selected code component's `addPropertyControls`.
+ * Values layer the module defaults, then each control's default, then the
+ * layer's own sparse overrides; writes go through the project store so undo and
+ * autosave cover them like any other inspector edit.
+ */
+function CodePropertiesSection({ node, project }: CodePropertiesSectionProps) {
+  const definition = project.codeComponents.find(
+    (candidate) => candidate.id === node.codeComponentId,
+  );
+  const modules = useCodeModules(definition ? [definition] : []);
+  const setProperty = useProjectStore((state) => state.setCodeComponentProperty);
+  const clearProperty = useProjectStore((state) => state.clearCodeComponentProperty);
+
+  const status = (text: string, error = false): ReactNode => (
+    <p className={`wfm-pp__code-status${error ? " is-error" : ""}`}>{text}</p>
+  );
+  const statusSection = (text: string, error = false) => (
+    <Section title="Properties" showAdd={false}>
+      {status(text, error)}
+    </Section>
+  );
+
+  if (!definition) return statusSection("Missing code component.", true);
+
+  const moduleState = modules[definition.id];
+  if (!moduleState || moduleState.status === "compiling") return statusSection("Compiling…");
+  if (moduleState.status === "error") {
+    return statusSection(moduleState.errors?.join("\n") ?? "Compile error", true);
+  }
+  if (!moduleState.Component) return statusSection("No component export.", true);
+
+  const controls = moduleState.controls ?? definition.controls ?? [];
+  if (controls.length === 0) return statusSection("No property controls.");
+
+  // Module defaults, then control defaults, then the layer's overrides.
+  const defaults: Record<string, CodeComponentPropValue> = {
+    ...(moduleState.defaultProps ?? definition.defaultProps ?? {}),
+  };
+  for (const control of controls) {
+    if (control.defaultValue !== undefined) defaults[control.name] = control.defaultValue;
+  }
+  const values: Record<string, CodeComponentPropValue> = {
+    ...defaults,
+    ...node.propertyValues,
+  };
+
+  return (
+    <Section title="Properties" showAdd={false}>
+      {controls.map((control) => {
+        const value = values[control.name];
+        const overridden = node.propertyValues[control.name] !== undefined;
+        const label = control.title ?? control.name;
+        const write = (next: CodeComponentPropValue): void =>
+          setProperty(node.id, control.name, next);
+
+        let field: ReactNode;
+        switch (control.type) {
+          case "string":
+            field = (
+              <TextCommitField
+                value={stringPropValue(value)}
+                onCommit={write}
+                ariaLabel={label}
+                className="wfm-row__grow"
+                textarea={control.textarea}
+              />
+            );
+            break;
+          case "image":
+          case "link":
+            field = (
+              <TextCommitField
+                value={stringPropValue(value)}
+                onCommit={write}
+                ariaLabel={label}
+                className="wfm-row__grow"
+                placeholder="URL"
+              />
+            );
+            break;
+          case "number":
+            field = (
+              <NumberField
+                value={typeof value === "number" ? value : null}
+                onCommit={write}
+                ariaLabel={label}
+                className="wfm-row__grow"
+                min={control.min}
+                max={control.max}
+                step={control.step}
+              />
+            );
+            break;
+          case "boolean":
+            field = (
+              <button
+                type="button"
+                className={`wfm-pp__switch${value ? " is-on" : ""}`}
+                aria-pressed={Boolean(value)}
+                aria-label={label}
+                title={label}
+                onClick={() => write(!value)}
+              />
+            );
+            break;
+          case "color":
+            field = (
+              <span className="wfm-style-value">
+                <input
+                  type="color"
+                  className="wfm-pp__swatch"
+                  value={colorInputValue(stringPropValue(value))}
+                  aria-label={`${label} color`}
+                  onChange={(event) => write(event.target.value)}
+                />
+                <HexField
+                  color={stringPropValue(value)}
+                  onCommit={write}
+                  ariaLabel={`${label} hex`}
+                />
+              </span>
+            );
+            break;
+          case "enum": {
+            const current = stringPropValue(value);
+            const entries = codeEnumEntries(control, current);
+            field = (
+              <select
+                className="wfm-select wfm-row__grow"
+                value={current}
+                aria-label={label}
+                onChange={(event) => {
+                  const entry = entries.find((candidate) => candidate.value === event.target.value);
+                  write(entry ? entry.raw : event.target.value);
+                }}
+              >
+                {entries.map((entry) => (
+                  <option key={entry.value} value={entry.value}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            );
+            break;
+          }
+        }
+
+        return (
+          <div
+            key={control.name}
+            className={`wfm-row wfm-pp__instance-property${
+              control.type === "string" && control.textarea ? " wfm-pp__code-row" : ""
+            }${overridden ? " is-overridden" : ""}`}
+          >
+            <span className="wfm-row__label" title={label}>
+              {label}
+            </span>
+            {field}
+            {overridden ? <span className="wfm-pp__override-badge">Override</span> : null}
+            {overridden ? (
+              <button
+                type="button"
+                className="wfm-remove wfm-pp__property-reset"
+                title="Reset to default"
+                aria-label={`Reset ${label} to default`}
+                onClick={() => clearProperty(node.id, control.name)}
+              >
+                <Icon name="close" size={12} />
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+    </Section>
+  );
+}
+
 /* ------------------------------------------------------------------- panel */
 
 function MultipleSelectionPanel({ count }: { count: number }) {
@@ -3344,6 +3598,9 @@ function NodeInspector({ node, project, breakpointId, component, target }: NodeI
 
   return (
     <>
+      {node.type === "codeComponent" ? (
+        <CodePropertiesSection node={node} project={project} />
+      ) : null}
       <Section title="Template" placeholder />
       <BreakpointSection nodeId={node.id} box={box} />
       {node.type === "image" ? (

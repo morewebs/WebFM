@@ -810,3 +810,64 @@
   opacity: 0.3;
   cursor: default;
 }
+
+/* ------------------------------------------------- code component properties */
+
+.wfm-pp__code-status {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--wfm-text-faint);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.wfm-pp__code-status.is-error {
+  color: var(--wfm-danger);
+}
+
+/* A textarea row aligns its label with the first line instead of the middle. */
+.wfm-pp__code-row {
+  align-items: flex-start;
+}
+
+.wfm-pp__code-row .wfm-row__label {
+  padding-top: 8px;
+}
+
+.wfm-pp__code-textarea {
+  height: auto;
+  min-height: 58px;
+  padding: 6px 7px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* ------------------------------------------------- code component controls */
+
+.wfm-pp__code-status {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--wfm-text-faint);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.wfm-pp__code-status.is-error {
+  color: var(--wfm-danger);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.wfm-pp__code-row {
+  align-items: flex-start;
+}
+
+.wfm-pp__code-row .wfm-row__label {
+  padding-top: 6px;
+}
+
+.wfm-pp__code-row textarea {
+  min-height: 64px;
+  resize: vertical;
+}

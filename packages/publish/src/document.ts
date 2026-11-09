@@ -25,6 +25,12 @@ export function relativeScriptHref(depth: number): string {
   return `${"../".repeat(safeDepth)}webfm-scroll.js`;
 }
 
+/** Relative path to the shared code component runtime from a route's depth. */
+export function relativeCodeScriptHref(depth: number): string {
+  const safeDepth = Number.isFinite(depth) ? Math.max(0, Math.floor(depth)) : 0;
+  return `${"../".repeat(safeDepth)}webfm-code.js`;
+}
+
 export interface PageDocumentOptions {
   title: string;
   /** Relative link to the shared stylesheet, e.g. "../styles.css". */
@@ -36,13 +42,18 @@ export interface PageDocumentOptions {
    * the project has no scroll effects.
    */
   scriptHref?: string;
+  /**
+   * Relative link to the optional code component runtime. Omitted when the
+   * project uses no code components.
+   */
+  codeScriptHref?: string;
   /** Rendered page fragment (the `.wfm-page` element). */
   body: string;
 }
 
 /** Wraps a rendered fragment in a complete standalone HTML document. */
 export function renderPageDocument(options: PageDocumentOptions): string {
-  const { title, stylesheetHref, fontLinks = [], scriptHref, body } = options;
+  const { title, stylesheetHref, fontLinks = [], scriptHref, codeScriptHref, body } = options;
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -63,6 +74,9 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     "<body>",
     body,
     ...(scriptHref ? [`<script defer src="${escapeHtml(scriptHref)}"></script>`] : []),
+    ...(codeScriptHref
+      ? [`<script defer src="${escapeHtml(codeScriptHref)}"></script>`]
+      : []),
     "</body>",
     "</html>",
     "",

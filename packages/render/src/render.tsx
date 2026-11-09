@@ -1,5 +1,6 @@
 import type {
   BoxProps,
+  CodeComponentNode,
   ComponentInstanceNode,
   ImageContent,
   ImageNode,
@@ -182,6 +183,41 @@ function renderImage(
   );
 }
 
+function renderCodeComponent(
+  node: CodeComponentNode,
+  props: CodeComponentNode["responsive"]["base"],
+  project: Project,
+  options: RenderOptions,
+  context: StyleContext,
+  resolveAssetUrl: AssetUrlResolver,
+): ReactElement {
+  const editor = options.mode === "editor";
+  const publish = options.mode === "publish";
+  // A missing definition still renders its wrapper: the editor callback decides
+  // what to show, and publish emits whatever props are available.
+  const definition = project.codeComponents.find((entry) => entry.id === node.codeComponentId);
+
+  return (
+    <div
+      className={nodeClassName(node.id)}
+      style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
+      {...nodeDataAttributes(node, options.mode)}
+      {...scrollDataAttributes(node)}
+      {...(publish
+        ? {
+            "data-wfm-code": node.codeComponentId,
+            "data-wfm-code-props": JSON.stringify({
+              ...(definition?.defaultProps ?? {}),
+              ...node.propertyValues,
+            }),
+          }
+        : {})}
+    >
+      {options.renderCodeComponent?.(node, project, options.breakpointId) ?? null}
+    </div>
+  );
+}
+
 function renderComponentInstance(
   node: ComponentInstanceNode,
   props: ComponentInstanceNode["responsive"]["base"],
@@ -274,6 +310,10 @@ function renderNodeInternal(
     case "image": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
       return renderImage(node, props, options, context, resolveAssetUrl);
+    }
+    case "codeComponent": {
+      const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
+      return renderCodeComponent(node, props, project, options, context, resolveAssetUrl);
     }
     case "componentInstance": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);

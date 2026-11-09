@@ -15,6 +15,20 @@ export interface HealthResponse {
   version: string;
 }
 
+/** A single error produced by the server-side TSX compiler. */
+export interface CodeCompileError {
+  message: string;
+  line?: number;
+  column?: number;
+}
+
+/** Result of compiling a code component's TSX source on the server. */
+export interface CodeCompileResponse {
+  ok: boolean;
+  code?: string;
+  errors?: CodeCompileError[];
+}
+
 /** Publish result as returned by the server (files are a manifest, not bytes). */
 export interface PublishResponse {
   /** Relative paths of the written artifact files. */
@@ -103,6 +117,7 @@ export interface ProjectApi {
     adapterId: string,
     options?: Record<string, unknown>,
   ): Promise<PublishResponse>;
+  compileCode(source: string): Promise<CodeCompileResponse>;
 }
 
 export class ApiClient implements ProjectApi {
@@ -217,6 +232,14 @@ export class ApiClient implements ProjectApi {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ adapterId, options }),
+    });
+  }
+
+  async compileCode(source: string): Promise<CodeCompileResponse> {
+    return this.request<CodeCompileResponse>("/api/code/compile", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ source }),
     });
   }
 }

@@ -61,6 +61,7 @@ function makeApi(project: Project, overrides: Partial<ProjectApi> = {}): FakeApi
       throw new Error("not implemented in the fake");
     },
     publish: async () => ({ files: [] }),
+    compileCode: async () => ({ ok: true, code: "" }),
     ...overrides,
   };
   return { api, saveProject, getProject };
@@ -1616,5 +1617,46 @@ describe("instance style overrides", () => {
     store.getState().updateInstanceStyle(childId, { opacity: 0.5 });
     store.getState().resetInstanceStyle(childId);
     expect(store.getState().history?.past.length).toBe(before);
+  });
+});
+
+describe("code component actions", () => {
+  it("saves, inserts, edits and deletes a code component", async () => {
+    const { project } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    const id = store.getState().saveCodeComponent(null, {
+      name: "Badge",
+      source: "module.exports = { default: function Badge() { return null; } };",
+      controls: [{ name: "label", type: "string", defaultValue: "New" }],
+      defaultProps: { label: "New" },
+    });
+    expect(id).not.toBeNull();
+    const saved = store.getState().project?.codeComponents.find((entry) => entry.id === id);
+    expect(saved?.name).toBe("Badge");
+    expect(saved?.controls?.[0]?.name).toBe("label");
+
+    const nodeId = store.getState().insertCodeComponent(id!);
+    expect(nodeId).not.toBeNull();
+    const page = () => store.getState().project!.pages[0]!;
+    const node = findNode(page().root, nodeId!);
+    expect(node?.type).toBe("codeComponent");
+    expect(store.getState().selection).toEqual([nodeId]);
+
+    store.getState().setCodeComponentProperty(nodeId!, "label", "Sale");
+    const updated = findNode(page().root, nodeId!);
+    if (updated?.type !== "codeComponent") throw new Error("expected a code component");
+    expect(updated.propertyValues).toEqual({ label: "Sale" });
+    store.getState().clearCodeComponentProperty(nodeId!, "label");
+    const cleared = findNode(page().root, nodeId!);
+    if (cleared?.type !== "codeComponent") throw new Error("expected a code component");
+    expect(cleared.propertyValues).toEqual({});
+
+    expect(store.getState().deleteCodeComponent(id!)).toBe(false);
+    store.getState().removeNodeById(nodeId!);
+    expect(store.getState().deleteCodeComponent(id!)).toBe(true);
+    expect(store.getState().project?.codeComponents).toEqual([]);
   });
 });

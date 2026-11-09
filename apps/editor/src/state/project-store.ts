@@ -10,6 +10,7 @@
 import type { Asset } from "@webfm/model";
 import {
   addBreakpoint as addBreakpointOperation,
+  addCodeComponent as addCodeComponentOperation,
   addColorStyle as addColorStyleOperation,
   addComponentVariant as addComponentVariantOperation,
   addGuide as addGuideOperation,
@@ -20,6 +21,9 @@ import {
   type BreakpointId,
   type ColorStyle,
   type ColorStyleId,
+  type CodeComponentId,
+  type CodeComponentPropValue,
+  type CodePropertyControl,
   type ColorStylePatch,
   type ComponentDefinition,
   type ComponentId,
@@ -39,6 +43,7 @@ import {
   type HistoryState,
   hasInstanceStyleOverride,
   type ImageProps,
+  insertCodeComponentNode as insertCodeComponentNodeOperation,
   insertComponentInstance as insertComponentInstanceOperation,
   insertNode as insertNodeOperation,
   cloneNodesForPaste,
@@ -51,6 +56,8 @@ import {
   partialMatches,
   redo as redoHistory,
   removeBreakpoint as removeBreakpointOperation,
+  removeCodeComponent as removeCodeComponentOperation,
+  removeCodeComponentPropertyValue as removeCodeComponentPropertyValueOperation,
   removeColorStyle as removeColorStyleOperation,
   removeGuide as removeGuideOperation,
   removeNode,
@@ -62,6 +69,7 @@ import {
   type SceneNode,
   type SceneTarget,
   type StyleProps,
+  setCodeComponentPropertyValue as setCodeComponentPropertyValueOperation,
   setInstanceVariant as setInstanceVariantOperation,
   setNodeLocked,
   setNodeVisible,
@@ -75,6 +83,7 @@ import {
   undo as undoHistory,
   unwrapNode,
   updateBoxProps,
+  updateCodeComponent as updateCodeComponentOperation,
   updateColorStyle as updateColorStyleOperation,
   updateGuide as updateGuideOperation,
   updateImageProps,
@@ -209,6 +218,27 @@ export interface ProjectStoreState {
     name?: string,
   ): { componentId: ComponentId; variantId: VariantId; instanceId: NodeId } | null;
   insertComponentInstance(componentId: ComponentId, variantId?: VariantId): NodeId | null;
+  /**
+   * Creates a code component (id null) or saves an existing one with the
+   * compiled source and parsed controls/defaults, in one history entry.
+   */
+  saveCodeComponent(
+    id: CodeComponentId | null,
+    input: {
+      name: string;
+      source: string;
+      controls?: CodePropertyControl[];
+      defaultProps?: Record<string, CodeComponentPropValue>;
+    },
+  ): CodeComponentId | null;
+  /** Inserts a code component layer into the active page. */
+  insertCodeComponent(codeComponentId: CodeComponentId): NodeId | null;
+  /** Deletes an unreferenced code component. Returns false when it has layers. */
+  deleteCodeComponent(id: CodeComponentId): boolean;
+  /** Writes an instance property value on the selected code component layer. */
+  setCodeComponentProperty(nodeId: NodeId, name: string, value: CodeComponentPropValue): void;
+  /** Clears a code component layer override so the default applies again. */
+  clearCodeComponentProperty(nodeId: NodeId, name: string): void;
   addComponentVariant(): VariantId | null;
   setEditingVariant(variantId: VariantId): void;
   setInstanceVariant(nodeId: NodeId, variantId: VariantId): void;
@@ -1204,6 +1234,81 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         if (instanceId === null) return null;
         set({ selection: [instanceId] });
         return instanceId;
+      },
+
+      saveCodeComponent(id, input) {
+        const state = get();
+        if (!state.project) return null;
+        if (id === null) {
+          const name = input.name.trim() || "Code Component";
+          return applyRecipeWithResult("Create code component", (draft) => {
+            const created = addCodeComponentOperation(draft, { name });
+            updateCodeComponentOperation(draft, created, {
+              name,
+              source: input.source,
+              controls: input.controls ?? [],
+              defaultProps: input.defaultProps ?? {},
+            });
+            return created;
+          });
+        }
+        return applyRecipeWithResult("Save code component", (draft) => {
+          updateCodeComponentOperation(draft, id, {
+            name: input.name,
+            source: input.source,
+            controls: input.controls ?? [],
+            defaultProps: input.defaultProps ?? {},
+          });
+          return id;
+        });
+      },
+
+      insertCodeComponent(codeComponentId) {
+        const state = get();
+        const scene = currentScene();
+        if (!scene || scene.kind !== "page") return null;
+        const parentId = insertComponentParent(scene.root, state.selection);
+        const nodeId = applyRecipeWithResult("Insert code component", (draft) =>
+          insertCodeComponentNodeOperation(draft, {
+            pageId: state.activePageId,
+            parentId,
+            codeComponentId,
+          }),
+        );
+        if (nodeId === null) return null;
+        set({ selection: [nodeId] });
+        return nodeId;
+      },
+
+      deleteCodeComponent(id) {
+        return runRecipe("Delete code component", (draft) => {
+          removeCodeComponentOperation(draft, id);
+        });
+      },
+
+      setCodeComponentProperty(nodeId, name, value) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Set code component property", (draft) => {
+          setCodeComponentPropertyValueOperation(
+            draft,
+            withTarget(scene.target, { nodeId }),
+            name,
+            value,
+          );
+        });
+      },
+
+      clearCodeComponentProperty(nodeId, name) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Clear code component property", (draft) => {
+          removeCodeComponentPropertyValueOperation(
+            draft,
+            withTarget(scene.target, { nodeId }),
+            name,
+          );
+        });
       },
 
       addComponentVariant() {

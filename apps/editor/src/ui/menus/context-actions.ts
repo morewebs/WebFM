@@ -362,6 +362,7 @@ export function automaticName(
     return content.length > 0 ? content : "Text";
   }
   if (node.type === "image") return "Image";
+  if (node.type === "codeComponent") return "Code Component";
   if (node.type === "componentInstance") {
     const component = context.project.components.find(
       (candidate) => candidate.id === node.componentId,
@@ -428,6 +429,11 @@ export function requestCustomBreakpoint(): void {
 
 export function createComponentAt(nodeId: NodeId): void {
   const state = useProjectStore.getState();
+  const scene = activeSceneOf(state.project, state.activePageId, state.editingComponent);
+  const node = scene ? findNode(scene.root, nodeId) : null;
+  // Creating a component wraps its layers in a new master; a code component is
+  // already a component instance and cannot be wrapped this way.
+  if (!node || node.type === "codeComponent") return;
   state.select(nodeId);
   state.createComponentFromSelection();
 }

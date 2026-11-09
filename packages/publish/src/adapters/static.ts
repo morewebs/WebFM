@@ -2,7 +2,13 @@ import type { Asset, Page, Project } from "@webfm/model";
 import { projectFontHrefs, type RenderOptions } from "@webfm/render";
 import { buildPageCss, renderPageToHtml } from "@webfm/render/server";
 import { defaultAssetPath, normalizeAssetPath, publishAssetUrl } from "../asset-paths";
-import { relativeScriptHref, relativeStylesheetHref, renderPageDocument } from "../document";
+import { buildCodeRuntime, projectHasCodeComponents } from "../code-runtime";
+import {
+  relativeCodeScriptHref,
+  relativeScriptHref,
+  relativeStylesheetHref,
+  renderPageDocument,
+} from "../document";
 import { routeDepth, routeToFilePath, withRouteSuffix } from "../routes";
 import { projectHasScrollInteractions, SCROLL_RUNTIME_JS } from "../scroll-runtime";
 import type {
@@ -94,6 +100,8 @@ export const staticAdapter: PublishAdapter = {
     const stylesheets: string[] = [];
     const fontLinks = projectFontHrefs(project);
     const hasScroll = projectHasScrollInteractions(project);
+    const hasCodeComponents = projectHasCodeComponents(project);
+    const codeRuntime = hasCodeComponents ? await buildCodeRuntime(project) : null;
 
     for (const page of project.pages) {
       const filePath = uniquePagePath(page.path, usedPaths);
@@ -103,6 +111,7 @@ export const staticAdapter: PublishAdapter = {
         stylesheetHref: relativeStylesheetHref(depth),
         fontLinks,
         scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,
+        codeScriptHref: codeRuntime ? relativeCodeScriptHref(depth) : undefined,
         body: renderPageToHtml(project, page, options),
       });
       stylesheets.push(buildPageCss(project, page, options));
@@ -110,6 +119,7 @@ export const staticAdapter: PublishAdapter = {
 
     files["styles.css"] = stylesheets.join("\n\n");
     if (hasScroll) files["webfm-scroll.js"] = SCROLL_RUNTIME_JS;
+    if (codeRuntime) files["webfm-code.js"] = codeRuntime;
 
     return {
       files,

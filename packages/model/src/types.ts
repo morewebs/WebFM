@@ -15,6 +15,7 @@ export type AssetId = string;
 export type PropertyId = string;
 export type ColorStyleId = string;
 export type TextStyleId = string;
+export type CodeComponentId = string;
 
 export type ISODateString = string;
 
@@ -47,6 +48,8 @@ export interface Project {
    * so rendering and publishing never need a project lookup.
    */
   textStyles: TextStyle[];
+  /** Project-wide React components authored in the built-in code editor. */
+  codeComponents: CodeComponent[];
   publish?: PublishConfig;
 }
 
@@ -131,7 +134,12 @@ export interface Responsive<T> {
 
 /* --------------------------------------------------------------------- nodes */
 
-export type SceneNode = FrameNode | TextNode | ImageNode | ComponentInstanceNode;
+export type SceneNode =
+  | FrameNode
+  | TextNode
+  | ImageNode
+  | ComponentInstanceNode
+  | CodeComponentNode;
 export type NodeType = SceneNode["type"];
 
 export type InteractionTrigger = "appear" | "scroll" | "hover" | "tap";
@@ -190,6 +198,16 @@ export interface ComponentInstanceNode extends NodeBase<BoxProps> {
    * The instance's own `responsive` owns position and size only.
    */
   styleOverrides?: Responsive<DeepPartial<StyleProps>>;
+}
+
+/**
+ * A code component layer. The React instance renders inside the wrapper box;
+ * its own props are stored as plain JSON so the document stays serializable.
+ */
+export interface CodeComponentNode extends NodeBase<BoxProps> {
+  type: "codeComponent";
+  codeComponentId: CodeComponentId;
+  propertyValues: Record<string, CodeComponentPropValue>;
 }
 
 /* --------------------------------------------------------------------- props */
@@ -442,6 +460,50 @@ export interface PropertyBinding {
   nodeId: NodeId;
   /** Dot path inside the node's resolved props, e.g. "text.content". */
   path: string;
+}
+
+/* --------------------------------------------------------- code components */
+
+export type CodeComponentPropValue = boolean | number | string;
+
+/** Supported subset of Framer's ControlType, parsed from addPropertyControls. */
+export type CodeControlType =
+  | "boolean"
+  | "string"
+  | "number"
+  | "color"
+  | "enum"
+  | "image"
+  | "link";
+
+export interface CodePropertyControl {
+  /** Prop name the control writes. */
+  name: string;
+  type: CodeControlType;
+  /** Framer's `title`, falling back to the prop name. */
+  title?: string;
+  defaultValue?: CodeComponentPropValue;
+  options?: Array<string | number>;
+  optionTitles?: string[];
+  min?: number;
+  max?: number;
+  step?: number;
+  /** Framer's displayTextArea. */
+  textarea?: boolean;
+}
+
+/**
+ * A React component authored in the editor. The source is a TSX module that
+ * exports one component and may call `addPropertyControls`. `controls` and
+ * `defaultProps` are parsed after a successful compile and persisted so the
+ * inspector and the static publisher never need to evaluate the module.
+ */
+export interface CodeComponent {
+  id: CodeComponentId;
+  name: string;
+  source: string;
+  controls?: CodePropertyControl[];
+  defaultProps?: Record<string, CodeComponentPropValue>;
 }
 
 /* -------------------------------------------------------------------- assets */

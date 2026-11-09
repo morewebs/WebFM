@@ -15,6 +15,7 @@ outside this project's scope.
   rectangle/rounded/oval/polygon/star tools, Google Fonts picker, rulers, guides and
   smart-guide snapping, responsive breakpoints,
   components/instances/variants/property controls, instance style overrides,
+  code components with a live code editor and publish runtime,
   Appear/Hover/Tap effects, scroll effects,
   alignment, context menus, preview, static publish.
 - **Partial:** Pages, Layers, Assets, Style, Components, Interactions, menus,
@@ -127,7 +128,7 @@ outside this project's scope.
 | Per-variant property defaults | Missing | Component-wide defaults. |
 | Nested components/slots | Missing | Page-only model create/insert. |
 | Replace with / unlink / update badges | Missing | |
-| Code components | Missing | |
+| Code components | Done | Assets -> Code section and code-file editor with live preview; server-side TSX compile; the primitive `addPropertyControls` subset in the inspector with override/reset; editor and Preview mounts; a self-contained `webfm-code.js` for static publish. Code overrides and arbitrary npm imports remain missing. |
 | Component effects | Missing | |
 
 ## Interactions
@@ -150,7 +151,7 @@ outside this project's scope.
 | Localization/locales/content panel | Missing | |
 | Analytics view | Missing | |
 | Settings view (site settings, code, fonts, redirects, robots) | Missing | |
-| Code components/code overrides/custom code/plugins | Missing | |
+| Code overrides/custom code/plugins | Missing | Code components are built; overrides, custom code and plugins are not. |
 | Branching/version history | Missing | |
 | Figma import | Missing | |
 | Comments/multiplayer | Out for now | |
@@ -175,7 +176,7 @@ outside this project's scope.
 - Press/drag interactions, overlays, set-variant actions; scroll variants,
   parallax, speed and scroll-linked transforms.
 - Per-variant property defaults, nested components.
-- Code components and code overrides.
+- Code overrides and custom code (code components are done).
 - CMS, localization, analytics, settings.
 - Versioned publishing/SEO/domains (hosting out).
 

@@ -1,8 +1,16 @@
 import type { Asset, Interaction, Page, Project, SceneNode } from "@webfm/model";
-import { createFrame, createImage, createPage, createProject, createText } from "@webfm/model";
+import {
+  createCodeComponent,
+  createCodeComponentNode,
+  createFrame,
+  createImage,
+  createPage,
+  createProject,
+  createText,
+} from "@webfm/model";
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { renderPageDocument } from "./document";
+import { relativeCodeScriptHref, renderPageDocument } from "./document";
 import { getAdapter, listAdapters, publishWithAdapter, staticAdapter, zipFiles } from "./index";
 import type { AssetResolver, PublishInput } from "./types";
 
@@ -450,5 +458,78 @@ describe("static adapter scroll runtime", () => {
 
     expect(unzipped["webfm-scroll.js"]).toBeInstanceOf(Uint8Array);
     expect(unzipped["index.html"]).toBeInstanceOf(Uint8Array);
+  });
+});
+
+describe("static adapter code components", () => {
+  function codeComponentProject(): Project {
+    const definition = createCodeComponent({
+      id: "code_hero",
+      name: "Hero",
+      source: `import * as React from "react";
+import { addPropertyControls, ControlType } from "framer";
+
+export default function Hero(props: { text?: string }) {
+  return <div style={{ padding: 12 }}>{props.text ?? "Hero"}</div>;
+}
+
+addPropertyControls(Hero, {
+  text: { type: ControlType.String, title: "Text", defaultValue: "Hero" },
+});
+`,
+      defaultProps: { text: "Hello" },
+    });
+    const node = createCodeComponentNode({
+      id: "node_hero",
+      name: "Hero",
+      codeComponentId: definition.id,
+      propertyValues: { text: "Hi" },
+    });
+    const project = projectWithPages(
+      [
+        page("Home", "/", [node], "home"),
+        page("About", "/about", [], "about"),
+        page("Team", "/a/b", [], "team"),
+      ],
+      "Acme",
+    );
+    project.codeComponents = [definition];
+    return project;
+  }
+
+  it("bundles referenced code components and links the script by depth", async () => {
+    const result = await staticAdapter.publish(request(codeComponentProject()));
+    const runtime = result.files["webfm-code.js"];
+
+    expect(typeof runtime).toBe("string");
+    expect(runtime).toContain("code_hero");
+    expect(runtime).toContain("data-wfm-code");
+
+    const home = result.files["index.html"] as string;
+    expect(home).toContain('data-wfm-code="code_hero"');
+    expect(home).toContain('<script defer src="webfm-code.js"></script>');
+    expect(result.files["about/index.html"]).toContain(
+      '<script defer src="../webfm-code.js"></script>',
+    );
+    expect(result.files["a/b/index.html"]).toContain(
+      '<script defer src="../../webfm-code.js"></script>',
+    );
+  });
+
+  it("does not emit the runtime when the project has no code components", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [textNode("node_home", "Home")], "home"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+
+    expect(result.files["webfm-code.js"]).toBeUndefined();
+    expect(result.files["index.html"]).not.toContain("webfm-code.js");
+  });
+
+  it("links the runtime relative to route depth", () => {
+    expect(relativeCodeScriptHref(0)).toBe("webfm-code.js");
+    expect(relativeCodeScriptHref(1)).toBe("../webfm-code.js");
+    expect(relativeCodeScriptHref(2)).toBe("../../webfm-code.js");
   });
 });

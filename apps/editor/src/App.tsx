@@ -4,6 +4,7 @@ import { api } from "./api/client";
 import { installShortcuts } from "./keyboard/registry";
 import { useProjectStore } from "./state/project-store";
 import { Canvas } from "./ui/canvas/Canvas";
+import { CodeEditorDialog } from "./ui/code/CodeEditorDialog";
 import { PublishDialog } from "./ui/dialogs/PublishDialog";
 import { ensureProjectFonts } from "./ui/fonts";
 import { ContextMenu } from "./ui/menus/ContextMenu";
@@ -35,6 +36,7 @@ export function App() {
 
   const publishOpen = useUIStore((state) => state.publishOpen);
   const previewOpen = useUIStore((state) => state.previewOpen);
+  const codeEditor = useUIStore((state) => state.codeEditor);
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [booting, setBooting] = useState(true);
@@ -169,6 +171,7 @@ export function App() {
       <ContextMenu />
       {publishOpen ? <PublishDialog /> : null}
       {previewOpen ? <Preview /> : null}
+      {codeEditor ? <CodeEditorDialog /> : null}
     </div>
   );
 }

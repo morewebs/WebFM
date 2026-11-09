@@ -1,5 +1,13 @@
-import type { Asset, BreakpointId, LayoutAxis, Page, Project, SceneNode } from "@webfm/model";
-import type { CSSProperties, ReactElement } from "react";
+import type {
+  Asset,
+  BreakpointId,
+  CodeComponentNode,
+  LayoutAxis,
+  Page,
+  Project,
+  SceneNode,
+} from "@webfm/model";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 export type RenderMode = "editor" | "publish";
 
@@ -13,6 +21,17 @@ export interface RenderOptions {
    * renderer hides it so the editor overlay is the only visible copy.
    */
   editingNodeId?: string;
+  /**
+   * Editor/Preview only: renders the live React instance of a code component.
+   * The shared renderer supplies the wrapper and its styles; this callback only
+   * returns the component's inner content. Static publish omits it and emits the
+   * data attributes consumed by the published runtime.
+   */
+  renderCodeComponent?: (
+    node: CodeComponentNode,
+    project: Project,
+    breakpointId: BreakpointId,
+  ) => ReactNode;
 }
 
 export interface PageViewProps {

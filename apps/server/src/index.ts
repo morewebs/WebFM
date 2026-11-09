@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import fastifyMultipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
+import { transform } from "esbuild";
 import type { Project } from "@webfm/model";
 import { readStoredFiles, writeArtifactFiles, writeArtifactZip, ZIP_FILE_NAME } from "./artifact";
 import { LocalAuthProvider, type AuthProvider } from "./auth";
@@ -32,6 +33,9 @@ export interface ServerOptions {
 
 const SERVER_NAME = "WebFM";
 const SERVER_VERSION = "0.1.0";
+
+/** Maximum source size accepted by /api/code/compile. */
+const MAX_CODE_SOURCE_BYTES = 200_000;
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_EDITOR_DIST = path.resolve(moduleDir, "../../editor/dist");
@@ -81,6 +85,57 @@ export function buildServer(options: ServerOptions = {}): FastifyInstance {
     name: SERVER_NAME,
     version: SERVER_VERSION,
   }));
+
+  /* -------------------------------------------------------------------- code */
+
+  app.post<{ Body: { source?: unknown } }>("/api/code/compile", async (request, reply) => {
+    const body: unknown = request.body;
+    const source =
+      body !== null && typeof body === "object" && typeof (body as { source?: unknown }).source === "string"
+        ? (body as { source: string }).source
+        : undefined;
+
+    if (source === undefined || source.trim().length === 0) {
+      return reply.code(400).send({ error: "invalid_source" });
+    }
+    if (source.length > MAX_CODE_SOURCE_BYTES) {
+      return reply.code(413).send({ error: "source_too_large", maxBytes: MAX_CODE_SOURCE_BYTES });
+    }
+
+    try {
+      const result = await transform(source, {
+        loader: "tsx",
+        jsx: "automatic",
+        format: "cjs",
+        target: "es2020",
+        logLevel: "silent",
+      });
+      return { ok: true, code: result.code };
+    } catch (error) {
+      const errors = (error as { errors?: unknown }).errors;
+      if (Array.isArray(errors)) {
+        return {
+          ok: false,
+          errors: errors.map((entry) => {
+            const detail = entry as {
+              text?: unknown;
+              location?: { line?: unknown; column?: unknown } | null;
+            };
+            const mapped: { message: string; line?: number; column?: number } = {
+              message: typeof detail.text === "string" ? detail.text : "Compilation failed.",
+            };
+            if (detail.location !== null && typeof detail.location === "object") {
+              if (typeof detail.location.line === "number") mapped.line = detail.location.line;
+              if (typeof detail.location.column === "number") mapped.column = detail.location.column;
+            }
+            return mapped;
+          }),
+        };
+      }
+      // Never leak a stack trace; report a generic failure instead.
+      return { ok: false, errors: [{ message: "Compilation failed." }] };
+    }
+  });
 
   /* ---------------------------------------------------------------- projects */
 

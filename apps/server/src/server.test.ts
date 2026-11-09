@@ -285,4 +285,61 @@ describe("server API", () => {
     expect(api.statusCode).toBe(404);
     expect(api.json()).toEqual({ error: "not_found" });
   });
+
+  it("compiles TSX source to CommonJS with automatic JSX", async () => {
+    const app = makeApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/code/compile",
+      payload: {
+        source: 'const Card = () => <div className="card">Hello</div>; export default Card;',
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const result = response.json() as { ok: boolean; code?: string };
+    expect(result.ok).toBe(true);
+    expect(typeof result.code).toBe("string");
+    expect(result.code?.length).toBeGreaterThan(0);
+    expect(result.code).toContain("react/jsx-runtime");
+  });
+
+  it("reports transform errors for invalid TSX", async () => {
+    const app = makeApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/code/compile",
+      payload: { source: "const broken = <div>;" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    const result = response.json() as { ok: boolean; errors?: Array<{ message: string }> };
+    expect(result.ok).toBe(false);
+    expect(result.errors?.length).toBeGreaterThan(0);
+    expect(typeof result.errors?.[0]?.message).toBe("string");
+  });
+
+  it("rejects a compile request without source", async () => {
+    const app = makeApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/code/compile",
+      payload: {},
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toEqual({ error: "invalid_source" });
+  });
+
+  it("rejects an oversized compile source", async () => {
+    const app = makeApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/code/compile",
+      payload: { source: "a".repeat(200_001) },
+    });
+
+    expect(response.statusCode).toBe(413);
+    expect(response.json()).toEqual({ error: "source_too_large", maxBytes: 200_000 });
+  });
 });

@@ -8,8 +8,8 @@ Living record. Update after every integrated milestone. Dates are absolute.
 
 The core editor, component slice (including instance style overrides),
 interactions (Appear/Hover/Tap/Scroll), guides/snapping and linked color/text
-styles are built. Working through the remaining backlog: per-variant property defaults,
-richer interactions, then code components and CMS.
+styles are built. Code components are built and verified end to end; the
+remaining backlog is CMS, per-variant property defaults and richer interactions.
 
 ## Areas
 
@@ -28,6 +28,7 @@ richer interactions, then code components and CMS.
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
 | Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, property controls with defaults/bindings, publish. |
+| Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
@@ -234,12 +235,22 @@ richer interactions, then code components and CMS.
   180x180 star rendered ten alternating points, with the Points and Ratio
   controls visible in the inspector. The default counts were not measured
   against the live Framer shape tool while the machine was unattended.
+- Code components (2026-11-09): Assets -> Code -> Create Code File opened a
+  code-file editor with a file list, TSX source and a live preview; the default
+  source compiled and rendered "Code Component". Save persisted the source plus
+  the parsed Text control; the Assets card inserted a 320x200 code layer; the
+  inspector showed its Text property, editing it to "WebFM Hero" updated the
+  canvas immediately, and Reset restored the default. The editor and Preview
+  mounted the live component with no console errors. Repeating the flow with a
+  seeded layer and publishing it produced `webfm-code.js`; the served artifact
+  mounted the component from `data-wfm-code` with no console errors. Scripted
+  clicks were used because the machine was unattended; blur commits were driven
+  with a bubbling focusout.
 
 ## Next
 
-1. Code components, then CMS.
-2. Polygon/star tools.
-3. Per-variant property defaults; publish class scoping; more interactions.
+1. CMS.
+2. Per-variant property defaults; publish class scoping; more interactions.
 4. More interaction triggers (drag/loop) and effect types; multiple effects per
    trigger; scroll-linked transforms and parallax.
 5. Cloud/auth design discussion (deferred).
@@ -280,3 +291,6 @@ richer interactions, then code components and CMS.
   layers; the extra alignment menu is not built.
 - Static exports use root-absolute asset URLs (no base-path option yet).
 - Extracted Framer assets carry redistribution risk (D17).
+- Code components run with page privileges and are not sandboxed. Imports are
+  limited to `react`, `react/jsx-runtime` and `framer`; only the primitive
+  property-control subset is exposed. See docs/CODE-COMPONENTS.md.

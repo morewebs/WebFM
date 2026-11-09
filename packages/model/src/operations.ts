@@ -12,18 +12,24 @@
 
 import { castDraft, current, type Draft, isDraft } from "immer";
 import {
+  createCodeComponentNode,
   createComponentDefinition,
   createFrame,
   createPage,
   createResponsive,
+  DEFAULT_CODE_COMPONENT_SOURCE,
   mergeDeep,
   resolveResponsive,
 } from "./defaults";
 import { createId } from "./ids";
-import { findComponentInstances, walkNode } from "./tree";
+import { findCodeComponentNodes, findComponentInstances, walkNode } from "./tree";
 import type {
   BoxProps,
   BreakpointId,
+  CodeComponent,
+  CodeComponentId,
+  CodeComponentPropValue,
+  CodePropertyControl,
   ColorStyle,
   ColorStyleId,
   ComponentDefinition,
@@ -1354,6 +1360,155 @@ export function setComponentBinding(
   } else {
     component.bindings[index] = castDraft({ ...options.binding });
   }
+}
+
+/* --------------------------------------------------------- code components */
+
+function codeComponentOrThrow(
+  project: Draft<Project>,
+  codeComponentId: CodeComponentId,
+): Draft<CodeComponent> {
+  const definition = project.codeComponents.find(
+    (candidate) => candidate.id === codeComponentId,
+  );
+  if (!definition) {
+    throw new Error(`Code component "${codeComponentId}" was not found.`);
+  }
+  return definition;
+}
+
+export interface AddCodeComponentOptions {
+  id?: CodeComponentId;
+  name?: string;
+  source?: string;
+  controls?: CodePropertyControl[];
+  defaultProps?: Record<string, CodeComponentPropValue>;
+}
+
+export function addCodeComponent(
+  draft: Draft<Project>,
+  options: AddCodeComponentOptions = {},
+): CodeComponentId {
+  const name = (options.name ?? "Code Component").trim();
+  if (name.length === 0) throw new Error("Code component name cannot be empty.");
+  if (draft.codeComponents.some((definition) => definition.name === name)) {
+    throw new Error(`A code component named "${name}" already exists.`);
+  }
+  const id = options.id ?? createId("code");
+  if (draft.codeComponents.some((definition) => definition.id === id)) {
+    throw new Error(`Code component id "${id}" is already used.`);
+  }
+  const definition: CodeComponent = {
+    id,
+    name,
+    source: options.source ?? DEFAULT_CODE_COMPONENT_SOURCE,
+    ...(options.controls ? { controls: options.controls } : {}),
+    ...(options.defaultProps ? { defaultProps: options.defaultProps } : {}),
+  };
+  draft.codeComponents.push(castDraft(definition));
+  return id;
+}
+
+export interface UpdateCodeComponentOptions {
+  name?: string;
+  source?: string;
+  controls?: CodePropertyControl[];
+  defaultProps?: Record<string, CodeComponentPropValue>;
+}
+
+export function updateCodeComponent(
+  draft: Draft<Project>,
+  codeComponentId: CodeComponentId,
+  options: UpdateCodeComponentOptions,
+): void {
+  const definition = codeComponentOrThrow(draft, codeComponentId);
+  if (options.name !== undefined) {
+    const name = options.name.trim();
+    if (name.length === 0) throw new Error("Code component name cannot be empty.");
+    if (
+      draft.codeComponents.some(
+        (candidate) => candidate.id !== codeComponentId && candidate.name === name,
+      )
+    ) {
+      throw new Error(`A code component named "${name}" already exists.`);
+    }
+    definition.name = name;
+  }
+  if (options.source !== undefined) definition.source = options.source;
+  if (options.controls !== undefined) definition.controls = castDraft(options.controls);
+  if (options.defaultProps !== undefined) {
+    definition.defaultProps = castDraft(options.defaultProps);
+  }
+}
+
+export function removeCodeComponent(
+  draft: Draft<Project>,
+  codeComponentId: CodeComponentId,
+): void {
+  const index = draft.codeComponents.findIndex(
+    (definition) => definition.id === codeComponentId,
+  );
+  if (index === -1) throw new Error(`Code component "${codeComponentId}" was not found.`);
+  const definition = draft.codeComponents[index]!;
+  const references = findCodeComponentNodes(draft, codeComponentId);
+  if (references.length > 0) {
+    throw new Error(
+      `Cannot delete code component "${definition.name}": ${references.length} layer(s) still reference it.`,
+    );
+  }
+  draft.codeComponents.splice(index, 1);
+}
+
+export function insertCodeComponentNode(
+  draft: Draft<Project>,
+  options: {
+    pageId: PageId;
+    parentId: NodeId;
+    codeComponentId: CodeComponentId;
+    index?: number;
+    position?: { x: number; y: number };
+  },
+): NodeId {
+  const definition = codeComponentOrThrow(draft, options.codeComponentId);
+  const node = createCodeComponentNode({
+    codeComponentId: definition.id,
+    name: definition.name,
+    ...(options.position ? { props: { position: options.position } } : {}),
+  });
+  insertNode(draft, {
+    pageId: options.pageId,
+    parentId: options.parentId,
+    node,
+    ...(options.index === undefined ? {} : { index: options.index }),
+  });
+  return node.id;
+}
+
+export function setCodeComponentPropertyValue(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  name: string,
+  value: CodeComponentPropValue,
+): void {
+  const node = getTargetNodeOrThrow(draft, location, location.nodeId);
+  if (node.type !== "codeComponent") {
+    throw new Error(`Node "${location.nodeId}" is a ${node.type}; expected a code component.`);
+  }
+  const key = name.trim();
+  if (key.length === 0) throw new Error("Code component property name cannot be empty.");
+  node.propertyValues[key] = value;
+}
+
+export function removeCodeComponentPropertyValue(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  name: string,
+): void {
+  const node = getTargetNodeOrThrow(draft, location, location.nodeId);
+  if (node.type !== "codeComponent") {
+    throw new Error(`Node "${location.nodeId}" is a ${node.type}; expected a code component.`);
+  }
+  delete node.propertyValues[name];
 }
 
 /* -------------------------------------------------------------- color styles */

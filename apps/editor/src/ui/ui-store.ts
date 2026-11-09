@@ -1,4 +1,4 @@
-import type { NodeId } from "@webfm/model";
+import type { CodeComponentId, NodeId } from "@webfm/model";
 import { create } from "zustand";
 
 export type EditorTool =
@@ -42,6 +42,8 @@ interface UIState {
   guidesVisible: boolean;
   /** Rendered size (page px) of the single selected layer, for the inspector. */
   selectedSize: { width: number; height: number } | null;
+  /** Open code-file editor; the id selects a file, null shows the file list. */
+  codeEditor: { codeComponentId: CodeComponentId | null } | null;
   setTool(tool: EditorTool): void;
   setLeftTab(tab: LeftTab): void;
   setRightTab(tab: RightTab): void;
@@ -55,6 +57,8 @@ interface UIState {
   setRulersVisible(visible: boolean): void;
   setGuidesVisible(visible: boolean): void;
   setSelectedSize(size: { width: number; height: number } | null): void;
+  openCodeEditor(codeComponentId?: CodeComponentId | null): void;
+  closeCodeEditor(): void;
   toggleRulers(): void;
   toggleGuides(): void;
   openContextMenu(menu: ContextMenuState): void;
@@ -77,6 +81,7 @@ export const useUIStore = create<UIState>()((set) => ({
   rulersVisible: false,
   guidesVisible: true,
   selectedSize: null,
+  codeEditor: null,
   setTool: (tool) => set({ tool }),
   setLeftTab: (leftTab) => set({ leftTab, insertOpen: false }),
   setRightTab: (rightTab) => set({ rightTab }),
@@ -92,6 +97,8 @@ export const useUIStore = create<UIState>()((set) => ({
   toggleRulers: () => set((state) => ({ rulersVisible: !state.rulersVisible })),
   toggleGuides: () => set((state) => ({ guidesVisible: !state.guidesVisible })),
   setSelectedSize: (selectedSize) => set({ selectedSize }),
+  openCodeEditor: (codeComponentId = null) => set({ codeEditor: { codeComponentId } }),
+  closeCodeEditor: () => set({ codeEditor: null }),
   openContextMenu: (contextMenu) => set({ contextMenu }),
   closeContextMenu: () => set({ contextMenu: null }),
   closeMenus: () =>

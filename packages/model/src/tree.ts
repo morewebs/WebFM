@@ -1,4 +1,6 @@
 import type {
+  CodeComponentId,
+  CodeComponentNode,
   ComponentId,
   ComponentInstanceNode,
   FrameNode,
@@ -120,6 +122,37 @@ export function findComponentInstances(
   }
 
   return instances;
+}
+
+/**
+ * Finds every code component layer that references a code component. `source`
+ * may be the whole project, one page, or any scene subtree.
+ */
+export function findCodeComponentNodes(
+  source: Project | Page | SceneNode,
+  codeComponentId: CodeComponentId,
+): CodeComponentNode[] {
+  const nodes: CodeComponentNode[] = [];
+  const scan = (root: SceneNode): void => {
+    walkNode(root, (node) => {
+      if (node.type === "codeComponent" && node.codeComponentId === codeComponentId) {
+        nodes.push(node);
+      }
+    });
+  };
+
+  if (isProjectSource(source)) {
+    for (const page of source.pages) scan(page.root);
+    for (const component of source.components) {
+      for (const variant of component.variants) scan(variant.root);
+    }
+  } else if (isPageSource(source)) {
+    scan(source.root);
+  } else {
+    scan(source);
+  }
+
+  return nodes;
 }
 
 function isProjectSource(source: Project | Page | SceneNode): source is Project {

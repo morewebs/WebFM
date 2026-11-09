@@ -56,6 +56,7 @@ function glyphFor(node: SceneNode): IconName {
   if (node.type === "text") return "text";
   if (node.type === "image") return "image";
   if (node.type === "componentInstance") return "component";
+  if (node.type === "codeComponent") return "component";
   if (node.type === "frame") {
     const mode = node.responsive.base.layout?.mode;
     if (mode === "stack") return "stack";

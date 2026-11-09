@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { createId, createProject, type Asset, type Project, type ProjectSummary } from "@webfm/model";
+import {
+  createId,
+  createProject,
+  normalizeProject,
+  type Asset,
+  type Project,
+  type ProjectSummary,
+} from "@webfm/model";
 import { mimeFromFilename } from "../mime";
 import {
   AssetTooLargeError,
@@ -130,7 +137,8 @@ export class FileProjectStore implements ProjectStore, AssetStore {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw error;
     }
-    return JSON.parse(raw) as Project;
+    // Projects written before newer document fields existed must keep loading.
+    return normalizeProject(JSON.parse(raw) as Project);
   }
 
   async list(): Promise<ProjectSummary[]> {

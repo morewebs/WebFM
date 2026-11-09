@@ -28,6 +28,7 @@ import {
   updateBoxProps,
 } from "@webfm/model";
 import { PageView, renderNode } from "@webfm/render";
+import { CodeComponentMount } from "../code/code-registry";
 import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
@@ -2329,6 +2330,13 @@ export function Canvas() {
               breakpointId: activeBreakpointId,
               mode: "editor",
               editingNodeId: editing?.nodeId,
+              renderCodeComponent: (node, renderProject, breakpointId) => (
+                <CodeComponentMount
+                  node={node}
+                  project={renderProject}
+                  breakpointId={breakpointId}
+                />
+              ),
             }}
           />
         ) : (
@@ -2338,6 +2346,13 @@ export function Canvas() {
               mode: "editor",
               editingNodeId: editing?.nodeId,
               assetUrl: (asset: Asset) => asset.url,
+              renderCodeComponent: (node, renderProject, breakpointId) => (
+                <CodeComponentMount
+                  node={node}
+                  project={renderProject}
+                  breakpointId={breakpointId}
+                />
+              ),
             })}
           </div>
         )}

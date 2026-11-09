@@ -3,6 +3,10 @@ import type {
   BoxProps,
   Breakpoint,
   BreakpointId,
+  CodeComponent,
+  CodeComponentNode,
+  CodeComponentPropValue,
+  CodePropertyControl,
   ComponentDefinition,
   ComponentInstanceNode,
   CornerRadius,
@@ -401,6 +405,87 @@ export function createComponentDefinition(options: {
   };
 }
 
+export const DEFAULT_CODE_COMPONENT_SOURCE = `import { addPropertyControls, ControlType } from "framer";
+
+export default function Component(props: { text?: string }) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "#0099ff",
+        color: "#ffffff",
+        fontFamily: "Inter, sans-serif",
+        fontSize: 16,
+      }}
+    >
+      {props.text ?? "Code Component"}
+    </div>
+  );
+}
+
+addPropertyControls(Component, {
+  text: { type: ControlType.String, title: "Text", defaultValue: "Code Component" },
+});
+`;
+
+export interface CreateCodeComponentOptions {
+  id?: string;
+  name?: string;
+  source?: string;
+  controls?: CodePropertyControl[];
+  defaultProps?: Record<string, CodeComponentPropValue>;
+}
+
+export function createCodeComponent(options: CreateCodeComponentOptions = {}): CodeComponent {
+  return {
+    id: options.id ?? createId("code"),
+    name: options.name ?? "Code Component",
+    source: options.source ?? DEFAULT_CODE_COMPONENT_SOURCE,
+    ...(options.controls ? { controls: options.controls } : {}),
+    ...(options.defaultProps ? { defaultProps: options.defaultProps } : {}),
+  };
+}
+
+export interface CreateCodeComponentNodeOptions {
+  id?: string;
+  name?: string;
+  visible?: boolean;
+  locked?: boolean;
+  codeComponentId: string;
+  propertyValues?: CodeComponentNode["propertyValues"];
+  props?: DeepPartial<BoxProps>;
+}
+
+export function createCodeComponentNode(
+  options: CreateCodeComponentNodeOptions,
+): CodeComponentNode {
+  return {
+    id: options.id ?? createId("node"),
+    type: "codeComponent",
+    name: options.name ?? "Code Component",
+    visible: options.visible ?? true,
+    locked: options.locked ?? false,
+    responsive: createResponsive(
+      mergeDeep<BoxProps>(
+        defaultBoxProps({
+          size: {
+            width: { mode: "fixed", value: 320 },
+            height: { mode: "fixed", value: 200 },
+          },
+          style: { fill: null },
+        }),
+        options.props ?? {},
+      ),
+    ),
+    codeComponentId: options.codeComponentId,
+    propertyValues: options.propertyValues ?? {},
+  };
+}
+
 export interface CreatePageOptions {
   id?: string;
   name?: string;
@@ -467,21 +552,25 @@ export function createProject(options: CreateProjectOptions = {}): Project {
     assets: [],
     colorStyles: [],
     textStyles: [],
+    codeComponents: [],
   };
 }
 
 /**
  * Fills in fields added after the first documents were written. The file store
- * returns parsed JSON, so a project saved before color or text styles existed
- * will not have `colorStyles` / `textStyles`.
+ * returns parsed JSON, so a project saved before color/text styles or code
+ * components existed will not have those arrays.
  */
 export function normalizeProject(project: Project): Project {
-  if (Array.isArray(project.colorStyles) && Array.isArray(project.textStyles)) {
+  const colorStyles = Array.isArray(project.colorStyles) ? project.colorStyles : [];
+  const textStyles = Array.isArray(project.textStyles) ? project.textStyles : [];
+  const codeComponents = Array.isArray(project.codeComponents) ? project.codeComponents : [];
+  if (
+    colorStyles === project.colorStyles &&
+    textStyles === project.textStyles &&
+    codeComponents === project.codeComponents
+  ) {
     return project;
   }
-  return {
-    ...project,
-    colorStyles: Array.isArray(project.colorStyles) ? project.colorStyles : [],
-    textStyles: Array.isArray(project.textStyles) ? project.textStyles : [],
-  };
+  return { ...project, colorStyles, textStyles, codeComponents };
 }
