@@ -486,6 +486,18 @@ describe("resolveBoxStyles", () => {
     expect(styles.transform).toBe("rotate(15deg)");
   });
 
+  it("publishes rotation in the node rule", () => {
+    const card = createFrame({
+      id: "node_rotated",
+      props: { style: { rotate: 30 } },
+    });
+    const { project, page } = projectWith([card]);
+
+    const css = buildPageCss(project, page, PUBLISH);
+
+    expect(css).toContain("transform: rotate(30deg)");
+  });
+
   it("builds gradient and image backgrounds", () => {
     const gradient = resolveBoxStyles(
       box({

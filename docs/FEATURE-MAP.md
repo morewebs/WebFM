@@ -76,7 +76,7 @@ outside this project's scope.
 | Draw tools: frame, stack, grid, oval, text, image | Done | |
 | Shape tools: rectangle, rounded, polygon, star | Partial | Rectangle (R), Rounded (U), Oval (O), Polygon and Star work; pen/vector editing missing. |
 | Pen/path/vector editing | Missing | |
-| Rotation, scale tool, link tool, sample color | Missing | |
+| Rotation, scale tool, link tool, sample color | Partial | Rotate is in the Styles + menu with a degree field. Scale, link and sample-color tools are missing. |
 | Rulers, guides and smart-guide snapping | Done | Drag from a ruler to create, drag a guide to move, drag it off the page to delete; nodes snap to parent/sibling/page/guide edges and centers (4px screen threshold, Alt bypasses). Verified. |
 | Grid overlay | Missing | |
 | Marquee/lasso selection | Partial | Marquee drag on empty canvas selects intersecting top-level layers; Shift adds. No lasso. |

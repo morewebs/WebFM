@@ -180,6 +180,7 @@ const STYLE_PROPERTIES = [
   { id: "border", label: "Border" },
   { id: "radius", label: "Radius" },
   { id: "shadow", label: "Shadow" },
+  { id: "rotate", label: "Rotate" },
   { id: "blur", label: "Blur" },
   { id: "backdropBlur", label: "Backdrop blur" },
   { id: "opacity", label: "Opacity" },
@@ -2463,6 +2464,18 @@ function StylesSection({
             write({ shadows: style.shadows.filter((_shadow, position) => position !== index) })
           }
         />
+      ) : null}
+
+      {visible.includes("rotate") ? (
+        <div className="wfm-row">
+          <span className="wfm-row__label">Rotate</span>
+          <NumberField
+            value={style.rotate ?? 0}
+            onCommit={(value) => write({ rotate: value })}
+            ariaLabel="Rotate"
+          />
+          <span className="wfm-pp__unit">deg</span>
+        </div>
       ) : null}
 
       {visible.includes("blur") ? (

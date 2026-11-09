@@ -367,6 +367,12 @@ remaining backlog is richer interactions and deeper CMS features.
   cms-probe/second/; the probe was deleted and the project returned to two
   pages (version 139).
 
+- Rotation control (2026-11-09): added Rotate from the Styles + menu, set 30
+  degrees on the Frame; inline transform was rotate(30deg), computed matrix
+  matched, autosave persisted 30, and published styles.css contained
+  transform: rotate(30deg) in all three breakpoints. Resetting to 0 removed the
+  inline transform and computed to none; project version 141.
+
 ## Next
 
 1. More interactions.
@@ -441,3 +447,6 @@ remaining backlog is richer interactions and deeper CMS features.
 - Page settings edits name, path, solid backgrounds and the CMS collection
   binding. Gradients, images, page-level code, page templates and a collection
   template picker are not exposed.
+
+- Rotation is a numeric Styles field only; there is no canvas rotate handle,
+  scale tool, link tool or sample-color tool.
