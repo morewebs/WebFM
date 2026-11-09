@@ -51,7 +51,7 @@ outside this project's scope.
 | --- | --- | --- |
 | Pages: add/switch/rename/search | Done | |
 | Pages: Design Pages | Missing | Disabled + in the Pages panel. |
-| Pages: page settings/templates/CMS pages/duplicate/delete | Partial | Right-click a page for Page settings, Rename, Duplicate and Delete. Page settings edits name, path, solid background color/opacity and an optional CMS collection; any page can become a dynamic template, whose path must contain :slug. Duplicates deep-copy content with fresh node, effect and guide ids and unique names/paths. The last page cannot be deleted. Templates are missing. |
+| Pages: page settings/templates/CMS pages/duplicate/delete | Partial | Right-click a page for Page settings, Rename, Duplicate and Delete. Page settings edits name, path, solid background color/opacity and an optional CMS collection; any page can become a dynamic template, whose path must contain :slug. Duplicates deep-copy content with fresh node, effect and guide ids and unique names/paths. The last page cannot be deleted. Page templates live in Assets: save the active page and add pages from it with fresh node ids. |
 | Layers: tree, expand, rename, hide/lock, drag, context menu | Done | |
 | Layers: grouping/ungrouping, wrap/unwrap frame or stack | Done | Group/ungroup, Add frame/Add stack, Remove wrapper; shortcuts and context menu verified. |
 | Layers: multi-select drag, range select | Done | Shift-click selects a contiguous range, selection auto-expands/scrolls, and dragging any selected row moves the whole top-level selection in order. |
@@ -61,7 +61,7 @@ outside this project's scope.
 | Assets: colors | Done | Colors section: create (links the source layer), inline rename/recolor/opacity, delete, usage counts; click to apply to the selection. Saved styles also appear in the Fill and Typography editors with linked badges and Detach. Verified. |
 | Assets: text styles | Done | Text styles section: create from the selection, inline editor for every typography field, "Aa" preview, usage counts, click to apply to selected text layers, hover Edit/Delete. Editing propagates along the breakpoint cascade; manual typography edits detach. Verified. |
 | Assets: vectors, code overrides | Missing | |
-| Assets: folders/templates | Partial | One flat folder level: create, prompt rename, delete, filter and per-asset folder selects; uploads go into the active folder. Nested folders and templates are missing. |
+| Assets: folders/templates | Partial | One flat folder level: create, prompt rename, delete, filter and per-asset folder selects; uploads go into the active folder. A Templates section saves the active page, adds a page from a template, renames and deletes templates. Nested folders are missing. |
 | Style panel | Partial | See Styling. |
 | Agent | Reserved | |
 
@@ -86,7 +86,7 @@ outside this project's scope.
 | Positioning modes | Done | Relative/Absolute/Fixed/Sticky; fixed is absolute in the editor and fixed when published. |
 | Constraints/auto-pin | Missing | |
 | Scroll containers | Done | Overflow auto/scroll containers consume plain wheel deltas in the editor while the pointer is over them; at their scroll limits the wheel pans the canvas. Preview and published pages use native scrolling. Verified. |
-| Page templates | Missing | |
+| Page templates | Done | Assets → Templates saves the active page; adding a template creates and activates a page with fresh node, effect and interaction ids, the saved background and a unique name/path. Rename and delete are supported. Verified. |
 | Comments/cursor chat | Missing | |
 | Preview inspect/highlights | Done | Inspect toggle in Preview emits node hooks, outlines and labels the hovered layer, and clicking selects it in the editor and closes Preview. |
 

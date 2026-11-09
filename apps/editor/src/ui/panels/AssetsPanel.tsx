@@ -236,6 +236,11 @@ export function AssetsPanel() {
   const renameAssetFolder = useProjectStore((state) => state.renameAssetFolder);
   const removeAssetFolder = useProjectStore((state) => state.removeAssetFolder);
   const setAssetFolder = useProjectStore((state) => state.setAssetFolder);
+  const activePageId = useProjectStore((state) => state.activePageId);
+  const createPageTemplate = useProjectStore((state) => state.createPageTemplate);
+  const addPageFromTemplate = useProjectStore((state) => state.addPageFromTemplate);
+  const renamePageTemplate = useProjectStore((state) => state.renamePageTemplate);
+  const removePageTemplate = useProjectStore((state) => state.removePageTemplate);
 
   const [uploading, setUploading] = useState(false);
   const [fontUploading, setFontUploading] = useState(false);
@@ -260,10 +265,13 @@ export function AssetsPanel() {
   const textStyles = project?.textStyles ?? [];
   const fonts = project?.fonts ?? [];
   const folders = project?.assetFolders ?? [];
+  const templates = project?.templates ?? [];
   const visibleAssets = activeFolderId
     ? assets.filter((asset) => asset.folderId === activeFolderId)
     : assets;
   const componentMode = editingComponent !== null;
+  const activePageName =
+    project?.pages.find((page) => page.id === activePageId)?.name ?? "Template";
 
   // Uploaded families join the known set so a custom family never renders as
   // an extra "unknown" option on top of the Custom optgroup.
@@ -750,6 +758,75 @@ export function AssetsPanel() {
               );
             })}
           </div>
+        )}
+      </section>
+
+      <section className="wfm-assets__section" aria-label="Templates">
+        <div className="wfm-panel-section__header">
+          <span>Templates</span>
+          <button
+            type="button"
+            className="wfm-panel-add"
+            title={
+              componentMode
+                ? "Templates are saved from pages"
+                : "Save current page as template"
+            }
+            aria-label="Save current page as template"
+            disabled={componentMode}
+            onClick={() => {
+              const name = window.prompt("Template name", activePageName);
+              if (!name) return;
+              createPageTemplate(activePageId, name);
+            }}
+          >
+            <Icon name="plus" size={12} />
+          </button>
+        </div>
+        {templates.length > 0 ? (
+          <div className="wfm-assets__components">
+            {templates.map((template) => (
+              <div key={template.id} className="wfm-component-card wfm-template-card">
+                <button
+                  type="button"
+                  className="wfm-component-card__main"
+                  onClick={() => addPageFromTemplate(template.id)}
+                  title={`Add a page from ${template.name}`}
+                >
+                  <span className="wfm-component-card__glyph">
+                    <Icon name="page" size={16} />
+                  </span>
+                  <span className="wfm-component-card__meta">
+                    <span className="wfm-component-card__name">{template.name}</span>
+                    <span className="wfm-component-card__stats">Page template</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="wfm-component-card__edit"
+                  onClick={() => {
+                    const name = window.prompt("Template name", template.name);
+                    if (name) renamePageTemplate(template.id, name);
+                  }}
+                  title="Rename template"
+                  aria-label={`Rename ${template.name}`}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  className="wfm-remove wfm-template-card__delete"
+                  title={`Delete ${template.name}`}
+                  aria-label={`Delete ${template.name}`}
+                  onClick={() => removePageTemplate(template.id)}
+                >
+                  <Icon name="trash" size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="wfm-empty">Save the current page to reuse its layout.</p>
         )}
       </section>
 

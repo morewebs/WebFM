@@ -20,6 +20,7 @@ import {
   addFontAsset as addFontAssetOperation,
   addComponentVariant as addComponentVariantOperation,
   addGuide as addGuideOperation,
+  addPageFromTemplate as addPageFromTemplateOperation,
   addTextStyle as addTextStyleOperation,
   applyOperation,
   type BoxProps,
@@ -47,6 +48,7 @@ import {
   clearInstanceStyleOverrides as clearInstanceStyleOverridesOperation,
   createComponentFromNode,
   createHistory,
+  createPageTemplate as createPageTemplateOperation,
   type DeepPartial,
   defaultTextProps,
   duplicatePage as duplicatePageOperation,
@@ -83,9 +85,11 @@ import {
   removeGuide as removeGuideOperation,
   removeNode,
   removePage as removePageOperation,
+  removePageTemplate as removePageTemplateOperation,
   removeTextStyle as removeTextStyleOperation,
   renameAssetFolder as renameAssetFolderOperation,
   renameComponent as renameComponentOperation,
+  renamePageTemplate as renamePageTemplateOperation,
   renameComponentVariant as renameComponentVariantOperation,
   renameNode,
   resolveNodeProps,
@@ -189,6 +193,12 @@ export interface ProjectStoreState {
   duplicatePage(pageId: PageId): PageId | null;
   /** Deletes a page; the last page cannot be deleted and a neighbour is activated. */
   removePage(pageId: PageId): void;
+  /** Saves the page as a reusable page template. */
+  createPageTemplate(pageId: PageId, name?: string): string | null;
+  /** Creates and activates a page from a saved template. */
+  addPageFromTemplate(templateId: string, name?: string): PageId | null;
+  renamePageTemplate(templateId: string, name: string): boolean;
+  removePageTemplate(templateId: string): void;
   setActiveBreakpoint(breakpointId: BreakpointId): void;
   addBreakpoint(name: string, width: number): BreakpointId | null;
   removeBreakpoint(breakpointId: BreakpointId): void;
@@ -933,6 +943,38 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             hoveredNodeId: null,
           });
         }
+      },
+
+      createPageTemplate(pageId, name) {
+        return applyRecipeWithResult("Save page template", (draft) =>
+          createPageTemplateOperation(draft, pageId, { name }),
+        );
+      },
+
+      addPageFromTemplate(templateId, name) {
+        const pageId = applyRecipeWithResult("Add page from template", (draft) =>
+          addPageFromTemplateOperation(draft, templateId, { name }),
+        );
+        if (pageId === null) return null;
+        set({
+          activePageId: pageId,
+          editingComponent: null,
+          selection: [],
+          hoveredNodeId: null,
+        });
+        return pageId;
+      },
+
+      renamePageTemplate(templateId, name) {
+        return runRecipe("Rename page template", (draft) => {
+          renamePageTemplateOperation(draft, templateId, name);
+        });
+      },
+
+      removePageTemplate(templateId) {
+        applyRecipe("Remove page template", (draft) => {
+          removePageTemplateOperation(draft, templateId);
+        });
       },
 
       setActiveBreakpoint(breakpointId) {

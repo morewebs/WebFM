@@ -8,6 +8,7 @@
 
 export type NodeId = string;
 export type PageId = string;
+export type PageTemplateId = string;
 export type BreakpointId = string;
 export type ComponentId = string;
 export type VariantId = string;
@@ -37,6 +38,8 @@ export interface Project {
   /** Ordered widest to narrowest. The first breakpoint is the primary one. */
   breakpoints: Breakpoint[];
   pages: Page[];
+  /** Saved page layouts; they never render or publish by themselves. */
+  templates: PageTemplate[];
   components: ComponentDefinition[];
   assets: Asset[];
   /** Flat asset folders; assets reference one by folderId. */
@@ -129,6 +132,17 @@ export interface Page {
    * `:slug`; publishing renders one route per collection item.
    */
   collectionId?: CollectionId | null;
+}
+
+/**
+ * A saved page layout. Applying one creates a page with fresh node ids, so a
+ * template can be used many times without sharing layers.
+ */
+export interface PageTemplate {
+  id: PageTemplateId;
+  name: string;
+  root: FrameNode;
+  background: Fill | null;
 }
 
 /** Site-wide settings used by the publish adapter. */

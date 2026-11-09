@@ -24,7 +24,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Editor shell | done | Exact Framer 3.0 geometry (51px top bar, 260px panels), extracted Inter UI font and chrome SVGs. |
 | Canvas | done | Select, move, resize, text edit, draw tools, zoom/pan, breakpoint bar states, component stage and bar. |
 | Panels | done | Layers (component breadcrumb, instance purple accent, Create/Edit component), Pages, Assets (Components, Colors, Text styles, Images), Properties (instance inspector), Insert, menus, Publish dialog, Preview. |
-| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, solid background/opacity and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Templates remain missing. Verified. |
+| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, solid background/opacity and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Page templates are saved and applied from Assets. Verified. |
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
@@ -44,7 +44,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
 | Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
-| Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. One flat level; templates missing. Verified. File picker handoff blocked by a Chrome extension setting. |
+| Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
 | Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code and robots.txt; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code and writes robots.txt. Verified. Redirects are not built. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
@@ -461,6 +461,13 @@ Second" and
   aspectRatio 2 (version 173). Restoring the backup returned 143.48x40 with no
   lock (version 174).
 
+- Page templates (2026-11-09): in Assets → Templates, saved Home as "Landing
+  Template" (version 175), added a page from it with a fresh root
+  (node_eoe3vw37m19w, 27 children, /landing-template, version 176), renamed it
+  to "Marketing Template" (version 177), then deleted it (version 178).
+  Restoring the backup returned Home and Articles Detail with no templates
+  (version 179).
+
 ## Next
 
 1. More interactions.
@@ -529,12 +536,15 @@ Second" and
   are not built.
 
 - Pages support add/switch/rename/search, page settings, duplicate and delete.
-  Design Pages, templates, arbitrary CMS pages and multi-page operations are
-  not built; duplicated dynamic pages keep the same collection binding.
+  Design Pages, arbitrary CMS pages and multi-page operations are not built;
+  duplicated dynamic pages keep the same collection binding.
+
+- Page templates capture a page root and its background only. Guides, CMS
+  bindings, page settings and multi-page flows are not captured.
 
 - Page settings edits name, path, solid backgrounds and the CMS collection
-  binding. Gradients, images, page-level code, page templates and a collection
-  template picker are not exposed.
+  binding. Gradients, images, page-level code and a collection template picker
+  are not exposed.
 
 - Rotation is a numeric Styles field only; there is no canvas rotate handle,
   scale tool, link tool or sample-color tool.

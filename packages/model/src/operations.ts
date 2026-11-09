@@ -3016,6 +3016,87 @@ export function duplicatePage(draft: Draft<Project>, pageId: PageId): PageId {
   return copy.id;
 }
 
+/* --------------------------------------------------------------- templates */
+
+function uniqueTemplateName(
+  draft: Draft<Project>,
+  name: string,
+  excludeId?: string,
+): string {
+  const base = name.trim() || "Template";
+  const taken = (candidate: string): boolean =>
+    draft.templates.some(
+      (template) => template.id !== excludeId && template.name === candidate,
+    );
+  if (!taken(base)) return base;
+  let suffix = 2;
+  while (taken(`${base} ${suffix}`)) suffix += 1;
+  return `${base} ${suffix}`;
+}
+
+function templatePath(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `/${slug || "template"}`;
+}
+
+export function createPageTemplate(
+  draft: Draft<Project>,
+  pageId: PageId,
+  options: { name?: string; id?: string } = {},
+): string {
+  const page = getPageOrThrow(draft, pageId);
+  const id = options.id ?? createId("template");
+  if (draft.templates.some((template) => template.id === id)) {
+    throw new Error(`Page template id "${id}" is already used.`);
+  }
+  const name = uniqueTemplateName(draft, options.name ?? page.name);
+  const root = cloneWithFreshIds(detachNode(page.root)) as FrameNode;
+  draft.templates.push(
+    castDraft({ id, name, root, background: toPlain(page.background) }),
+  );
+  return id;
+}
+
+export function addPageFromTemplate(
+  draft: Draft<Project>,
+  templateId: string,
+  options: { name?: string; path?: string } = {},
+): PageId {
+  const template = draft.templates.find((candidate) => candidate.id === templateId);
+  if (!template) throw new Error(`Page template "${templateId}" was not found.`);
+  const name = uniquePageName(draft, options.name ?? template.name);
+  const path = uniquePagePath(draft, options.path ?? templatePath(template.name));
+  const root = cloneWithFreshIds(detachNode(template.root)) as FrameNode;
+  const page = createPage({
+    name,
+    path,
+    root,
+    background: toPlain(template.background),
+  });
+  draft.pages.push(castDraft(page));
+  return page.id;
+}
+
+export function renamePageTemplate(
+  draft: Draft<Project>,
+  templateId: string,
+  name: string,
+): void {
+  const template = draft.templates.find((candidate) => candidate.id === templateId);
+  if (!template) throw new Error(`Page template "${templateId}" was not found.`);
+  template.name = uniqueTemplateName(draft, name, templateId);
+}
+
+export function removePageTemplate(draft: Draft<Project>, templateId: string): void {
+  const index = draft.templates.findIndex((template) => template.id === templateId);
+  if (index === -1) throw new Error(`Page template "${templateId}" was not found.`);
+  draft.templates.splice(index, 1);
+}
+
 /* ------------------------------------------------------------------ guides */
 
 function assertGuideAxis(axis: Guide["axis"]): void {

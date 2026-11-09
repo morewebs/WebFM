@@ -691,3 +691,11 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+.wfm-template-card .wfm-component-card__glyph {
+  color: var(--wfm-accent);
+}
+
+.wfm-template-card__delete {
+  flex: none;
+}

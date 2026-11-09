@@ -619,6 +619,7 @@ export function createProject(options: CreateProjectOptions = {}): Project {
     version: 1,
     breakpoints,
     pages: [page],
+    templates: [],
     components: [],
     assets: [],
     assetFolders: [],
@@ -643,6 +644,7 @@ export function normalizeProject(project: Project): Project {
   const collections = Array.isArray(project.collections) ? project.collections : [];
   const fonts = Array.isArray(project.fonts) ? project.fonts : [];
   const assetFolders = Array.isArray(project.assetFolders) ? project.assetFolders : [];
+  const templates = Array.isArray(project.templates) ? project.templates : [];
   const siteSettings =
     project.siteSettings && typeof project.siteSettings === "object"
       ? project.siteSettings
@@ -654,6 +656,7 @@ export function normalizeProject(project: Project): Project {
     collections === project.collections &&
     fonts === project.fonts &&
     assetFolders === project.assetFolders &&
+    templates === project.templates &&
     siteSettings === project.siteSettings
   ) {
     return project;
@@ -666,6 +669,7 @@ export function normalizeProject(project: Project): Project {
     collections,
     fonts,
     assetFolders,
+    templates,
     siteSettings,
   };
 }
