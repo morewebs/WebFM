@@ -545,8 +545,8 @@ Second" and
   clears property values; unlink-to-frame and update badges are not built.
 
 - Group resize uses four corner handles with Shift aspect preservation and
-  snaps to page/sibling/guide targets; non-corner edge handles and resizing
-  stack/grid children are not built.
+  snaps to page/sibling/guide targets, matching Framer's multi-selection
+  chrome; resizing stack/grid children is not built.
 
 - Asset folders are one flat level with a prompt rename; nested folders,
   drag/drop moves, folder templates and bulk moves are not built.

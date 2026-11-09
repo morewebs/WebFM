@@ -80,7 +80,7 @@ outside this project's scope.
 | Rulers, guides and smart-guide snapping | Done | Drag from a ruler to create, drag a guide to move, drag it off the page to delete; nodes snap to parent/sibling/page/guide edges and centers (4px screen threshold, Alt bypasses). Verified. |
 | Grid overlay | Partial | A 12-column layout grid (20px gutters, 40px margins) toggles from the bottom toolbar and draws over the page in the editor only. No column/gutter settings, per-breakpoint grids or Preview/publish rendering. |
 | Marquee/lasso selection | Partial | Marquee drag on empty canvas selects intersecting top-level layers; Shift adds. No lasso. |
-| Multi-selection transform | Partial | One bounding box with four proportional group resize corners; Shift keeps the group aspect. Group snapping to page/sibling/guide targets works; non-corner edge handles are missing. |
+| Multi-selection transform | Done | One bounding box with four group resize corners and Shift aspect preservation, matching Framer's multi-selection chrome; group snapping to page/sibling/guide targets works. Framer exposes no non-corner edge handles for a multi-selection. |
 | Component edit mode | Done | Basic bar, variant switching, back to page. Clicking, hovering, right-clicking or double-clicking anywhere inside an instance targets the instance. |
 | Nested components | Done | Component create/insert accepts pages and component variants; Create Component is enabled inside a master and Assets cards insert into variants. Direct self-insertion is refused. |
 | Positioning modes | Done | Relative/Absolute/Fixed/Sticky; fixed is absolute in the editor and fixed when published. |
