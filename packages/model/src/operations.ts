@@ -1020,18 +1020,22 @@ function uniqueVariantName(
 
 export function createComponentFromNode(
   draft: Draft<Project>,
-  options: { pageId: PageId; nodeId: NodeId; name?: string },
+  options: SceneTarget & { nodeId: NodeId; name?: string },
 ): { componentId: ComponentId; variantId: VariantId; instanceId: NodeId } {
-  const page = getPageOrThrow(draft, options.pageId);
-  const node = findNodeDraft(page.root, options.nodeId);
+  const root = getTargetRoot(draft, options);
+  const node = findNodeDraft(root, options.nodeId);
   if (!node) {
-    throw new Error(`Node "${options.nodeId}" was not found in page "${options.pageId}".`);
+    throw new Error(
+      `Node "${options.nodeId}" was not found in ${describeTarget(draft, options)}.`,
+    );
   }
-  if (node.id === page.root.id) {
-    throw new Error(`Cannot create a component from the page root node "${options.nodeId}".`);
+  if (node.id === root.id) {
+    throw new Error(
+      `Cannot create a component from the ${describeRootNode(options)} node "${options.nodeId}".`,
+    );
   }
 
-  const parent = findParentDraft(page.root, options.nodeId);
+  const parent = findParentDraft(root, options.nodeId);
   if (!parent) {
     throw new Error(`Cannot create a component from node "${options.nodeId}": it has no parent.`);
   }
@@ -1086,7 +1090,7 @@ export function createComponentFromNode(
 export function insertComponentInstance(
   draft: Draft<Project>,
   options: {
-    pageId: PageId;
+    target: SceneTarget;
     parentId: NodeId;
     componentId: ComponentId;
     variantId?: VariantId;
@@ -1094,6 +1098,9 @@ export function insertComponentInstance(
     position?: { x: number; y: number };
   },
 ): NodeId {
+  if (options.target.componentId === options.componentId) {
+    throw new Error(`Cannot insert component "${options.componentId}" into itself.`);
+  }
   const { component, variant } = resolveVariantOrThrow(
     draft,
     options.componentId,
@@ -1117,7 +1124,7 @@ export function insertComponentInstance(
   };
 
   insertNode(draft, {
-    pageId: options.pageId,
+    ...options.target,
     parentId: options.parentId,
     node: instance,
     index: options.index,

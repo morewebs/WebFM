@@ -1244,17 +1244,13 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       createComponentFromSelection(name) {
         const state = get();
         const scene = currentScene();
-        if (!scene || scene.kind !== "page") return null;
+        if (!scene) return null;
         if (state.selection.length !== 1) return null;
         const nodeId = state.selection[0];
         if (nodeId === undefined || nodeId === scene.root.id) return null;
 
         const result = applyRecipeWithResult("Create component", (draft) =>
-          createComponentFromNode(draft, {
-            pageId: state.activePageId,
-            nodeId,
-            name,
-          }),
+          createComponentFromNode(draft, withTarget(scene.target, { nodeId, name })),
         );
         if (!result) return null;
         set({
@@ -1276,7 +1272,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         const parentId = insertComponentParent(scene.root, state.selection);
         const instanceId = applyRecipeWithResult("Insert component instance", (draft) =>
           insertComponentInstanceOperation(draft, {
-            pageId: state.activePageId,
+            target: scene.target,
             parentId,
             componentId,
             variantId,

@@ -680,20 +680,14 @@ export function AssetsPanel() {
             {components.map((component) => {
               const instances = instanceCounts.get(component.id) ?? 0;
               return (
-                <div
-                  key={component.id}
-                  className={`wfm-component-card${componentMode ? " is-disabled" : ""}`}
-                >
+                <div key={component.id} className="wfm-component-card">
                   <button
                     type="button"
                     className="wfm-component-card__main"
                     onClick={() =>
                       insertComponentInstance(component.id, component.defaultVariantId)
                     }
-                    disabled={componentMode}
-                    title={
-                      componentMode ? "Nested components are next" : `Insert ${component.name}`
-                    }
+                    title={`Insert ${component.name}`}
                   >
                     <span className="wfm-component-card__glyph">
                       <Icon name="component" size={16} />

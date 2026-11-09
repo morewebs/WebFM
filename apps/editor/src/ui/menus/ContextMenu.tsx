@@ -440,7 +440,7 @@ export function ContextMenu() {
       entries.push(
         menuItem("Edit Main Component", { run: run(() => editMainComponent(target.id)) }),
       );
-    } else if (activeScene.kind === "page" && !isRoot) {
+    } else if (!isRoot) {
       entries.push(
         menuItem("Create Component", {
           shortcut: "Ctrl+Alt+K",

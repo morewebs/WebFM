@@ -364,7 +364,7 @@ describe("insertComponentInstance", () => {
     const created = createFrom(seeded(), "card");
     const { project, result } = run(created.project, (draft) =>
       insertComponentInstance(draft, {
-        pageId: created.pageId,
+        target: { pageId: created.pageId },
         parentId: draft.pages[0]!.root.id,
         componentId: created.componentId,
       }),
@@ -394,7 +394,7 @@ describe("insertComponentInstance", () => {
         node: createFrame({ id: "before", name: "Before" }),
       });
       return insertComponentInstance(draft, {
-        pageId: page.id,
+        target: { pageId: page.id },
         parentId: "container",
         componentId: created.componentId,
         position: { x: 12, y: 34 },
@@ -418,7 +418,7 @@ describe("insertComponentInstance", () => {
 
     const { project, result } = run(withVariant.project, (draft) =>
       insertComponentInstance(draft, {
-        pageId: created.pageId,
+        target: { pageId: created.pageId },
         parentId: draft.pages[0]!.root.id,
         componentId: created.componentId,
         variantId,
@@ -429,7 +429,7 @@ describe("insertComponentInstance", () => {
     expect(() =>
       run(created.project, (draft) =>
         insertComponentInstance(draft, {
-          pageId: created.pageId,
+          target: { pageId: created.pageId },
           parentId: draft.pages[0]!.root.id,
           componentId: "missing",
         }),
@@ -439,7 +439,7 @@ describe("insertComponentInstance", () => {
     expect(() =>
       run(created.project, (draft) =>
         insertComponentInstance(draft, {
-          pageId: created.pageId,
+          target: { pageId: created.pageId },
           parentId: draft.pages[0]!.root.id,
           componentId: created.componentId,
           variantId: "missing",
@@ -1064,5 +1064,66 @@ describe("per-variant property defaults", () => {
     expect(
       removed.project.components[0]!.variants[0]!.propertyDefaults,
     ).toBeUndefined();
+  });
+});
+
+describe("nested components", () => {
+  it("creates a component from a node inside another component variant", () => {
+    const card = createFrom(seeded(), "card");
+    const label = findTextByContent(card.variantRoot, "Hello");
+    const nested = run(card.project, (draft) =>
+      createComponentFromNode(draft, {
+        componentId: card.componentId,
+        variantId: card.variantId,
+        nodeId: label.id,
+        name: "Badge",
+      }),
+    );
+
+    expect(nested.project.components).toHaveLength(2);
+    const badge = nested.project.components.find(
+      (candidate) => candidate.id === nested.result.componentId,
+    )!;
+    expect(badge.name).toBe("Badge");
+    expect(badge.variants[0]!.root.children[0]!.type).toBe("text");
+
+    const cardComponent = nested.project.components.find(
+      (candidate) => candidate.id === card.componentId,
+    )!;
+    const variant = cardComponent.variants.find((entry) => entry.id === card.variantId)!;
+    const instance = findNode(variant.root, nested.result.instanceId);
+    expect(instance?.type).toBe("componentInstance");
+    expect(instance?.name).toBe("Badge");
+  });
+
+  it("inserts an instance into another component's variant", () => {
+    const card = createFrom(seeded(), "card");
+    const badge = createFrom(card.project, "outside", "Badge");
+    const inserted = run(badge.project, (draft) =>
+      insertComponentInstance(draft, {
+        target: { componentId: card.componentId, variantId: card.variantId },
+        parentId: card.variantRoot.id,
+        componentId: badge.componentId,
+      }),
+    );
+
+    const cardComponent = inserted.project.components.find(
+      (candidate) => candidate.id === card.componentId,
+    )!;
+    const variant = cardComponent.variants.find((entry) => entry.id === card.variantId)!;
+    expect(findNode(variant.root, inserted.result)?.type).toBe("componentInstance");
+  });
+
+  it("refuses to insert a component into itself", () => {
+    const card = createFrom(seeded(), "card");
+    expect(() =>
+      run(card.project, (draft) =>
+        insertComponentInstance(draft, {
+          target: { componentId: card.componentId, variantId: card.variantId },
+          parentId: card.variantRoot.id,
+          componentId: card.componentId,
+        }),
+      ),
+    ).toThrow(/into itself/);
   });
 });

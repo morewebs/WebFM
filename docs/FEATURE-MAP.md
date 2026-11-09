@@ -81,7 +81,7 @@ outside this project's scope.
 | Marquee/lasso selection | Partial | Marquee drag on empty canvas selects intersecting top-level layers; Shift adds. No lasso. |
 | Multi-selection transform | Partial | Movement/resize per node; no group bounding transform. |
 | Component edit mode | Done | Basic bar, variant switching, back to page. Clicking, hovering, right-clicking or double-clicking anywhere inside an instance targets the instance. |
-| Nested components | Missing | Page-only create/insert. |
+| Nested components | Done | Component create/insert accepts pages and component variants; Create Component is enabled inside a master and Assets cards insert into variants. Direct self-insertion is refused. |
 | Positioning modes | Done | Relative/Absolute/Fixed/Sticky; fixed is absolute in the editor and fixed when published. |
 | Constraints/auto-pin | Missing | |
 | Scroll containers | Missing | |
@@ -128,7 +128,7 @@ outside this project's scope.
 | Instance overrides for those properties | Done | Purple override state + reset. |
 | Style overrides on instances | Done | Fill (including color-style links/swatches), border, radius, shadow, opacity/blend, overflow and effects in the instance Styles section; sparse per-breakpoint layers merge over the master; Overridden badge and active-breakpoint Reset. Color styles can be created/applied from an instance selection. Verified; published CSS uses disjoint breakpoint blocks. |
 | Per-variant property defaults | Done | Sparse per-variant values resolve after instance overrides and before component-wide defaults; the component Properties section edits the active variant's default with a Variant badge and reset. |
-| Nested components/slots | Missing | Page-only model create/insert. |
+| Nested components/slots | Partial | Nested creation and insertion are built; named slots, replace/unlink and update badges are not. |
 | Replace with / unlink / update badges | Missing | |
 | Code components | Done | Assets -> Code section and code-file editor with live preview; server-side TSX compile; the primitive `addPropertyControls` subset in the inspector with override/reset; editor and Preview mounts; a self-contained `webfm-code.js` for static publish. Code overrides and arbitrary npm imports remain missing. |
 | Component effects | Missing | |
@@ -178,7 +178,7 @@ outside this project's scope.
 
 - Press/drag interactions, overlays, set-variant actions; scroll variants,
   parallax, speed and scroll-linked transforms.
-- Nested components.
+- Named component slots, replace/unlink and update badges.
 - Code overrides and custom code (code components are done).
 - Deeper CMS (references, filters, pagination, rich text, on-page editing), localization, analytics, settings.
 - Versioned publishing/SEO/domains (hosting out).

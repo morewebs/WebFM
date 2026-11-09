@@ -90,9 +90,9 @@ type NodeLocation = SceneTarget & { nodeId: NodeId };
   path, including nested instances, so two instances or variants with different
   child styles cannot collide. The editor keeps node-id classes and inline
   styles.
-- Component create/insert is page-only in the model, so nested components are
-  not created or inserted from the UI yet. Instances can still contain
-  components that existed in the copied tree.
+- Component create/insert works on pages and component variants, so nested
+  components can be created from a layer inside a master or inserted from
+  Assets. Direct self-insertion is refused; named slots are not built.
 - Instances inherit the master's layout, typography and style; only position and
   size are instance-owned. Content overrides work through property controls;
   style overrides (fill, border, radius, …) are the next slice.

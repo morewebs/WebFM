@@ -282,6 +282,11 @@ remaining backlog is richer interactions and deeper CMS features.
   builder, including nested instances. Two instances of variants that share
   child node ids now render distinct wrapper and text rules; a regression test
   with different child colors passes, along with the full suite.
+- Nested components (2026-11-09): created a component from a text layer inside
+  another component's variant and inserted an existing component from Assets
+  into a variant, both through the editor. The model stores the instances
+  inside variant roots and publish renders and scopes the nested content.
+  Direct self-insertion is refused and covered by a model test.
 
 ## Next
 
@@ -309,8 +314,9 @@ remaining backlog is richer interactions and deeper CMS features.
 - Component variant children get publish class names scoped under their
   instance path (`wfm-<instance>--<child>`, nested chains included); the editor
   keeps node-id classes and inline styles.
-- Component create/insert is page-only; nested component creation from the UI is
-  disabled.
+- Component create/insert works on pages and component variants, so nested
+  components can be built in the editor. Direct self-insertion is refused;
+  indirect cycles rely on the renderer depth guard.
 - Instances own position, size, component property values and style overrides;
   layout and typography come from the master.
 - Variant defaults are edited one active variant at a time; there is no grid
