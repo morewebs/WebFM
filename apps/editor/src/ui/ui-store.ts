@@ -47,6 +47,8 @@ interface UIState {
   rulersVisible: boolean;
   /** Page guides drawn on the canvas. On by default, like Framer. */
   guidesVisible: boolean;
+  /** 12-column layout grid overlay on the canvas. */
+  gridOverlayVisible: boolean;
   /** Rendered size (page px) of the single selected layer, for the inspector. */
   selectedSize: { width: number; height: number } | null;
   /** Open code-file editor; the id selects a file, null shows the file list. */
@@ -77,6 +79,7 @@ interface UIState {
   setCmsItemId(itemId: string | null): void;
   toggleRulers(): void;
   toggleGuides(): void;
+  toggleGridOverlay(): void;
   openContextMenu(menu: ContextMenuState): void;
   closeContextMenu(): void;
   requestPageRename(pageId: PageId): void;
@@ -102,6 +105,7 @@ export const useUIStore = create<UIState>()((set) => ({
   pageSettingsId: null,
   rulersVisible: false,
   guidesVisible: true,
+  gridOverlayVisible: false,
   selectedSize: null,
   codeEditor: null,
   mainView: "canvas",
@@ -121,6 +125,7 @@ export const useUIStore = create<UIState>()((set) => ({
   setGuidesVisible: (guidesVisible) => set({ guidesVisible }),
   toggleRulers: () => set((state) => ({ rulersVisible: !state.rulersVisible })),
   toggleGuides: () => set((state) => ({ guidesVisible: !state.guidesVisible })),
+  toggleGridOverlay: () => set((state) => ({ gridOverlayVisible: !state.gridOverlayVisible })),
   setSelectedSize: (selectedSize) => set({ selectedSize }),
   openCodeEditor: (codeComponentId = null) => set({ codeEditor: { codeComponentId } }),
   closeCodeEditor: () => set({ codeEditor: null }),

@@ -10,6 +10,8 @@ export function BottomBar() {
   const zoom = useProjectStore((state) => state.zoom);
   const setZoom = useProjectStore((state) => state.setZoom);
   const setPan = useProjectStore((state) => state.setPan);
+  const gridOverlayVisible = useUIStore((state) => state.gridOverlayVisible);
+  const toggleGridOverlay = useUIStore((state) => state.toggleGridOverlay);
   const mainView = useUIStore((state) => state.mainView);
 
   if (mainView !== "canvas") return null;
@@ -31,6 +33,15 @@ export function BottomBar() {
         onClick={() => setTool("hand")}
       >
         <Icon name="hand" size={20} />
+      </button>
+      <button
+        type="button"
+        className={`wfm-bottombar__tool${gridOverlayVisible ? " is-active" : ""}`}
+        title="Grid overlay"
+        aria-pressed={gridOverlayVisible}
+        onClick={toggleGridOverlay}
+      >
+        <Icon name="grid" size={20} />
       </button>
       <button
         type="button"

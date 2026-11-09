@@ -78,7 +78,7 @@ outside this project's scope.
 | Pen/path/vector editing | Missing | |
 | Rotation, scale tool, link tool, sample color | Partial | Rotate is in the Styles + menu with a degree field. Scale, link and sample-color tools are missing. |
 | Rulers, guides and smart-guide snapping | Done | Drag from a ruler to create, drag a guide to move, drag it off the page to delete; nodes snap to parent/sibling/page/guide edges and centers (4px screen threshold, Alt bypasses). Verified. |
-| Grid overlay | Missing | |
+| Grid overlay | Partial | A 12-column layout grid (20px gutters, 40px margins) toggles from the bottom toolbar and draws over the page in the editor only. No column/gutter settings, per-breakpoint grids or Preview/publish rendering. |
 | Marquee/lasso selection | Partial | Marquee drag on empty canvas selects intersecting top-level layers; Shift adds. No lasso. |
 | Multi-selection transform | Partial | One bounding box with four proportional group resize corners; Shift keeps the group aspect. Group snapping to page/sibling/guide targets works; non-corner edge handles are missing. |
 | Component edit mode | Done | Basic bar, variant switching, back to page. Clicking, hovering, right-clicking or double-clicking anywhere inside an instance targets the instance. |

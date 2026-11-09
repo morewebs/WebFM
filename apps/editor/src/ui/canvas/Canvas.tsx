@@ -81,6 +81,9 @@ export const RULER_MAJOR_STEP = 100;
 export const RULER_MINOR_STEP = 10;
 export const SNAP_THRESHOLD_SCREEN = 4;
 export const GUIDE_GRAB_SIZE = 7;
+export const GRID_OVERLAY_COLUMNS = 12;
+const GRID_OVERLAY_GUTTER = 20;
+const GRID_OVERLAY_MARGIN = 40;
 
 export interface CanvasPoint {
   x: number;
@@ -921,6 +924,7 @@ export function Canvas() {
   const cmsItemId = useUIStore((state) => state.cmsItemId);
   const rulersVisible = useUIStore((state) => state.rulersVisible);
   const guidesVisible = useUIStore((state) => state.guidesVisible);
+  const gridOverlayVisible = useUIStore((state) => state.gridOverlayVisible);
 
   const scene = activeSceneOf(project, activePageId, editingComponent);
   const page = scene?.kind === "page" ? scene.page : null;
@@ -2665,6 +2669,23 @@ export function Canvas() {
       ) : null}
 
       <div className="wfm-canvas-overlay" aria-hidden="true">
+        {gridOverlayVisible ? (
+          <div
+            className="wfm-grid-overlay"
+            style={{
+              left: stageOffset.x,
+              top: stageOffset.y,
+              width: pageWidth * zoom,
+              height: pageHeight * zoom,
+              padding: `0 ${GRID_OVERLAY_MARGIN * zoom}px`,
+              gap: `${GRID_OVERLAY_GUTTER * zoom}px`,
+            }}
+          >
+            {Array.from({ length: GRID_OVERLAY_COLUMNS }, (_, index) => (
+              <span key={index} className="wfm-grid-overlay__column" />
+            ))}
+          </div>
+        ) : null}
         {hoverRect ? (
           <div
             className="wfm-canvas-hover"

@@ -215,6 +215,21 @@
   pointer-events: none;
 }
 
+.wfm-grid-overlay {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.wfm-grid-overlay__column {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: rgb(0 153 255 / 6%);
+  outline: 1px solid rgb(0 153 255 / 10%);
+}
+
 .wfm-canvas-hover {
   position: absolute;
   pointer-events: none;

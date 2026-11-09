@@ -40,6 +40,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Context menus | done | Framer-style node/layer and empty-canvas menus with search, submenus and working actions; verified. |
 | Alignment | done | 8 align/distribute actions for free-layout siblings; buttons + Alt shortcuts; verified. Text layers auto-rename on content edit. |
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
+| Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
 | Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
@@ -440,6 +441,13 @@ Second" and
   scaled and moved to the snapped bounds. Ctrl+Z restored Frame 143.48 x 40 and
   Polygon 220 x 160 at their original positions (version 169).
 
+- Grid overlay (2026-11-09): the bottom-toolbar Grid overlay button turned the
+  overlay on (`aria-pressed` true) and drew twelve 75px columns inside the
+  1200x1000 page at x360/y211, with 20px gutters and 40px margins; the
+  screenshot confirmed the columns over the canvas. Clicking again removed the
+  overlay, left no column elements and set `aria-pressed` false. No project
+  mutation.
+
 ## Next
 
 1. More interactions.
@@ -542,3 +550,7 @@ Second" and
 
 - Asset folders are one flat level with a prompt rename; nested folders,
   drag/drop moves, folder templates and bulk moves are not built.
+
+- The grid overlay is a fixed 12-column, 20px-gutter, 40px-margin aid in the
+  editor only; column/gutter/margin settings, per-breakpoint grids and
+  Preview/publish rendering are not built.
