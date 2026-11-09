@@ -322,9 +322,15 @@ function collectEntries(
 ): StyleEntry[] {
   const entries = new Map<string, StyleEntry>();
 
-  const visit = (node: SceneNode, context: StyleContext, depth: number): void => {
+  const visit = (
+    node: SceneNode,
+    context: StyleContext,
+    depth: number,
+    prefix: string,
+  ): void => {
     if (!node.visible) return;
-    const className = nodeClassName(node.id);
+    const classId = prefix.length > 0 ? `${prefix}${node.id}` : node.id;
+    const className = nodeClassName(classId);
 
     switch (node.type) {
       case "frame": {
@@ -334,7 +340,7 @@ function collectEntries(
           styles: resolveBoxStyles(props, context, resolveAssetUrl),
           interactions: node.interactions ?? [],
         });
-        for (const child of node.children) visit(child, childContext(props), depth);
+        for (const child of node.children) visit(child, childContext(props), depth, prefix);
         break;
       }
       case "text": {
@@ -343,7 +349,7 @@ function collectEntries(
           className,
           styles: resolveTextContainerStyles(props, props.text, context, resolveAssetUrl),
           interactions: node.interactions ?? [],
-          text: { className: textClassName(node.id), styles: resolveTextStyles(props.text) },
+          text: { className: textClassName(classId), styles: resolveTextStyles(props.text) },
         });
         break;
       }
@@ -353,7 +359,7 @@ function collectEntries(
           className,
           styles: resolveBoxStyles(props, context, resolveAssetUrl),
           interactions: node.interactions ?? [],
-          image: { className: imageClassName(node.id), styles: resolveImageStyles(props.image) },
+          image: { className: imageClassName(classId), styles: resolveImageStyles(props.image) },
         });
         break;
       }
@@ -384,7 +390,7 @@ function collectEntries(
           ],
         });
         for (const child of resolved.root.children) {
-          visit(child, childContext(mergedProps), depth + 1);
+          visit(child, childContext(mergedProps), depth + 1, `${classId}--`);
         }
         break;
       }
@@ -393,7 +399,7 @@ function collectEntries(
     }
   };
 
-  visit(page.root, { parentLayout: "root", renderMode: "publish" }, 0);
+  visit(page.root, { parentLayout: "root", renderMode: "publish" }, 0, "");
   return [...entries.values()];
 }
 

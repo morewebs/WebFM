@@ -9,8 +9,7 @@ Living record. Update after every integrated milestone. Dates are absolute.
 The core editor, component slice (including instance style overrides),
 interactions (Appear/Hover/Tap/Scroll/Loop), guides/snapping and linked color/text
 styles are built. Code components and the CMS core are built and verified; the
-remaining backlog is richer interactions, publish class scoping and deeper CMS
-features.
+remaining backlog is richer interactions and deeper CMS features.
 
 ## Areas
 
@@ -278,10 +277,15 @@ features.
   family. Preview and published styles.css carried the same @font-face with the
   published asset URL, and the WOFF2 was copied into assets/. The Assets Fonts
   section listed the font and both pickers exposed a Custom optgroup.
+- Publish class scoping (2026-11-09): component variant children are classed
+  under their instance path in publish markup, Preview CSS and the shared CSS
+  builder, including nested instances. Two instances of variants that share
+  child node ids now render distinct wrapper and text rules; a regression test
+  with different child colors passes, along with the full suite.
 
 ## Next
 
-1. Publish class scoping; more interactions.
+1. More interactions.
 2. More interaction triggers (press/drag) and effect types; multiple effects per
    trigger; scroll-linked transforms and parallax.
 3. Cloud/auth design discussion (deferred).
@@ -302,8 +306,9 @@ features.
   rich-text spans. Applying a text style requires an all-text selection.
 - A text style and a color style can be linked together; the color style always
   wins for color. Applying a text style clears the color link in that layer.
-- Static publish shares component child class names across instances/variants;
-  per-instance class scoping is a follow-up (editor is unaffected).
+- Component variant children get publish class names scoped under their
+  instance path (`wfm-<instance>--<child>`, nested chains included); the editor
+  keeps node-id classes and inline styles.
 - Component create/insert is page-only; nested component creation from the UI is
   disabled.
 - Instances own position, size, component property values and style overrides;

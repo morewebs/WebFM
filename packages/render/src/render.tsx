@@ -35,6 +35,24 @@ const IMAGE_PLACEHOLDER: CSSProperties = {
   border: "1px dashed #9ca3af",
 };
 
+/** Publish scopes a variant child's class under its instance path. */
+function classNameFor(prefix: string, node: SceneNode): string {
+  return nodeClassName(prefix.length > 0 ? `${prefix}${node.id}` : node.id);
+}
+
+function textClassFor(prefix: string, node: SceneNode): string {
+  return textClassName(prefix.length > 0 ? `${prefix}${node.id}` : node.id);
+}
+
+function imageClassFor(prefix: string, node: SceneNode): string {
+  return imageClassName(prefix.length > 0 ? `${prefix}${node.id}` : node.id);
+}
+
+/** The prefix instance children use in publish CSS, including nested ones. */
+function childClassPrefix(prefix: string, node: SceneNode): string {
+  return `${prefix.length > 0 ? `${prefix}${node.id}` : node.id}--`;
+}
+
 /** Editor-only attributes; publish markup stays free of editor hooks. */
 function nodeDataAttributes(node: SceneNode, mode: RenderMode): Record<string, string> {
   if (mode !== "editor") return {};
@@ -79,13 +97,14 @@ function renderFrame(
   page: Page | null,
   options: RenderOptions,
   context: StyleContext,
+  prefix: string,
   resolveAssetUrl: AssetUrlResolver,
   depth: number,
 ): ReactElement {
   const editor = options.mode === "editor";
   return (
     <div
-      className={nodeClassName(node.id)}
+      className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
@@ -99,6 +118,7 @@ function renderFrame(
             options,
             childContext(props, options.mode),
             resolveAssetUrl,
+            prefix,
             depth,
           )}
         </Fragment>
@@ -125,6 +145,7 @@ function renderText(
   page: Page | null,
   options: RenderOptions,
   context: StyleContext,
+  prefix: string,
   resolveAssetUrl: AssetUrlResolver,
 ): ReactElement {
   const editor = options.mode === "editor";
@@ -133,7 +154,7 @@ function renderText(
   const content = bound ?? props.text.content;
   return (
     <div
-      className={nodeClassName(node.id)}
+      className={classNameFor(prefix, node)}
       style={
         editor
           ? {
@@ -148,7 +169,7 @@ function renderText(
       {...scrollDataAttributes(node)}
     >
       <div
-        className={textClassName(node.id)}
+        className={textClassFor(prefix, node)}
         style={editor ? resolveTextStyles(props.text) : undefined}
       >
         {renderTextContent(content)}
@@ -164,6 +185,7 @@ function renderImage(
   page: Page | null,
   options: RenderOptions,
   context: StyleContext,
+  prefix: string,
   resolveAssetUrl: AssetUrlResolver,
 ): ReactElement {
   const editor = options.mode === "editor";
@@ -173,21 +195,21 @@ function renderImage(
   const src = resolveImageSource(image, resolveAssetUrl);
   return (
     <div
-      className={nodeClassName(node.id)}
+      className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
     >
       {src ? (
         <img
-          className={imageClassName(node.id)}
+          className={imageClassFor(prefix, node)}
           style={editor ? resolveImageStyles(props.image) : undefined}
           src={src}
           alt={props.image.alt}
         />
       ) : (
         <div
-          className={imageClassName(node.id)}
+          className={imageClassFor(prefix, node)}
           style={editor ? IMAGE_PLACEHOLDER : undefined}
           aria-hidden="true"
         />
@@ -202,6 +224,7 @@ function renderCodeComponent(
   project: Project,
   options: RenderOptions,
   context: StyleContext,
+  prefix: string,
   resolveAssetUrl: AssetUrlResolver,
 ): ReactElement {
   const editor = options.mode === "editor";
@@ -212,7 +235,7 @@ function renderCodeComponent(
 
   return (
     <div
-      className={nodeClassName(node.id)}
+      className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
@@ -238,6 +261,7 @@ function renderComponentInstance(
   page: Page | null,
   options: RenderOptions,
   context: StyleContext,
+  prefix: string,
   resolveAssetUrl: AssetUrlResolver,
   depth: number,
 ): ReactNode {
@@ -262,7 +286,7 @@ function renderComponentInstance(
       (resolved ? firstInteraction(resolved.root.interactions, "scroll") : undefined);
     return (
       <div
-        className={nodeClassName(node.id)}
+        className={classNameFor(prefix, node)}
         style={placeholder}
         {...nodeDataAttributes(node, options.mode)}
         {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
@@ -278,10 +302,11 @@ function renderComponentInstance(
   const scroll =
     firstInteraction(node.interactions, "scroll") ??
     firstInteraction(resolved.root.interactions, "scroll");
+  const childPrefix = editor ? "" : childClassPrefix(prefix, node);
 
   return (
     <div
-      className={nodeClassName(node.id)}
+      className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(mergedProps, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
@@ -295,6 +320,7 @@ function renderComponentInstance(
             options,
             childContext(mergedProps, options.mode),
             resolveAssetUrl,
+            childPrefix,
             depth + 1,
           )}
         </Fragment>
@@ -310,6 +336,7 @@ function renderNodeInternal(
   options: RenderOptions,
   context: StyleContext,
   resolveAssetUrl: AssetUrlResolver,
+  prefix: string,
   depth: number,
 ): ReactNode {
   if (!node.visible) return null;
@@ -317,19 +344,55 @@ function renderNodeInternal(
   switch (node.type) {
     case "frame": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderFrame(node, props, project, page, options, context, resolveAssetUrl, depth);
+      return renderFrame(
+        node,
+        props,
+        project,
+        page,
+        options,
+        context,
+        prefix,
+        resolveAssetUrl,
+        depth,
+      );
     }
     case "text": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderText(node, props, project, page, options, context, resolveAssetUrl);
+      return renderText(
+        node,
+        props,
+        project,
+        page,
+        options,
+        context,
+        prefix,
+        resolveAssetUrl,
+      );
     }
     case "image": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderImage(node, props, project, page, options, context, resolveAssetUrl);
+      return renderImage(
+        node,
+        props,
+        project,
+        page,
+        options,
+        context,
+        prefix,
+        resolveAssetUrl,
+      );
     }
     case "codeComponent": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderCodeComponent(node, props, project, options, context, resolveAssetUrl);
+      return renderCodeComponent(
+        node,
+        props,
+        project,
+        options,
+        context,
+        prefix,
+        resolveAssetUrl,
+      );
     }
     case "componentInstance": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
@@ -340,6 +403,7 @@ function renderNodeInternal(
         page,
         options,
         context,
+        prefix,
         resolveAssetUrl,
         depth,
       );
@@ -358,6 +422,7 @@ export function renderNode(node: SceneNode, project: Project, options: RenderOpt
     options,
     { parentLayout: "root", renderMode: options.mode },
     createAssetUrlResolver(project, options),
+    "",
     0,
   );
 }
@@ -383,6 +448,7 @@ export function PageView({ project, page, options }: PageViewProps): ReactElemen
         options,
         { parentLayout: "root", renderMode: options.mode },
         resolveAssetUrl,
+        "",
         0,
       )}
     </div>

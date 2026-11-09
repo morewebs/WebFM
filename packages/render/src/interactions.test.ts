@@ -229,7 +229,9 @@ describe("interaction CSS scope", () => {
     expect(css).toContain(`.${nodeClassName("node_instance")} {`);
     expect(css).toContain("animation: wfm-i_instance-appear 300ms ease 0ms both;");
     expect(css).toContain("@keyframes wfm-i_instance-appear");
-    expect(css).toContain(`.${nodeClassName("node_label")}:hover { opacity: 0.6; }`);
+    expect(css).toContain(
+      `.${nodeClassName("node_instance--node_label")}:hover { opacity: 0.6; }`,
+    );
   });
 
   it("emits no interaction CSS when a node has none", () => {

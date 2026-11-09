@@ -321,8 +321,8 @@ describe("component instance placement", () => {
     const css = buildPageCss(project, page, PUBLISH);
 
     expect(css).toContain(`.${nodeClassName("node_instance")} {`);
-    expect(css).toContain(`.${nodeClassName("node_label")} {`);
-    expect(css).toContain(`.${nodeClassName("node_label")}-text {`);
+    expect(css).toContain(`.${nodeClassName("node_instance--node_label")} {`);
+    expect(css).toContain(`.${nodeClassName("node_instance--node_label")}-text {`);
   });
 
   it("keeps a dashed placeholder in the editor and nothing in publish for a missing component", () => {
@@ -401,10 +401,14 @@ describe("nested components", () => {
     expect(editorHtml).toContain("Inner label");
     expect(editorHtml).toContain(`class="${nodeClassName("node_inner_instance")}"`);
     expect(publishHtml).toContain("Inner label");
-    expect(publishHtml).toContain(`class="${nodeClassName("node_inner_instance")}"`);
+    expect(publishHtml).toContain(
+      `class="${nodeClassName("node_outer_instance--node_inner_instance")}"`,
+    );
     expect(css).toContain(`.${nodeClassName("node_outer_instance")} {`);
-    expect(css).toContain(`.${nodeClassName("node_inner_instance")} {`);
-    expect(css).toContain(`.${nodeClassName("node_inner_text")}-text {`);
+    expect(css).toContain(`.${nodeClassName("node_outer_instance--node_inner_instance")} {`);
+    expect(css).toContain(
+      `.${nodeClassName("node_outer_instance--node_inner_instance--node_inner_text")}-text {`,
+    );
   });
 
   it("stops a self-referencing component instead of recursing forever", () => {
@@ -648,5 +652,38 @@ describe("per-variant property defaults", () => {
     delete instance.propertyValues.prop_label;
     resolved = resolveComponentInstance(project, instance)!;
     expect(textContentOf(resolved.root, "node_label")).toBe("Default label");
+  });
+});
+
+describe("publish class scoping", () => {
+  it("scopes variant children under each instance", () => {
+    const { project, page } = createTestProject();
+    const component = cardComponent();
+    const altRoot = structuredClone(component.variants[0]!.root);
+    const altLabel = findNode(altRoot, "node_label");
+    if (!altLabel || altLabel.type !== "text") throw new Error("Missing label.");
+    altLabel.responsive.base.text.color = "#ff0000";
+    component.variants.push({ id: "variant_alt", name: "Alt", root: altRoot });
+    project.components = [component];
+    page.root.children.push(
+      createComponentInstance({ id: "node_a", componentId: "component_card" }),
+      createComponentInstance({
+        id: "node_b",
+        componentId: "component_card",
+        variantId: "variant_alt",
+      }),
+    );
+
+    const css = buildPageCss(project, page, PUBLISH);
+    const defaultClass = nodeClassName("node_a--node_label");
+    const altClass = nodeClassName("node_b--node_label");
+
+    expect(defaultClass).not.toBe(altClass);
+    expect(css).toContain(`.${defaultClass} {`);
+    expect(css).toContain(`.${altClass} {`);
+    expect(css).toContain(`.${defaultClass}-text {`);
+    expect(css).toContain(`.${altClass}-text {`);
+    expect(ruleFor(css, `${altClass}-text`)).toContain("color: #ff0000");
+    expect(ruleFor(css, `${defaultClass}-text`)).not.toContain("color: #ff0000");
   });
 });

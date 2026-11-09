@@ -638,7 +638,7 @@ describe("component instances", () => {
 
     const css = buildPageCss(project, page, PUBLISH);
     expect(css).toContain(`.${nodeClassName("node_instance")} {`);
-    expect(css).toContain(`.${nodeClassName("node_label")}-text {`);
+    expect(css).toContain(`.${nodeClassName("node_instance--node_label")}-text {`);
   });
 });
 

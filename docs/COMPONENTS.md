@@ -86,10 +86,10 @@ type NodeLocation = SceneTarget & { nodeId: NodeId };
 
 ## Known limits in this slice
 
-- Static publish uses shared node classes for component variant children. Two
-  instances (or two variants) with different child styles can collide in the
-  generated CSS; the markup and content are correct, but per-instance class
-  scoping is a follow-up. The editor is unaffected (inline styles).
+- Static publish scopes component variant child classes under the instance
+  path, including nested instances, so two instances or variants with different
+  child styles cannot collide. The editor keeps node-id classes and inline
+  styles.
 - Component create/insert is page-only in the model, so nested components are
   not created or inserted from the UI yet. Instances can still contain
   components that existed in the copied tree.
