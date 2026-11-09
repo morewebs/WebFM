@@ -161,3 +161,78 @@ describe("cms references", () => {
     expect(draft.collections.map((collection) => collection.name)).toEqual(["Articles"]);
   });
 });
+
+describe("cms multi-references", () => {
+  it("stores and cleans several referenced items", () => {
+    const draft = project();
+    const articles = addCollection(draft, { name: "Articles" });
+    const categories = addCollection(draft, { name: "Categories" });
+    const news = addCollectionItem(draft, { collectionId: categories });
+    const events = addCollectionItem(draft, { collectionId: categories });
+    const fieldId = addCollectionField(draft, {
+      collectionId: articles,
+      name: "Categories",
+      type: "reference",
+      referenceCollectionId: categories,
+      multiple: true,
+    });
+    const field = draft.collections
+      .find((collection) => collection.id === articles)!
+      .fields.find((candidate) => candidate.id === fieldId)!;
+    expect(field.multiple).toBe(true);
+
+    const article = addCollectionItem(draft, { collectionId: articles });
+    setCollectionItemValue(draft, {
+      collectionId: articles,
+      itemId: article,
+      fieldId,
+      value: `${news},${events}`,
+    });
+    expect(
+      draft.collections
+        .find((collection) => collection.id === articles)!
+        .items.find((item) => item.id === article)!
+        .values[fieldId],
+    ).toBe(`${news},${events}`);
+
+    removeCollectionItem(draft, { collectionId: categories, itemId: news });
+    expect(
+      draft.collections
+        .find((collection) => collection.id === articles)!
+        .items.find((item) => item.id === article)!
+        .values[fieldId],
+    ).toBe(events);
+
+    expect(() =>
+      setCollectionItemValue(draft, {
+        collectionId: articles,
+        itemId: article,
+        fieldId,
+        value: `${events},missing`,
+      }),
+    ).toThrow(/not an item/);
+  });
+
+  it("rejects several items in a single reference field", () => {
+    const draft = project();
+    const articles = addCollection(draft, { name: "Articles" });
+    const categories = addCollection(draft, { name: "Categories" });
+    const news = addCollectionItem(draft, { collectionId: categories });
+    const events = addCollectionItem(draft, { collectionId: categories });
+    const fieldId = addCollectionField(draft, {
+      collectionId: articles,
+      name: "Category",
+      type: "reference",
+      referenceCollectionId: categories,
+    });
+    const article = addCollectionItem(draft, { collectionId: articles });
+    expect(() =>
+      setCollectionItemValue(draft, {
+        collectionId: articles,
+        itemId: article,
+        fieldId,
+        value: `${news},${events}`,
+      }),
+    ).toThrow(/expects one referenced item/);
+  });
+});

@@ -1744,6 +1744,7 @@ export interface AddCollectionFieldOptions {
   type: CollectionFieldType;
   options?: string[];
   referenceCollectionId?: CollectionId;
+  multiple?: boolean;
 }
 
 export function addCollectionField(
@@ -1770,7 +1771,10 @@ export function addCollectionField(
     type: options.type,
     ...(options.type === "option" ? { options: options.options ?? [] } : {}),
     ...(options.type === "reference"
-      ? { collectionId: options.referenceCollectionId }
+      ? {
+          collectionId: options.referenceCollectionId,
+          ...(options.multiple === true ? { multiple: true } : {}),
+        }
       : {}),
   };
   collection.fields.push(castDraft(field));
@@ -1788,6 +1792,7 @@ export interface UpdateCollectionFieldOptions {
   type?: CollectionFieldType;
   options?: string[];
   referenceCollectionId?: CollectionId;
+  multiple?: boolean;
 }
 
 export function updateCollectionField(
@@ -1809,7 +1814,10 @@ export function updateCollectionField(
     }
     field.type = options.type;
     if (options.type !== "option") delete field.options;
-    if (options.type !== "reference") delete field.collectionId;
+    if (options.type !== "reference") {
+      delete field.collectionId;
+      delete field.multiple;
+    }
   }
   if (options.referenceCollectionId !== undefined) {
     if (field.type !== "reference") {
@@ -1822,6 +1830,13 @@ export function updateCollectionField(
   }
   if (options.options !== undefined && field.type === "option") {
     field.options = [...options.options];
+  }
+  if (options.multiple !== undefined) {
+    if (field.type !== "reference") {
+      throw new Error("Only reference fields can allow multiple items.");
+    }
+    if (options.multiple) field.multiple = true;
+    else delete field.multiple;
   }
 }
 
@@ -1892,8 +1907,17 @@ export function setCollectionItemValue(
     const target = draft.collections.find(
       (candidate) => candidate.id === field.collectionId,
     );
-    if (!target || !target.items.some((candidate) => candidate.id === options.value)) {
-      throw new Error(`"${options.value}" is not an item of the referenced collection.`);
+    const ids = options.value
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => id.length > 0);
+    if (field.multiple !== true && ids.length > 1) {
+      throw new Error(`Field "${field.name}" expects one referenced item.`);
+    }
+    for (const id of ids) {
+      if (!target || !target.items.some((candidate) => candidate.id === id)) {
+        throw new Error(`"${id}" is not an item of the referenced collection.`);
+      }
     }
   }
   item.values[options.fieldId] = options.value;
@@ -1931,7 +1955,15 @@ export function removeCollectionItem(
     for (const field of other.fields) {
       if (field.type !== "reference" || field.collectionId !== collection.id) continue;
       for (const otherItem of other.items) {
-        if (otherItem.values[field.id] === options.itemId) otherItem.values[field.id] = null;
+        if (field.multiple === true) {
+          const ids = String(otherItem.values[field.id] ?? "")
+            .split(",")
+            .map((id) => id.trim())
+            .filter((id) => id.length > 0 && id !== options.itemId);
+          otherItem.values[field.id] = ids.length > 0 ? ids.join(",") : null;
+        } else if (otherItem.values[field.id] === options.itemId) {
+          otherItem.values[field.id] = null;
+        }
       }
     }
   }

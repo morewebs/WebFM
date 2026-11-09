@@ -584,6 +584,8 @@ export interface CollectionField {
   options?: string[];
   /** Target collection for a `reference` field. */
   collectionId?: CollectionId;
+  /** Allow several referenced items in a reference field. */
+  multiple?: boolean;
 }
 
 /** A cell value. Image fields store an asset id; dates store ISO strings. */

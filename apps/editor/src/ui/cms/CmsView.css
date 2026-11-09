@@ -523,3 +523,26 @@
 .wfm-cms-sidebar__row.is-selected .wfm-cms-sidebar__count {
   color: rgb(255 255 255 / 70%);
 }
+
+/* --------------------------------------------------- reference field controls */
+
+.wfm-cms__reference-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wfm-cms__check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wfm-text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.wfm-cms__cell-multi {
+  height: auto;
+  min-height: 54px;
+}

@@ -86,9 +86,14 @@ export function resolveCmsText(
   if (!item) return null;
   const value = item.values[binding.fieldId];
   if (field.type === "reference") {
-    return typeof value === "string"
-      ? referenceTitle(project, field.collectionId, value) ?? ""
-      : "";
+    if (typeof value !== "string") return "";
+    return value
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => id.length > 0)
+      .map((id) => referenceTitle(project, field.collectionId, id) ?? "")
+      .filter((title) => title.length > 0)
+      .join(", ");
   }
   return value === null ? "" : String(value);
 }

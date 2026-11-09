@@ -292,3 +292,35 @@ describe("cms reference fields", () => {
     expect(resolveCmsText(project, page, text)).toBe("");
   });
 });
+
+describe("cms multi-reference fields", () => {
+  it("renders referenced titles joined in order", () => {
+    const { project, page } = projectWith();
+    const categories: Collection = {
+      id: "collection_categories",
+      name: "Categories",
+      fields: [{ id: "field_category_title", name: "Title", type: "text" }],
+      items: [
+        { id: "item_news", values: { field_category_title: "News" }, status: "live" },
+        { id: "item_events", values: { field_category_title: "Events" }, status: "live" },
+      ],
+    };
+    const articlesCollection = project.collections[0]!;
+    articlesCollection.fields.push({
+      id: "field_categories",
+      name: "Categories",
+      type: "reference",
+      collectionId: "collection_categories",
+      multiple: true,
+    });
+    articlesCollection.items[0]!.values.field_categories = "item_news,item_events";
+    project.collections.push(categories);
+
+    const text = createText({ id: "node_reference", content: "Fallback" });
+    text.cmsBinding = { collectionId: COLLECTION_ID, fieldId: "field_categories" };
+    page.root.children.push(text);
+
+    expect(resolveCmsText(project, page, text)).toBe("News, Events");
+    expect(renderPageToHtml(project, page, EDITOR)).toContain("News, Events");
+  });
+});

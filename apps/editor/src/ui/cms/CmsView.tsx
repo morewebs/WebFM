@@ -170,9 +170,33 @@ function CmsCell({ collection, item, field, assets, collections }: CmsCellProps)
 
   if (field.type === "reference") {
     const value = typeof raw === "string" ? raw : "";
+    const selected = value
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => id.length > 0);
     const target = field.collectionId
       ? collections.find((candidate) => candidate.id === field.collectionId)
       : undefined;
+    if (field.multiple === true) {
+      return (
+        <select
+          className="wfm-cms__cell-select wfm-cms__cell-multi"
+          multiple
+          value={selected}
+          aria-label={field.name}
+          onChange={(event) => {
+            const ids = [...event.target.selectedOptions].map((option) => option.value);
+            commit(ids.length > 0 ? ids.join(",") : null);
+          }}
+        >
+          {(target?.items ?? []).map((candidate) => (
+            <option key={candidate.id} value={candidate.id}>
+              {referenceLabel(collections, field.collectionId, candidate.id)}
+            </option>
+          ))}
+        </select>
+      );
+    }
     return (
       <select
         className="wfm-cms__cell-select"
@@ -333,6 +357,7 @@ export function CmsView() {
   const [fieldType, setFieldType] = useState<CollectionFieldType>("text");
   const [fieldOptions, setFieldOptions] = useState("");
   const [fieldReferenceCollectionId, setFieldReferenceCollectionId] = useState("");
+  const [fieldReferenceMultiple, setFieldReferenceMultiple] = useState(false);
 
   const collections = project?.collections ?? [];
   const collection = collections.find((candidate) => candidate.id === activeCollectionId) ?? null;
@@ -462,6 +487,12 @@ export function CmsView() {
     }
   };
 
+  const commitFieldMultiple = (field: CollectionField, multiple: boolean): void => {
+    if ((field.multiple === true) === multiple) return;
+    if (!updateCollectionField(collection.id, field.id, { multiple })) reportError();
+    else setActionError(null);
+  };
+
   const commitFieldOptions = (field: CollectionField, text: string): void => {
     const options = parseOptions(text);
     const current = field.options ?? [];
@@ -485,17 +516,20 @@ export function CmsView() {
       setActionError("Choose a collection for the reference.");
       return;
     }
+    const multiple = fieldType === "reference" ? fieldReferenceMultiple : undefined;
     const id = addCollectionField(collection.id, {
       name,
       type: fieldType,
       ...(options === undefined ? {} : { options }),
       ...(referenceCollectionId === undefined ? {} : { referenceCollectionId }),
+      ...(multiple === undefined ? {} : { multiple }),
     });
     if (id !== null) {
       setFieldName("");
       setFieldType("text");
       setFieldOptions("");
       setFieldReferenceCollectionId("");
+      setFieldReferenceMultiple(false);
       setActionError(null);
     } else {
       reportError();
@@ -598,21 +632,34 @@ export function CmsView() {
                     placeholder="Option 1, Option 2"
                   />
                 ) : field.type === "reference" ? (
-                  <select
-                    className="wfm-cms__cell-select"
-                    value={field.collectionId ?? ""}
-                    aria-label={`Reference collection ${field.name}`}
-                    onChange={(event) =>
-                      commitFieldReference(field, event.target.value)
-                    }
-                  >
-                    <option value="">Collection…</option>
-                    {collections.map((candidate) => (
-                      <option key={candidate.id} value={candidate.id}>
-                        {candidate.name}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="wfm-cms__reference-field">
+                    <select
+                      className="wfm-cms__cell-select"
+                      value={field.collectionId ?? ""}
+                      aria-label={`Reference collection ${field.name}`}
+                      onChange={(event) =>
+                        commitFieldReference(field, event.target.value)
+                      }
+                    >
+                      <option value="">Collection…</option>
+                      {collections.map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {candidate.name}
+                        </option>
+                      ))}
+                    </select>
+                    <label className="wfm-cms__check">
+                      <input
+                        type="checkbox"
+                        checked={field.multiple === true}
+                        aria-label={`Allow multiple items for ${field.name}`}
+                        onChange={(event) =>
+                          commitFieldMultiple(field, event.target.checked)
+                        }
+                      />
+                      Multiple
+                    </label>
+                  </span>
                 ) : (
                   <span className="wfm-cms__field-placeholder" />
                 )}
@@ -667,21 +714,34 @@ export function CmsView() {
               />
             ) : null}
             {fieldType === "reference" ? (
-              <select
-                className="wfm-select wfm-cms__add-options"
-                value={fieldReferenceCollectionId}
-                aria-label="Reference collection"
-                onChange={(event) =>
-                  setFieldReferenceCollectionId(event.target.value)
-                }
-              >
-                <option value="">Collection…</option>
-                {collections.map((candidate) => (
-                  <option key={candidate.id} value={candidate.id}>
-                    {candidate.name}
-                  </option>
-                ))}
-              </select>
+              <>
+                <select
+                  className="wfm-select wfm-cms__add-options"
+                  value={fieldReferenceCollectionId}
+                  aria-label="Reference collection"
+                  onChange={(event) =>
+                    setFieldReferenceCollectionId(event.target.value)
+                  }
+                >
+                  <option value="">Collection…</option>
+                  {collections.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.name}
+                    </option>
+                  ))}
+                </select>
+                <label className="wfm-cms__check">
+                  <input
+                    type="checkbox"
+                    checked={fieldReferenceMultiple}
+                    aria-label="Allow multiple referenced items"
+                    onChange={(event) =>
+                      setFieldReferenceMultiple(event.target.checked)
+                    }
+                  />
+                  Multiple
+                </label>
+              </>
             ) : null}
             <button
               type="submit"

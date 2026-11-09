@@ -72,6 +72,10 @@ layer to a field on a dynamic page.
   reference field is refused.
 - A text layer bound to a reference field renders the referenced item's title
   (Title, then the first text field). Publishing uses the same resolver.
+- A reference field can allow multiple items. Values are stored as a
+  comma-separated list of item ids; the cell is a multi-select and a bound text
+  layer joins the referenced titles with ", ". Removing a referenced item drops
+  only that id from every list.
 
 ## Editor workspace
 
@@ -89,9 +93,9 @@ layer to a field on a dynamic page.
 
 ## Limits in this slice
 
-- No multi-references, collection lists, filters, pagination, conditional
-  visibility, rich-text formatting, localization, CSV/Sheets sync, or
-  drafts/publishing status workflow. On-page editing covers plain text only.
+- No collection lists, filters, pagination, conditional visibility, rich-text
+  formatting, localization, CSV/Sheets sync, or drafts/publishing status
+  workflow. On-page editing covers plain text only.
 - One template page per collection is assumed; duplicate templates are not
   guarded.
 - Slug collisions fall back to unique output paths; no canonical slug registry

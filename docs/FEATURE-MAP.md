@@ -150,7 +150,7 @@ outside this project's scope.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| CMS collections/fields/items, dynamic pages | Done | Collections with typed fields and items, an item table with inline editing, reference fields with a target collection and item picker, dynamic `:slug` pages with per-item publish routes, and text/image bindings on dynamic pages. Plain-text bindings can be edited on the dynamic page and write back to the item. |
+| CMS collections/fields/items, dynamic pages | Done | Collections with typed fields and items, an item table with inline editing, single and multiple reference fields with a target collection and item picker, dynamic `:slug` pages with per-item publish routes, and text/image bindings on dynamic pages. Plain-text bindings can be edited on the dynamic page and write back to the item. |
 | CMS filters, pagination, rich text, image/rich-text on-page editing, localization | Missing | |
 | Localization/locales/content panel | Missing | |
 | Analytics view | Missing | |
@@ -181,8 +181,8 @@ outside this project's scope.
   scroll-linked transforms.
 - Named component slots, replace/unlink and update badges.
 - Code overrides and custom code (code components are done).
-- Deeper CMS (filters, pagination, rich text, multi-reference and image
-  on-page editing), localization and analytics.
+- Deeper CMS (filters, pagination, rich text and image on-page editing),
+  localization and analytics.
 - Versioned publishing/domains (hosting out); SEO meta tags are built.
 
 Every row above is a candidate for a verified slice; this map is the shared

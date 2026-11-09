@@ -273,6 +273,7 @@ export interface ProjectStoreState {
       type: CollectionFieldType;
       options?: string[];
       referenceCollectionId?: CollectionId;
+      multiple?: boolean;
     },
   ): string | null;
   updateCollectionField(
@@ -283,6 +284,7 @@ export interface ProjectStoreState {
       type?: CollectionFieldType;
       options?: string[];
       referenceCollectionId?: CollectionId;
+      multiple?: boolean;
     },
   ): boolean;
   removeCollectionField(collectionId: CollectionId, fieldId: string): void;
@@ -1400,6 +1402,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             ...(input.referenceCollectionId === undefined
               ? {}
               : { referenceCollectionId: input.referenceCollectionId }),
+            ...(input.multiple === undefined ? {} : { multiple: input.multiple }),
           }),
         );
       },
