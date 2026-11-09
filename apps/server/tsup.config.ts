@@ -10,4 +10,7 @@ export default defineConfig({
   sourcemap: true,
   // Workspace packages export TypeScript source; bundle them into the server.
   noExternal: [/^@webfm\//],
+  // React and react-dom/server must stay external. Bundling their CommonJS
+  // builds into the ESM server turns require("util") into a runtime failure.
+  external: [/^react(\/|$)/, /^react-dom(\/|$)/],
 });

@@ -18,7 +18,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Repository | done | Public `morewebs/WebFM`, AGPL-3.0, CI green on `main`. |
 | Document model | done | Types, defaults, tree, operations, history, component targets/ops. |
 | Renderer | done | Shared DOM renderer; editor inline styles, publish CSS + media queries; component defaults/bindings, instance size, nested guard. |
-| Server | done | Fastify API, filesystem stores, atomic saves, optimistic concurrency, publish artifacts + zip. |
+| Server | done | Fastify API, filesystem stores, atomic saves, optimistic concurrency, publish artifacts + zip. The ESM build externalizes React/react-dom so the built `node dist/index.js` server can publish. Verified. |
 | Publishing | done | `PublishAdapter`, static exporter, assets, routes, zip; component instances render. |
 | Editor plumbing | done | API client, store, autosave, 409 handling, shortcuts, component edit mode. |
 | Editor shell | done | Exact Framer 3.0 geometry (51px top bar, 260px panels), extracted Inter UI font and chrome SVGs. |
@@ -350,6 +350,14 @@ remaining backlog is richer interactions and deeper CMS features.
   (`background-color:rgba(17, 34, 51, 0.5)`) while Home kept
   `background-color:#ffffff`; the probe was then deleted and the project
   returned to Home and Articles Detail (version 136).
+
+- Built server publish (2026-11-09): `npm run build` followed by
+  `node apps/server/dist/index.js` on port 8788 published the project to
+  `pub_7hzd0q25v7a4`; Home and the CMS article route rendered
+  `<div class="wfm-page" style="background-color:#ffffff">`, and the earlier
+  `Dynamic require of "util" is not supported` 500 was gone. `tsup` now keeps
+  `react` and `react-dom/server` external, and the server package declares
+  both dependencies.
 
 ## Next
 
