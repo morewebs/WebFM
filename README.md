@@ -36,6 +36,8 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - Components: create from a layer, instances, master editing, variants,
   property controls with instance overrides, replace with another component,
   and default variants.
+- Assets: one-level folders with create, rename, delete, filtering and
+  per-asset folder assignment; image upload and insertion remain in the panel.
 - Code components: Assets -> Code with a live code-file editor, server-side TSX
   compilation with Framer-style property controls, and a self-contained
   published runtime.

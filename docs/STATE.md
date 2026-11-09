@@ -43,7 +43,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
 | Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
-| Assets | done | Upload API, panel listing, image insertion, publish copy. File picker handoff blocked by a Chrome extension setting. |
+| Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. One flat level; templates missing. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
 | Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code and robots.txt; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code and writes robots.txt. Verified. Redirects are not built. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
@@ -425,6 +425,11 @@ Second" and
   their parent-relative positions. Ctrl+Z restored both to baseline (version
   162).
 
+- Asset folders (2026-11-09): created a folder in Assets, moved site-icon.png
+  into it, filtered the grid to the folder (count 1, only site-icon visible),
+  then deleted the folder. Assets returned to Unfiled and the project ended with
+  no folders (version 165).
+
 ## Next
 
 1. More interactions.
@@ -523,3 +528,6 @@ Second" and
 
 - Group resize uses one bottom-right handle; edge/aspect handles, group
   snapping and resizing stack/grid children are not built.
+
+- Asset folders are one flat level with a prompt rename; nested folders,
+  drag/drop moves, folder templates and bulk moves are not built.

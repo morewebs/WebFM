@@ -232,10 +232,15 @@ export function AssetsPanel() {
   const addFontAsset = useProjectStore((state) => state.addFontAsset);
   const updateFontAsset = useProjectStore((state) => state.updateFontAsset);
   const removeFontAsset = useProjectStore((state) => state.removeFontAsset);
+  const addAssetFolder = useProjectStore((state) => state.addAssetFolder);
+  const renameAssetFolder = useProjectStore((state) => state.renameAssetFolder);
+  const removeAssetFolder = useProjectStore((state) => state.removeAssetFolder);
+  const setAssetFolder = useProjectStore((state) => state.setAssetFolder);
 
   const [uploading, setUploading] = useState(false);
   const [fontUploading, setFontUploading] = useState(false);
   const [fontError, setFontError] = useState<string | null>(null);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [colorError, setColorError] = useState<string | null>(null);
   const [editingColorId, setEditingColorId] = useState<string | null>(null);
@@ -254,6 +259,10 @@ export function AssetsPanel() {
   const colorStyles = project?.colorStyles ?? [];
   const textStyles = project?.textStyles ?? [];
   const fonts = project?.fonts ?? [];
+  const folders = project?.assetFolders ?? [];
+  const visibleAssets = activeFolderId
+    ? assets.filter((asset) => asset.folderId === activeFolderId)
+    : assets;
   const componentMode = editingComponent !== null;
 
   // Uploaded families join the known set so a custom family never renders as
@@ -519,6 +528,8 @@ export function AssetsPanel() {
       const asset = await uploadAsset(file);
       if (!asset) {
         setError(useProjectStore.getState().error ?? "Upload failed.");
+      } else if (activeFolderId) {
+        setAssetFolder(asset.id, activeFolderId);
       }
     } finally {
       setUploading(false);
@@ -614,6 +625,65 @@ export function AssetsPanel() {
           {error}
         </p>
       ) : null}
+
+      <section className="wfm-assets__section" aria-label="Folders">
+        <div className="wfm-panel-section__header">
+          <span>Folders</span>
+          <button
+            type="button"
+            className="wfm-panel-add"
+            title="New folder"
+            aria-label="New asset folder"
+            onClick={() => {
+              const folderId = addAssetFolder();
+              if (folderId) setActiveFolderId(folderId);
+            }}
+          >
+            <Icon name="plus" size={12} />
+          </button>
+        </div>
+        <div className="wfm-asset-folders">
+          <button
+            type="button"
+            className={`wfm-asset-folder${activeFolderId === null ? " is-active" : ""}`}
+            onClick={() => setActiveFolderId(null)}
+          >
+            <span>All assets</span>
+            <span className="wfm-asset-folder__count">{assets.length}</span>
+          </button>
+          {folders.map((folder) => {
+            const count = assets.filter((asset) => asset.folderId === folder.id).length;
+            return (
+              <div key={folder.id} className="wfm-asset-folder-row">
+                <button
+                  type="button"
+                  className={`wfm-asset-folder${activeFolderId === folder.id ? " is-active" : ""}`}
+                  onClick={() => setActiveFolderId(folder.id)}
+                  onDoubleClick={() => {
+                    const name = window.prompt("Folder name", folder.name);
+                    if (name) renameAssetFolder(folder.id, name);
+                  }}
+                >
+                  <span>{folder.name}</span>
+                  <span className="wfm-asset-folder__count">{count}</span>
+                </button>
+                <button
+                  type="button"
+                  className="wfm-remove wfm-asset-folder__delete"
+                  title={`Delete ${folder.name}`}
+                  aria-label={`Delete ${folder.name}`}
+                  onClick={() => {
+                    removeAssetFolder(folder.id);
+                    if (activeFolderId === folder.id) setActiveFolderId(null);
+                  }}
+                >
+                  <Icon name="trash" size={12} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="wfm-assets__section" aria-label="Code">
         <div className="wfm-panel-section__header">
@@ -1320,38 +1390,57 @@ export function AssetsPanel() {
         <p className="wfm-empty">No assets yet.</p>
       ) : null}
 
-      {assets.length > 0 ? (
+      {visibleAssets.length > 0 ? (
         <div className="wfm-assets__grid">
-          {assets.map((asset) => {
+          {visibleAssets.map((asset) => {
             const image = isImage(asset);
             const dimensions =
               asset.width !== undefined && asset.height !== undefined
                 ? `${asset.width} × ${asset.height}`
                 : null;
             return (
-              <button
-                key={asset.id}
-                type="button"
-                className={`wfm-asset${image ? "" : " is-static"}`}
-                onClick={() => insertAsset(asset)}
-                disabled={!image}
-                title={image ? `Insert ${asset.name}` : asset.name}
-              >
-                <span className="wfm-asset__thumb">
-                  {image && asset.url ? (
-                    <img src={asset.url} alt="" loading="lazy" draggable={false} />
-                  ) : (
-                    <Icon name="image" size={16} />
-                  )}
-                </span>
-                <span className="wfm-asset__meta">
-                  <span className="wfm-asset__name">{asset.name}</span>
-                  {dimensions ? <span className="wfm-asset__dims">{dimensions}</span> : null}
-                </span>
-              </button>
+              <div key={asset.id} className="wfm-asset-item">
+                <button
+                  type="button"
+                  className={`wfm-asset${image ? "" : " is-static"}`}
+                  onClick={() => insertAsset(asset)}
+                  disabled={!image}
+                  title={image ? `Insert ${asset.name}` : asset.name}
+                >
+                  <span className="wfm-asset__thumb">
+                    {image && asset.url ? (
+                      <img src={asset.url} alt="" loading="lazy" draggable={false} />
+                    ) : (
+                      <Icon name="image" size={16} />
+                    )}
+                  </span>
+                  <span className="wfm-asset__meta">
+                    <span className="wfm-asset__name">{asset.name}</span>
+                    {dimensions ? <span className="wfm-asset__dims">{dimensions}</span> : null}
+                  </span>
+                </button>
+                <select
+                  className="wfm-select wfm-asset__folder"
+                  value={asset.folderId ?? ""}
+                  aria-label={`Folder for ${asset.name}`}
+                  onChange={(event) =>
+                    setAssetFolder(asset.id, event.target.value || null)
+                  }
+                >
+                  <option value="">Unfiled</option>
+                  {folders.map((folder) => (
+                    <option key={folder.id} value={folder.id}>
+                      {folder.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             );
           })}
         </div>
+      ) : null}
+      {activeFolderId !== null && visibleAssets.length === 0 ? (
+        <p className="wfm-empty">No assets in this folder.</p>
       ) : null}
     </div>
   );

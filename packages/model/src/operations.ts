@@ -32,6 +32,7 @@ import {
   walkNode,
 } from "./tree";
 import type {
+  AssetFolder,
   AssetId,
   BoxProps,
   BreakpointId,
@@ -2103,6 +2104,73 @@ export interface AddFontAssetOptions {
   weight?: number;
   style?: "normal" | "italic";
   format?: FontFormat;
+}
+
+function getAssetFolderOrThrow(
+  draft: Draft<Project>,
+  folderId: string,
+): Draft<AssetFolder> {
+  const folder = draft.assetFolders.find((candidate) => candidate.id === folderId);
+  if (!folder) throw new Error(`Asset folder "${folderId}" was not found.`);
+  return folder;
+}
+
+function uniqueAssetFolderName(
+  draft: Draft<Project>,
+  name: string,
+  excludeId?: string,
+): string {
+  const base = name.trim() || "Folder";
+  const taken = (candidate: string): boolean =>
+    draft.assetFolders.some(
+      (folder) => folder.id !== excludeId && folder.name === candidate,
+    );
+  if (!taken(base)) return base;
+  let suffix = 2;
+  while (taken(`${base} ${suffix}`)) suffix += 1;
+  return `${base} ${suffix}`;
+}
+
+export function addAssetFolder(
+  draft: Draft<Project>,
+  options: { name?: string; id?: string } = {},
+): string {
+  const id = options.id ?? createId("folder");
+  if (draft.assetFolders.some((folder) => folder.id === id)) {
+    throw new Error(`Asset folder id "${id}" is already used.`);
+  }
+  const name = uniqueAssetFolderName(draft, options.name ?? "Folder");
+  draft.assetFolders.push({ id, name });
+  return id;
+}
+
+export function renameAssetFolder(
+  draft: Draft<Project>,
+  folderId: string,
+  name: string,
+): void {
+  const folder = getAssetFolderOrThrow(draft, folderId);
+  folder.name = uniqueAssetFolderName(draft, name, folderId);
+}
+
+export function removeAssetFolder(draft: Draft<Project>, folderId: string): void {
+  const index = draft.assetFolders.findIndex((folder) => folder.id === folderId);
+  if (index === -1) throw new Error(`Asset folder "${folderId}" was not found.`);
+  draft.assetFolders.splice(index, 1);
+  for (const asset of draft.assets) {
+    if (asset.folderId === folderId) asset.folderId = null;
+  }
+}
+
+export function setAssetFolder(
+  draft: Draft<Project>,
+  assetId: string,
+  folderId: string | null,
+): void {
+  const asset = draft.assets.find((candidate) => candidate.id === assetId);
+  if (!asset) throw new Error(`Asset "${assetId}" was not found.`);
+  if (folderId !== null) getAssetFolderOrThrow(draft, folderId);
+  asset.folderId = folderId;
 }
 
 export function addFontAsset(

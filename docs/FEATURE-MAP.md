@@ -61,7 +61,7 @@ outside this project's scope.
 | Assets: colors | Done | Colors section: create (links the source layer), inline rename/recolor/opacity, delete, usage counts; click to apply to the selection. Saved styles also appear in the Fill and Typography editors with linked badges and Detach. Verified. |
 | Assets: text styles | Done | Text styles section: create from the selection, inline editor for every typography field, "Aa" preview, usage counts, click to apply to selected text layers, hover Edit/Delete. Editing propagates along the breakpoint cascade; manual typography edits detach. Verified. |
 | Assets: vectors, code overrides | Missing | |
-| Assets: folders/templates | Missing | Framer asset panel is folder-based since 2026-10-26. |
+| Assets: folders/templates | Partial | One flat folder level: create, prompt rename, delete, filter and per-asset folder selects; uploads go into the active folder. Nested folders and templates are missing. |
 | Style panel | Partial | See Styling. |
 | Agent | Reserved | |
 

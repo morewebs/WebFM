@@ -39,6 +39,8 @@ export interface Project {
   pages: Page[];
   components: ComponentDefinition[];
   assets: Asset[];
+  /** Flat asset folders; assets reference one by folderId. */
+  assetFolders: AssetFolder[];
   /**
    * Project-wide saved colors. Solid fills and text colors may reference one
    * through `styleId` / `colorStyleId`, but keep their own color and opacity so
@@ -576,6 +578,11 @@ export interface CodeComponent {
 
 /* -------------------------------------------------------------------- assets */
 
+export interface AssetFolder {
+  id: string;
+  name: string;
+}
+
 export interface Asset {
   id: AssetId;
   name: string;
@@ -586,6 +593,8 @@ export interface Asset {
   /** Server-relative URL used by the editor and by published output. */
   url: string;
   createdAt: ISODateString;
+  /** Asset folder id; null/absent means unfiled. */
+  folderId?: string | null;
 }
 
 /* ---------------------------------------------------------------------- cms */

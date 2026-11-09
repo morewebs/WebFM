@@ -9,6 +9,7 @@
 
 import type { Asset } from "@webfm/model";
 import {
+  addAssetFolder as addAssetFolderOperation,
   addBreakpoint as addBreakpointOperation,
   addCodeComponent as addCodeComponentOperation,
   addCollection as addCollectionOperation,
@@ -77,11 +78,13 @@ import {
   removeCollectionItem as removeCollectionItemOperation,
   removeFontAsset as removeFontAssetOperation,
   renameCollection as renameCollectionOperation,
+  removeAssetFolder as removeAssetFolderOperation,
   removeColorStyle as removeColorStyleOperation,
   removeGuide as removeGuideOperation,
   removeNode,
   removePage as removePageOperation,
   removeTextStyle as removeTextStyleOperation,
+  renameAssetFolder as renameAssetFolderOperation,
   renameComponent as renameComponentOperation,
   renameComponentVariant as renameComponentVariantOperation,
   renameNode,
@@ -89,6 +92,7 @@ import {
   type SceneNode,
   type SceneTarget,
   type StyleProps,
+  setAssetFolder as setAssetFolderOperation,
   setCodeComponentPropertyValue as setCodeComponentPropertyValueOperation,
   setCollectionItemValue as setCollectionItemValueOperation,
   replaceComponentInstance as replaceComponentInstanceOperation,
@@ -311,6 +315,11 @@ export interface ProjectStoreState {
   addFontAsset(input: AddFontAssetOptions): string | null;
   updateFontAsset(id: string, patch: UpdateFontAssetOptions): boolean;
   removeFontAsset(id: string): void;
+  /** Asset folder CRUD and asset assignment. */
+  addAssetFolder(name?: string): string | null;
+  renameAssetFolder(folderId: string, name: string): boolean;
+  removeAssetFolder(folderId: string): void;
+  setAssetFolder(assetId: string, folderId: string | null): void;
   /** Updates site-wide options used by publishing. */
   updateSiteSettings(patch: Partial<SiteSettings>): boolean;
   addComponentVariant(): VariantId | null;
@@ -1525,6 +1534,30 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       removeFontAsset(id) {
         applyRecipe("Remove font", (draft) => {
           removeFontAssetOperation(draft, id);
+        });
+      },
+
+      addAssetFolder(name) {
+        return applyRecipeWithResult("Add asset folder", (draft) =>
+          addAssetFolderOperation(draft, { name }),
+        );
+      },
+
+      renameAssetFolder(folderId, name) {
+        return runRecipe("Rename asset folder", (draft) => {
+          renameAssetFolderOperation(draft, folderId, name);
+        });
+      },
+
+      removeAssetFolder(folderId) {
+        applyRecipe("Remove asset folder", (draft) => {
+          removeAssetFolderOperation(draft, folderId);
+        });
+      },
+
+      setAssetFolder(assetId, folderId) {
+        applyRecipe("Move asset", (draft) => {
+          setAssetFolderOperation(draft, assetId, folderId);
         });
       },
 
