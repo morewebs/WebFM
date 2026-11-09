@@ -38,11 +38,37 @@ export function resolveCmsItem(
   return collection.items[0] ?? null;
 }
 
+/** The display title of a referenced item: its Title, then first text field. */
+export function referenceTitle(
+  project: Project,
+  collectionId: string | undefined,
+  itemId: string | null,
+): string | null {
+  if (!collectionId || itemId === null) return null;
+  const collection = project.collections.find((candidate) => candidate.id === collectionId);
+  const item = collection?.items.find((candidate) => candidate.id === itemId);
+  if (!collection || !item) return null;
+
+  const titleField = collection.fields.find(
+    (field) => field.name.toLowerCase() === "title" && field.type !== "image",
+  );
+  const titleValue = titleField ? item.values[titleField.id] : null;
+  if (typeof titleValue === "string" && titleValue.trim().length > 0) {
+    return titleValue;
+  }
+  for (const field of collection.fields) {
+    if (field.type !== "text" && field.type !== "richText") continue;
+    const value = item.values[field.id];
+    if (typeof value === "string" && value.trim().length > 0) return value;
+  }
+  return item.id;
+}
+
 /**
  * The text a bound text layer shows for the current item. A binding only
  * resolves on the page that belongs to the binding's collection, and image
- * fields are never rendered as text. Returns null when the authored content
- * should be used instead.
+ * fields are never rendered as text. References resolve to the referenced
+ * item's title. Returns null when the authored content should be used instead.
  */
 export function resolveCmsText(
   project: Project,
@@ -59,6 +85,11 @@ export function resolveCmsText(
   const item = resolveCmsItem(project, page, itemId);
   if (!item) return null;
   const value = item.values[binding.fieldId];
+  if (field.type === "reference") {
+    return typeof value === "string"
+      ? referenceTitle(project, field.collectionId, value) ?? ""
+      : "";
+  }
   return value === null ? "" : String(value);
 }
 

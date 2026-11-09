@@ -10,6 +10,7 @@ import {
   normalizeProject,
   removeCollection,
   removeCollectionField,
+  removeCollectionItem,
   setCollectionItemValue,
   setNodeCmsBinding,
   updateCollectionField,
@@ -103,5 +104,60 @@ describe("cms model", () => {
     updatePage(draft, { pageId, collectionId: null });
     removeCollection(draft, collectionId);
     expect(draft.collections).toEqual([]);
+  });
+});
+
+describe("cms references", () => {
+  it("creates reference fields, validates values and cleans them", () => {
+    const draft = project();
+    const articles = addCollection(draft, { name: "Articles" });
+    const categories = addCollection(draft, { name: "Categories" });
+    const categoryItem = addCollectionItem(draft, { collectionId: categories });
+    const referenceId = addCollectionField(draft, {
+      collectionId: articles,
+      name: "Category",
+      type: "reference",
+      referenceCollectionId: categories,
+    });
+    const field = draft.collections
+      .find((collection) => collection.id === articles)!
+      .fields.find((candidate) => candidate.id === referenceId)!;
+    expect(field.collectionId).toBe(categories);
+
+    const articleItem = addCollectionItem(draft, { collectionId: articles });
+    setCollectionItemValue(draft, {
+      collectionId: articles,
+      itemId: articleItem,
+      fieldId: referenceId,
+      value: categoryItem,
+    });
+    expect(
+      draft.collections
+        .find((collection) => collection.id === articles)!
+        .items.find((item) => item.id === articleItem)!
+        .values[referenceId],
+    ).toBe(categoryItem);
+
+    expect(() =>
+      setCollectionItemValue(draft, {
+        collectionId: articles,
+        itemId: articleItem,
+        fieldId: referenceId,
+        value: "missing-item",
+      }),
+    ).toThrow(/not an item/);
+    expect(() => removeCollection(draft, categories)).toThrow(/references it/);
+
+    removeCollectionItem(draft, { collectionId: categories, itemId: categoryItem });
+    expect(
+      draft.collections
+        .find((collection) => collection.id === articles)!
+        .items.find((item) => item.id === articleItem)!
+        .values[referenceId],
+    ).toBeNull();
+
+    removeCollectionField(draft, { collectionId: articles, fieldId: referenceId });
+    removeCollection(draft, categories);
+    expect(draft.collections.map((collection) => collection.name)).toEqual(["Articles"]);
   });
 });

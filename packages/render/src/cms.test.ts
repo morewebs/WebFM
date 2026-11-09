@@ -240,3 +240,55 @@ describe("CMS image bindings", () => {
     expect(resolveCmsImage(project, page, node)).toBeNull();
   });
 });
+
+describe("cms reference fields", () => {
+  it("resolves a reference field to the referenced item title", () => {
+    const { project, page } = projectWith();
+    const categories: Collection = {
+      id: "collection_categories",
+      name: "Categories",
+      fields: [{ id: "field_category_title", name: "Title", type: "text" }],
+      items: [
+        {
+          id: "item_news",
+          values: { field_category_title: "News" },
+          status: "live",
+        },
+      ],
+    };
+    const articlesCollection = project.collections[0]!;
+    articlesCollection.fields.push({
+      id: "field_category",
+      name: "Category",
+      type: "reference",
+      collectionId: "collection_categories",
+    });
+    articlesCollection.items[0]!.values.field_category = "item_news";
+    project.collections.push(categories);
+
+    const text = createText({ id: "node_reference", content: "Fallback" });
+    text.cmsBinding = { collectionId: COLLECTION_ID, fieldId: "field_category" };
+    page.root.children.push(text);
+
+    expect(resolveCmsText(project, page, text)).toBe("News");
+    expect(renderPageToHtml(project, page, EDITOR)).toContain("News");
+  });
+
+  it("returns an empty string when the reference is missing", () => {
+    const { project, page } = projectWith();
+    const articlesCollection = project.collections[0]!;
+    articlesCollection.fields.push({
+      id: "field_category",
+      name: "Category",
+      type: "reference",
+      collectionId: "collection_missing",
+    });
+    articlesCollection.items[0]!.values.field_category = "item_missing";
+
+    const text = createText({ id: "node_reference", content: "Fallback" });
+    text.cmsBinding = { collectionId: COLLECTION_ID, fieldId: "field_category" };
+    page.root.children.push(text);
+
+    expect(resolveCmsText(project, page, text)).toBe("");
+  });
+});

@@ -1600,6 +1600,7 @@ const COLLECTION_FIELD_TYPES: ReadonlyArray<CollectionFieldType> = [
   "link",
   "color",
   "option",
+  "reference",
 ];
 
 function collectionOrThrow(
@@ -1723,6 +1724,17 @@ export function removeCollection(draft: Draft<Project>, collectionId: Collection
       `Cannot delete collection "${collection.name}": ${bindings.length} layer(s) still bind to it.`,
     );
   }
+  for (const other of draft.collections) {
+    if (other.id === collectionId) continue;
+    const referencing = other.fields.find(
+      (field) => field.type === "reference" && field.collectionId === collectionId,
+    );
+    if (referencing) {
+      throw new Error(
+        `Cannot delete collection "${collection.name}": field "${referencing.name}" in collection "${other.name}" references it.`,
+      );
+    }
+  }
   draft.collections.splice(index, 1);
 }
 
@@ -1731,6 +1743,7 @@ export interface AddCollectionFieldOptions {
   name: string;
   type: CollectionFieldType;
   options?: string[];
+  referenceCollectionId?: CollectionId;
 }
 
 export function addCollectionField(
@@ -1742,12 +1755,23 @@ export function addCollectionField(
   if (name.length === 0) throw new Error("Field name cannot be empty.");
   assertCollectionFieldType(options.type);
   assertUniqueFieldName(collection, name);
+  if (options.type === "reference") {
+    if (options.referenceCollectionId === undefined) {
+      throw new Error("A reference field needs a target collection.");
+    }
+    if (!draft.collections.some((candidate) => candidate.id === options.referenceCollectionId)) {
+      throw new Error(`Collection "${options.referenceCollectionId}" was not found.`);
+    }
+  }
   const id = createId("field");
   const field: CollectionField = {
     id,
     name,
     type: options.type,
     ...(options.type === "option" ? { options: options.options ?? [] } : {}),
+    ...(options.type === "reference"
+      ? { collectionId: options.referenceCollectionId }
+      : {}),
   };
   collection.fields.push(castDraft(field));
   for (const item of collection.items) item.values[id] = null;
@@ -1763,6 +1787,7 @@ export interface UpdateCollectionFieldOptions {
   name?: string;
   type?: CollectionFieldType;
   options?: string[];
+  referenceCollectionId?: CollectionId;
 }
 
 export function updateCollectionField(
@@ -1779,8 +1804,21 @@ export function updateCollectionField(
   }
   if (options.type !== undefined) {
     assertCollectionFieldType(options.type);
+    if (options.type === "reference" && options.referenceCollectionId === undefined) {
+      throw new Error("A reference field needs a target collection.");
+    }
     field.type = options.type;
     if (options.type !== "option") delete field.options;
+    if (options.type !== "reference") delete field.collectionId;
+  }
+  if (options.referenceCollectionId !== undefined) {
+    if (field.type !== "reference") {
+      throw new Error("Only reference fields have a target collection.");
+    }
+    if (!draft.collections.some((candidate) => candidate.id === options.referenceCollectionId)) {
+      throw new Error(`Collection "${options.referenceCollectionId}" was not found.`);
+    }
+    field.collectionId = options.referenceCollectionId;
   }
   if (options.options !== undefined && field.type === "option") {
     field.options = [...options.options];
@@ -1850,6 +1888,14 @@ export function setCollectionItemValue(
     throw new Error(`Item "${options.itemId}" was not found in collection "${collection.id}".`);
   }
   assertValueForField(field, options.value);
+  if (field.type === "reference" && typeof options.value === "string") {
+    const target = draft.collections.find(
+      (candidate) => candidate.id === field.collectionId,
+    );
+    if (!target || !target.items.some((candidate) => candidate.id === options.value)) {
+      throw new Error(`"${options.value}" is not an item of the referenced collection.`);
+    }
+  }
   item.values[options.fieldId] = options.value;
 }
 
@@ -1881,6 +1927,14 @@ export function removeCollectionItem(
     throw new Error(`Item "${options.itemId}" was not found in collection "${collection.id}".`);
   }
   collection.items.splice(index, 1);
+  for (const other of draft.collections) {
+    for (const field of other.fields) {
+      if (field.type !== "reference" || field.collectionId !== collection.id) continue;
+      for (const otherItem of other.items) {
+        if (otherItem.values[field.id] === options.itemId) otherItem.values[field.id] = null;
+      }
+    }
+  }
 }
 
 export function setNodeCmsBinding(

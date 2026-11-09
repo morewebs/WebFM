@@ -573,7 +573,8 @@ export type CollectionFieldType =
   | "date"
   | "link"
   | "color"
-  | "option";
+  | "option"
+  | "reference";
 
 export interface CollectionField {
   id: CollectionFieldId;
@@ -581,6 +582,8 @@ export interface CollectionField {
   type: CollectionFieldType;
   /** Allowed values for an `option` field. */
   options?: string[];
+  /** Target collection for a `reference` field. */
+  collectionId?: CollectionId;
 }
 
 /** A cell value. Image fields store an asset id; dates store ISO strings. */

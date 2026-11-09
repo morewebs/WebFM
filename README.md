@@ -34,9 +34,9 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - Code components: Assets -> Code with a live code-file editor, server-side TSX
   compilation with Framer-style property controls, and a self-contained
   published runtime.
-- CMS: collections with typed fields and items, a CMS workspace (Alt+2), text
-  and image bindings on dynamic pages, plain-text editing on the dynamic page,
-  and per-item routes when publishing.
+- CMS: collections with typed fields, items and reference fields, a CMS
+  workspace (Alt+2), text and image bindings on dynamic pages, plain-text
+  editing on the dynamic page, and per-item routes when publishing.
 - Custom fonts: upload WOFF2/WOFF/TTF/OTF files in Assets, register families
   with weight and style, and use them from the Typography and text-style
   pickers. Published sites get @font-face and the font files.

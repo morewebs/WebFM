@@ -36,10 +36,34 @@ const FIELD_TYPES: ReadonlyArray<{ value: CollectionFieldType; label: string }> 
   { value: "link", label: "Link" },
   { value: "color", label: "Color" },
   { value: "option", label: "Option" },
+  { value: "reference", label: "Reference" },
 ];
 
 function fieldTypeLabel(type: CollectionFieldType): string {
   return FIELD_TYPES.find((entry) => entry.value === type)?.label ?? type;
+}
+
+/** The display title of a referenced item: its Title, then first text value. */
+function referenceLabel(
+  collections: Collection[],
+  collectionId: string | undefined,
+  itemId: string,
+): string {
+  const target = collectionId
+    ? collections.find((candidate) => candidate.id === collectionId)
+    : undefined;
+  const item = target?.items.find((candidate) => candidate.id === itemId);
+  if (!target || !item) return itemId;
+  const title = target.fields.find((field) => field.name.toLowerCase() === "title");
+  const titleValue = title ? item.values[title.id] : null;
+  if (typeof titleValue === "string" && titleValue.trim().length > 0) return titleValue;
+  const textField = target.fields.find(
+    (field) =>
+      (field.type === "text" || field.type === "richText") &&
+      typeof item.values[field.id] === "string" &&
+      String(item.values[field.id]).trim().length > 0,
+  );
+  return textField ? String(item.values[textField.id]) : itemId;
 }
 
 function parseOptions(text: string): string[] {
@@ -132,16 +156,41 @@ interface CmsCellProps {
   item: CollectionItem;
   field: CollectionField;
   assets: Asset[];
+  collections: Collection[];
 }
 
 /** One item cell, dispatching on the field type. */
-function CmsCell({ collection, item, field, assets }: CmsCellProps) {
+function CmsCell({ collection, item, field, assets, collections }: CmsCellProps) {
   const setCollectionItemValue = useProjectStore((state) => state.setCollectionItemValue);
   const raw = item.values[field.id];
 
   const commit = (value: CollectionValue): void => {
     setCollectionItemValue(collection.id, item.id, field.id, value);
   };
+
+  if (field.type === "reference") {
+    const value = typeof raw === "string" ? raw : "";
+    const target = field.collectionId
+      ? collections.find((candidate) => candidate.id === field.collectionId)
+      : undefined;
+    return (
+      <select
+        className="wfm-cms__cell-select"
+        value={value}
+        aria-label={field.name}
+        onChange={(event) =>
+          commit(event.target.value.length === 0 ? null : event.target.value)
+        }
+      >
+        <option value="">None</option>
+        {(target?.items ?? []).map((candidate) => (
+          <option key={candidate.id} value={candidate.id}>
+            {referenceLabel(collections, field.collectionId, candidate.id)}
+          </option>
+        ))}
+      </select>
+    );
+  }
 
   if (field.type === "boolean") {
     const checked = raw === true;
@@ -283,6 +332,7 @@ export function CmsView() {
   const [fieldName, setFieldName] = useState("");
   const [fieldType, setFieldType] = useState<CollectionFieldType>("text");
   const [fieldOptions, setFieldOptions] = useState("");
+  const [fieldReferenceCollectionId, setFieldReferenceCollectionId] = useState("");
 
   const collections = project?.collections ?? [];
   const collection = collections.find((candidate) => candidate.id === activeCollectionId) ?? null;
@@ -377,8 +427,39 @@ export function CmsView() {
 
   const commitFieldType = (field: CollectionField, type: CollectionFieldType): void => {
     if (type === field.type) return;
+    if (type === "reference") {
+      const target =
+        field.collectionId ??
+        collections.find((candidate) => candidate.id !== collection.id)?.id ??
+        collection.id;
+      if (
+        !updateCollectionField(collection.id, field.id, {
+          type,
+          referenceCollectionId: target,
+        })
+      ) {
+        reportError();
+      } else {
+        setActionError(null);
+      }
+      return;
+    }
     if (!updateCollectionField(collection.id, field.id, { type })) reportError();
     else setActionError(null);
+  };
+
+  const commitFieldReference = (
+    field: CollectionField,
+    referenceCollectionId: string,
+  ): void => {
+    if (!referenceCollectionId || referenceCollectionId === field.collectionId) return;
+    if (
+      !updateCollectionField(collection.id, field.id, { referenceCollectionId })
+    ) {
+      reportError();
+    } else {
+      setActionError(null);
+    }
   };
 
   const commitFieldOptions = (field: CollectionField, text: string): void => {
@@ -398,15 +479,23 @@ export function CmsView() {
     const name = fieldName.trim();
     if (name.length === 0) return;
     const options = fieldType === "option" ? parseOptions(fieldOptions) : undefined;
+    const referenceCollectionId =
+      fieldType === "reference" ? fieldReferenceCollectionId : undefined;
+    if (fieldType === "reference" && !referenceCollectionId) {
+      setActionError("Choose a collection for the reference.");
+      return;
+    }
     const id = addCollectionField(collection.id, {
       name,
       type: fieldType,
       ...(options === undefined ? {} : { options }),
+      ...(referenceCollectionId === undefined ? {} : { referenceCollectionId }),
     });
     if (id !== null) {
       setFieldName("");
       setFieldType("text");
       setFieldOptions("");
+      setFieldReferenceCollectionId("");
       setActionError(null);
     } else {
       reportError();
@@ -508,6 +597,22 @@ export function CmsView() {
                     ariaLabel={`Options for ${field.name}`}
                     placeholder="Option 1, Option 2"
                   />
+                ) : field.type === "reference" ? (
+                  <select
+                    className="wfm-cms__cell-select"
+                    value={field.collectionId ?? ""}
+                    aria-label={`Reference collection ${field.name}`}
+                    onChange={(event) =>
+                      commitFieldReference(field, event.target.value)
+                    }
+                  >
+                    <option value="">Collection…</option>
+                    {collections.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.name}
+                      </option>
+                    ))}
+                  </select>
                 ) : (
                   <span className="wfm-cms__field-placeholder" />
                 )}
@@ -561,6 +666,23 @@ export function CmsView() {
                 onChange={(event) => setFieldOptions(event.target.value)}
               />
             ) : null}
+            {fieldType === "reference" ? (
+              <select
+                className="wfm-select wfm-cms__add-options"
+                value={fieldReferenceCollectionId}
+                aria-label="Reference collection"
+                onChange={(event) =>
+                  setFieldReferenceCollectionId(event.target.value)
+                }
+              >
+                <option value="">Collection…</option>
+                {collections.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
             <button
               type="submit"
               className="wfm-cms__button"
@@ -611,6 +733,7 @@ export function CmsView() {
                             item={item}
                             field={field}
                             assets={assets}
+                            collections={collections}
                           />
                         </td>
                       ))}

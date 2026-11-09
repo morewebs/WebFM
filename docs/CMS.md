@@ -62,6 +62,17 @@ layer to a field on a dynamic page.
   text). Image and rich-text fields are edited in the CMS item table. Edits go
   through the project store, so undo and autosave cover them.
 
+## References
+
+- A `reference` field stores another collection's item id. The field editor
+  chooses the target collection; each item cell picks from that collection's
+  items and displays the referenced item's Title.
+- Values are validated against the target collection. Deleting a referenced
+  item clears the reference to null, and deleting a collection with an incoming
+  reference field is refused.
+- A text layer bound to a reference field renders the referenced item's title
+  (Title, then the first text field). Publishing uses the same resolver.
+
 ## Editor workspace
 
 - The five-view switcher (top-left pill / main menu) switches Canvas, CMS and
@@ -78,10 +89,9 @@ layer to a field on a dynamic page.
 
 ## Limits in this slice
 
-- No references or multi-references, collection lists, filters, pagination,
-  conditional visibility, rich-text formatting, localization, CSV/Sheets sync,
-  or drafts/publishing status workflow. On-page editing covers plain text
-  only.
+- No multi-references, collection lists, filters, pagination, conditional
+  visibility, rich-text formatting, localization, CSV/Sheets sync, or
+  drafts/publishing status workflow. On-page editing covers plain text only.
 - One template page per collection is assumed; duplicate templates are not
   guarded.
 - Slug collisions fall back to unique output paths; no canonical slug registry

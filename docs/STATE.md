@@ -29,7 +29,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
 | Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
-| CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text bindings can be edited on the dynamic page. Verified. No references, filters, pagination or rich-text formatting. |
+| CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
@@ -307,6 +307,11 @@ remaining backlog is richer interactions and deeper CMS features.
   "First Article Edited" in both. The editor writes back through the project
   store, so autosave and undo cover it; number and boolean fields coerce their
   text.
+- CMS references (2026-11-09): added a Categories collection with News and
+  Events items and a Category reference field on Articles. The CMS field select
+  listed the target collection, the Articles table cell offered News/Events, and
+  the first article saved News. A text layer bound to Category rendered "News"
+  on the dynamic page and in the published article; the fallback text was gone.
 
 ## Next
 
@@ -358,11 +363,11 @@ remaining backlog is richer interactions and deeper CMS features.
 - Code components run with page privileges and are not sandboxed. Imports are
   limited to `react`, `react/jsx-runtime` and `framer`; only the primitive
   property-control subset is exposed. See docs/CODE-COMPONENTS.md.
-- CMS covers collections/fields/items, dynamic pages and text/image bindings.
-  References, collection lists, filters, pagination, conditional visibility,
-  rich-text formatting, localization and import/sync are not built. Plain-text
-  bindings can be edited on the dynamic page; image and rich-text fields are
-  edited in the CMS table.
+- CMS covers collections/fields/items, reference fields, dynamic pages and
+  text/image bindings. Collection lists, filters, pagination, conditional
+  visibility, rich-text formatting, localization and import/sync are not built.
+  Plain-text bindings can be edited on the dynamic page; image and rich-text
+  fields are edited in the CMS table.
 - Custom fonts are uploaded per weight/style file. There is no subsetting,
   variable-font axis UI, family-rename propagation or fallback registration.
 - Press and Drag are visual state effects (`.wfm-pressed` / `.wfm-dragging`);

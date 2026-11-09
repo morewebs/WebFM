@@ -268,12 +268,22 @@ export interface ProjectStoreState {
   removeCollection(id: CollectionId): boolean;
   addCollectionField(
     collectionId: CollectionId,
-    input: { name: string; type: CollectionFieldType; options?: string[] },
+    input: {
+      name: string;
+      type: CollectionFieldType;
+      options?: string[];
+      referenceCollectionId?: CollectionId;
+    },
   ): string | null;
   updateCollectionField(
     collectionId: CollectionId,
     fieldId: string,
-    patch: { name?: string; type?: CollectionFieldType; options?: string[] },
+    patch: {
+      name?: string;
+      type?: CollectionFieldType;
+      options?: string[];
+      referenceCollectionId?: CollectionId;
+    },
   ): boolean;
   removeCollectionField(collectionId: CollectionId, fieldId: string): void;
   addCollectionItem(collectionId: CollectionId): CollectionItemId | null;
@@ -1387,6 +1397,9 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             name: input.name,
             type: input.type,
             ...(input.options === undefined ? {} : { options: input.options }),
+            ...(input.referenceCollectionId === undefined
+              ? {}
+              : { referenceCollectionId: input.referenceCollectionId }),
           }),
         );
       },
