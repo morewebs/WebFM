@@ -435,6 +435,11 @@ Second" and
   Polygon to 262 x 180 while moving them; Ctrl+Z restored 143.48 x 40 and
   220 x 160 (version 167).
 
+- Group snapping (2026-11-09): selected Frame + Polygon and dragged the SE
+  handle to the page right edge; an x snap line appeared at 1300 and both layers
+  scaled and moved to the snapped bounds. Ctrl+Z restored Frame 143.48 x 40 and
+  Polygon 220 x 160 at their original positions (version 169).
+
 ## Next
 
 1. More interactions.
@@ -531,9 +536,9 @@ Second" and
 - Replacing a component preserves the instance box and style overrides and
   clears property values; unlink-to-frame and update badges are not built.
 
-- Group resize uses four corner handles with Shift aspect preservation; group
-  snapping, non-corner edge handles and resizing stack/grid children are not
-  built.
+- Group resize uses four corner handles with Shift aspect preservation and
+  snaps to page/sibling/guide targets; non-corner edge handles and resizing
+  stack/grid children are not built.
 
 - Asset folders are one flat level with a prompt rename; nested folders,
   drag/drop moves, folder templates and bulk moves are not built.

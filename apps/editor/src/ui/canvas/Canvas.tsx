@@ -1982,13 +1982,81 @@ export function Canvas() {
     if (session.kind === "groupResize") {
       if (!session.moved && distance < DRAG_THRESHOLD) return;
       session.moved = true;
-      const nextBounds = resizeRect(
+      const rawBounds = resizeRect(
         session.startBounds,
         session.handle,
         clientDx,
         clientDy,
         event.shiftKey,
       );
+      let nextBounds = rawBounds;
+      let lines: SnapLine[] = [];
+      if (!event.altKey && !event.shiftKey) {
+        const stage = stageRef.current;
+        const viewport = viewportRef.current;
+        if (stage && viewport && scene) {
+          const stageOffset = centeredStageOffset(
+            viewport.clientWidth,
+            pageWidth,
+            state.zoom,
+            state.pan,
+          );
+          const rects = measureStageRects(stage, viewport);
+          const selectionIds = session.items.map((item) => item.nodeId);
+          const targets = gatherSnapTargets(
+            {
+              root: scene.root,
+              selection: selectionIds,
+              rects,
+              page: scene.kind === "page" ? guidePage : null,
+              stageOffset,
+              zoom: state.zoom,
+              pageWidth,
+              pageHeight,
+              guidesVisible,
+            },
+            selectionIds[0]!,
+          );
+          const pageNext = toPageRect(rawBounds, stageOffset, state.zoom);
+          const xEdges: SnapEdge[] = session.handle.includes("e")
+            ? ["end"]
+            : session.handle.includes("w")
+              ? ["start"]
+              : [];
+          const yEdges: SnapEdge[] = session.handle.includes("s")
+            ? ["end"]
+            : session.handle.includes("n")
+              ? ["start"]
+              : [];
+          const snap = computeSnapForEdges(
+            pageNext,
+            targets,
+            SNAP_THRESHOLD_SCREEN / state.zoom,
+            { x: xEdges, y: yEdges },
+          );
+          const adjusted = { ...pageNext };
+          if (session.handle.includes("e")) adjusted.width += snap.dx;
+          else if (session.handle.includes("w")) {
+            adjusted.x += snap.dx;
+            adjusted.width -= snap.dx;
+          }
+          if (session.handle.includes("s")) adjusted.height += snap.dy;
+          else if (session.handle.includes("n")) {
+            adjusted.y += snap.dy;
+            adjusted.height -= snap.dy;
+          }
+          adjusted.width = Math.max(1, adjusted.width);
+          adjusted.height = Math.max(1, adjusted.height);
+          nextBounds = {
+            left: adjusted.x * state.zoom + stageOffset.x,
+            top: adjusted.y * state.zoom + stageOffset.y,
+            width: adjusted.width * state.zoom,
+            height: adjusted.height * state.zoom,
+          };
+          lines = snap.lines;
+        }
+      }
+      setSnapLines(lines);
       const values = groupResizeValues(
         session.startBounds,
         nextBounds,
