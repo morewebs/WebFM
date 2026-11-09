@@ -158,6 +158,18 @@ describe("PageView markup", () => {
     expect(html).not.toMatch(/class="wfm-node_[^"]*" style=/);
   });
 
+  it("emits editor node attributes in publish markup only while inspecting", () => {
+    const headline = createText({ id: "node_hello", name: "Headline", content: "Hello WebFM" });
+    const { project, page } = projectWith([headline]);
+
+    const inspected = renderPageToHtml(project, page, { ...PUBLISH, inspect: true });
+    expect(inspected).toContain('data-node-id="node_hello"');
+    expect(inspected).toContain('data-node-name="Headline"');
+
+    const plain = renderPageToHtml(project, page, PUBLISH);
+    expect(plain).not.toContain("data-node-id");
+  });
+
   it("omits invisible nodes but renders locked nodes", () => {
     const hidden = createText({ id: "node_hidden", content: "Secret copy", visible: false });
     const locked = createText({ id: "node_locked", content: "Locked copy", locked: true });

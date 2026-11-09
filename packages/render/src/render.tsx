@@ -54,9 +54,9 @@ function childClassPrefix(prefix: string, node: SceneNode): string {
   return `${prefix.length > 0 ? `${prefix}${node.id}` : node.id}--`;
 }
 
-/** Editor-only attributes; publish markup stays free of editor hooks. */
-function nodeDataAttributes(node: SceneNode, mode: RenderMode): Record<string, string> {
-  if (mode !== "editor") return {};
+/** Editor attributes; Preview inspect mode opts publish markup into them. */
+function nodeDataAttributes(node: SceneNode, options: RenderOptions): Record<string, string> {
+  if (options.mode !== "editor" && !options.inspect) return {};
   return {
     "data-node-id": node.id,
     "data-node-type": node.type,
@@ -122,7 +122,7 @@ function renderFrame(
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options.mode)}
+      {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
     >
@@ -196,7 +196,7 @@ function renderText(
             }
           : undefined
       }
-      {...nodeDataAttributes(node, options.mode)}
+      {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
     >
@@ -229,7 +229,7 @@ function renderImage(
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options.mode)}
+      {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
     >
@@ -270,7 +270,7 @@ function renderCodeComponent(
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options.mode)}
+      {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...(publish
@@ -322,7 +322,7 @@ function renderComponentInstance(
       <div
         className={classNameFor(prefix, node)}
         style={placeholder}
-        {...nodeDataAttributes(node, options.mode)}
+        {...nodeDataAttributes(node, options)}
         {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
         {...pointerDataAttributes([
           ...(node.interactions ?? []),
@@ -346,7 +346,7 @@ function renderComponentInstance(
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(mergedProps, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options.mode)}
+      {...nodeDataAttributes(node, options)}
       {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
       {...pointerDataAttributes([
         ...(node.interactions ?? []),

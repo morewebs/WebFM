@@ -15,6 +15,8 @@ export type RenderMode = "editor" | "publish";
 export interface RenderOptions {
   breakpointId: BreakpointId;
   mode: RenderMode;
+  /** Preview inspect mode: emit editor node hooks in publish markup. */
+  inspect?: boolean;
   /** Maps an asset record to a URL usable in the current environment. */
   assetUrl?: (asset: Asset) => string;
   /**

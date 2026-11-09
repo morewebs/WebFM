@@ -88,7 +88,7 @@ outside this project's scope.
 | Scroll containers | Missing | |
 | Page templates | Missing | |
 | Comments/cursor chat | Missing | |
-| Preview inspect/highlights | Missing | |
+| Preview inspect/highlights | Done | Inspect toggle in Preview emits node hooks, outlines and labels the hovered layer, and clicking selects it in the editor and closes Preview. |
 
 ## Styling
 

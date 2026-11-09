@@ -408,6 +408,10 @@ Second" and
   CSS emitted aspect-ratio: 1.5 at all breakpoints. Deleting the probe returned
   the project to two pages with no aspect ratios (version 158).
 
+- Preview inspect (2026-11-09): opened Preview, toggled Inspect; 34 nodes exposed
+  data hooks. Hovering a Text layer showed an 85 x 27 outline and "Text" label;
+  clicking it selected node_y21chfc9ripa in the editor and closed Preview.
+
 ## Next
 
 1. More interactions.
@@ -497,3 +501,6 @@ Second" and
 
 - Aspect ratio is edited in the Breakpoint section; canvas resize handles do not
   yet enforce the lock.
+
+- Preview inspect shows outlines and layer names only; it does not expose
+  spacing measurements or a full developer-inspect panel.

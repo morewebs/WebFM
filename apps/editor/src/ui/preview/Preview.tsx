@@ -5,6 +5,12 @@ import { CodeComponentMount } from "../code/code-registry";
 import { useUIStore } from "../ui-store";
 import "./Preview.css";
 
+interface InspectHover {
+  id: string;
+  name: string;
+  rect: { left: number; top: number; width: number; height: number };
+}
+
 /**
  * Full-screen published-view overlay. It renders the active page through the
  * shared renderer in publish mode at the selected breakpoint width and never
@@ -17,6 +23,8 @@ export function Preview(): ReactElement {
   const activeBreakpointId = useProjectStore((state) => state.activeBreakpointId);
   const cmsItemId = useUIStore((state) => state.cmsItemId);
   const [breakpointId, setBreakpointId] = useState(activeBreakpointId);
+  const [inspect, setInspect] = useState(false);
+  const [inspectHover, setInspectHover] = useState<InspectHover | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +125,40 @@ export function Preview(): ReactElement {
     return () => document.removeEventListener("keydown", handleKey, true);
   }, [setPreviewOpen]);
 
+  const handleInspectMove = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (!inspect) return;
+    const canvas = canvasRef.current;
+    const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+      "[data-node-id]",
+    );
+    if (!canvas || !target) {
+      setInspectHover(null);
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    setInspectHover({
+      id: target.dataset.nodeId ?? "",
+      name: target.dataset.nodeName || target.dataset.nodeId || "Layer",
+      rect: {
+        left: rect.left - canvasRect.left,
+        top: rect.top - canvasRect.top,
+        width: rect.width,
+        height: rect.height,
+      },
+    });
+  };
+
+  const handleInspectClick = (): void => {
+    if (!inspect || !inspectHover) return;
+    useProjectStore.getState().select(inspectHover.id);
+    setPreviewOpen(false);
+  };
+
+  useEffect(() => {
+    setInspectHover(null);
+  }, [inspect, activePageId, breakpointId]);
+
   const page = activePageOf(project, activePageId);
   const breakpoint =
     project?.breakpoints.find((entry) => entry.id === breakpointId) ??
@@ -143,6 +185,14 @@ export function Preview(): ReactElement {
       <header className="wfm-preview__bar">
         <span className="wfm-preview__name">{project?.name ?? "Preview"}</span>
         <span className="wfm-preview__spacer" />
+        <button
+          type="button"
+          className={`wfm-preview__inspect${inspect ? " is-active" : ""}`}
+          aria-pressed={inspect}
+          onClick={() => setInspect((value) => !value)}
+        >
+          Inspect
+        </button>
         {project && project.breakpoints.length > 0 ? (
           <select
             className="wfm-select wfm-preview__breakpoint"
@@ -174,6 +224,9 @@ export function Preview(): ReactElement {
             className="wfm-preview__canvas wfm-js"
             ref={canvasRef}
             style={{ width: breakpoint.width }}
+            onPointerMove={handleInspectMove}
+            onPointerLeave={() => setInspectHover(null)}
+            onClick={handleInspectClick}
           >
             <PageView
               project={project}
@@ -181,6 +234,7 @@ export function Preview(): ReactElement {
               options={{
                 breakpointId: breakpoint.id,
                 mode: "publish",
+                inspect,
                 cmsItemId,
                 renderCodeComponent: (node, renderProject, renderBreakpointId) => (
                   <CodeComponentMount
@@ -191,6 +245,19 @@ export function Preview(): ReactElement {
                 ),
               }}
             />
+            {inspectHover ? (
+              <div
+                className="wfm-preview__inspect-box"
+                style={{
+                  left: inspectHover.rect.left,
+                  top: inspectHover.rect.top,
+                  width: inspectHover.rect.width,
+                  height: inspectHover.rect.height,
+                }}
+              >
+                <span className="wfm-preview__inspect-label">{inspectHover.name}</span>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : (

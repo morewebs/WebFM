@@ -50,7 +50,8 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - Custom breakpoints (add/remove) and Appear/Hover/Tap/Press/Drag/Scroll/Loop
   effects with Fade/Slide/Scale, duration, delay, Ease In Out and custom
   cubic-bezier easing.
-- Preview and a pluggable static publish pipeline with assets and zip download.
+- Preview with inspect/highlights and a pluggable static publish pipeline with
+  assets and zip download.
 
 Not built yet: auth/cloud deployment, hosting,
 multiplayer, comments and import.

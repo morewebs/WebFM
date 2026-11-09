@@ -38,6 +38,26 @@
   width: 170px;
 }
 
+.wfm-preview__inspect {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--wfm-radius);
+  background: var(--wfm-surface);
+  color: var(--wfm-text-dim);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wfm-preview__inspect:hover {
+  background: var(--wfm-surface-hover);
+  color: var(--wfm-text);
+}
+
+.wfm-preview__inspect.is-active {
+  background: var(--wfm-accent);
+  color: #fff;
+}
+
 .wfm-preview__close {
   height: 30px;
 }
@@ -54,6 +74,7 @@
 }
 
 .wfm-preview__canvas {
+  position: relative;
   flex: none;
   container-type: inline-size;
   background: #ffffff;
@@ -66,4 +87,26 @@
   place-content: center;
   color: var(--wfm-text-dim);
   font-size: 13px;
+}
+
+.wfm-preview__inspect-box {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  outline: 1px solid var(--wfm-accent);
+  outline-offset: 0;
+}
+
+.wfm-preview__inspect-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translateY(-100%);
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--wfm-accent);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
 }
