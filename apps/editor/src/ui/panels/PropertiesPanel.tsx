@@ -1171,7 +1171,7 @@ function BreakpointSection({ nodeId, box }: BreakpointSectionProps) {
   const activePageId = useProjectStore((state) => state.activePageId);
   const activeBreakpointId = useProjectStore((state) => state.activeBreakpointId);
   const editingComponent = useProjectStore((state) => state.editingComponent);
-  const [linked, setLinked] = useState(false);
+  const linked = box.size.aspectRatio !== null && box.size.aspectRatio !== undefined;
 
   const scene = activeSceneOf(project, activePageId, editingComponent);
   const parent = scene && project ? findParent(scene.root, nodeId) : null;
@@ -1197,16 +1197,35 @@ function BreakpointSection({ nodeId, box }: BreakpointSectionProps) {
   const fixedMode = (size: SizeValue): SizeMode =>
     size.mode === "hug" || size.mode === "fill" ? "fixed" : size.mode;
 
+  const lockedRatio = box.size.aspectRatio ?? ratio;
+
+  const setAspectRatio = (value: number | null) => {
+    const patch: DeepPartial<SizeProps> = { aspectRatio: value };
+    if (value !== null && value > 0 && widthNumber !== null) {
+      patch.height = {
+        mode: fixedMode(box.size.height),
+        value: Math.round(widthNumber / value),
+      };
+    }
+    updateBox(nodeId, { size: patch });
+  };
+
   const writeSize = (axis: "width" | "height", value: number) => {
     const current = box.size[axis];
     const next: SizeValue = { mode: fixedMode(current), value };
     const patch: DeepPartial<SizeProps> = {};
-    if (linked && ratio !== null) {
+    if (linked && lockedRatio !== null) {
       if (axis === "width") {
         patch.width = next;
-        patch.height = { mode: fixedMode(box.size.height), value: Math.round(value / ratio) };
+        patch.height = {
+          mode: fixedMode(box.size.height),
+          value: Math.round(value / lockedRatio),
+        };
       } else {
-        patch.width = { mode: fixedMode(box.size.width), value: Math.round(value * ratio) };
+        patch.width = {
+          mode: fixedMode(box.size.width),
+          value: Math.round(value * lockedRatio),
+        };
         patch.height = next;
       }
     } else {
@@ -1331,7 +1350,9 @@ function BreakpointSection({ nodeId, box }: BreakpointSectionProps) {
             aria-label={linked ? "Unlink width and height" : "Link width and height"}
             title={linked ? "Unlink width and height" : "Link width and height"}
             disabled={ratio === null}
-            onClick={() => setLinked((value) => !value)}
+            onClick={() =>
+              setAspectRatio(linked ? null : ratio !== null ? Number(ratio.toFixed(4)) : null)
+            }
           >
             <Icon name="link" size={14} />
           </button>
@@ -1359,6 +1380,28 @@ function BreakpointSection({ nodeId, box }: BreakpointSectionProps) {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="wfm-row">
+          <span className="wfm-row__label">Aspect</span>
+          <NumberField
+            value={box.size.aspectRatio ?? null}
+            min={0.01}
+            step={0.01}
+            onCommit={(value) => setAspectRatio(value)}
+            ariaLabel="Aspect ratio"
+            className="wfm-pp__size-value"
+          />
+          <button
+            type="button"
+            className="wfm-pp__clear"
+            aria-label="Clear aspect ratio"
+            title="Clear aspect ratio"
+            disabled={!linked}
+            onClick={() => setAspectRatio(null)}
+          >
+            <Icon name="close" size={10} />
+          </button>
         </div>
 
         <div className="wfm-pp__minmax">

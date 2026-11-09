@@ -402,6 +402,12 @@ Second" and
   emitted the same spacer in index.html. Resetting to 0 restored the two-line
   break markup, and the layer content/name were restored (version 155).
 
+- Aspect ratio (2026-11-09): duplicated Home, selected a Frame, set Aspect to
+  1.5; the link button became pressed, width/height became 143.48 x 96, inline
+  and computed aspect-ratio were 1.5 / 1, autosave persisted 1.5, and published
+  CSS emitted aspect-ratio: 1.5 at all breakpoints. Deleting the probe returned
+  the project to two pages with no aspect ratios (version 158).
+
 ## Next
 
 1. More interactions.
@@ -488,3 +494,6 @@ Second" and
 
 - Paragraph spacing splits on blank lines only; rich text spans, lists, links
   and paragraph-level styles are not built.
+
+- Aspect ratio is edited in the Breakpoint section; canvas resize handles do not
+  yet enforce the lock.
