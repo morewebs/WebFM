@@ -419,6 +419,12 @@ Second" and
   original content, component id, Default variant and empty property values
   (version 160).
 
+- Group resize (2026-11-09): selected Frame and Polygon; the multi-selection
+  showed one bottom-right handle. Dragging it 90px grew Frame's box
+  143.48 x 40 -> 171 x 48 and Polygon's 220 x 160 -> 262 x 191 while keeping
+  their parent-relative positions. Ctrl+Z restored both to baseline (version
+  162).
+
 ## Next
 
 1. More interactions.
@@ -514,3 +520,6 @@ Second" and
 
 - Replacing a component preserves the instance box and style overrides and
   clears property values; unlink-to-frame and update badges are not built.
+
+- Group resize uses one bottom-right handle; edge/aspect handles, group
+  snapping and resizing stack/grid children are not built.

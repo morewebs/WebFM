@@ -242,6 +242,36 @@ export function resizeSizePatch(
   return patch;
 }
 
+export interface GroupResizeValue {
+  nodeId: NodeId;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Scales a multi-selection's rects from the group bounds and parent origins. */
+export function groupResizeValues(
+  startBounds: CanvasRect,
+  nextBounds: CanvasRect,
+  items: readonly GroupResizeItem[],
+  zoom: number,
+): GroupResizeValue[] {
+  const scaleX = startBounds.width > 0 ? nextBounds.width / startBounds.width : 1;
+  const scaleY = startBounds.height > 0 ? nextBounds.height / startBounds.height : 1;
+  return items.map((item) => {
+    const left = nextBounds.left + (item.rect.left - startBounds.left) * scaleX;
+    const top = nextBounds.top + (item.rect.top - startBounds.top) * scaleY;
+    return {
+      nodeId: item.nodeId,
+      x: Math.round((left - item.parentLeft) / zoom),
+      y: Math.round((top - item.parentTop) / zoom),
+      width: Math.max(1, Math.round((item.rect.width * scaleX) / zoom)),
+      height: Math.max(1, Math.round((item.rect.height * scaleY) / zoom)),
+    };
+  });
+}
+
 /** Pixel delta for an arrow key, or null when the key is not an arrow. */
 export function nudgeDelta(key: string, step: number): CanvasPoint | null {
   switch (key) {
@@ -776,6 +806,29 @@ interface ResizeSession {
   moved: boolean;
 }
 
+export interface GroupResizeItem {
+  nodeId: NodeId;
+  /** Measured viewport rect at gesture start. */
+  rect: CanvasRect;
+  /** Parent content-box origin in viewport coordinates. */
+  parentLeft: number;
+  parentTop: number;
+}
+
+interface GroupResizeSession {
+  kind: "groupResize";
+  pointerId: number;
+  target: SceneTarget;
+  breakpointId: string;
+  handle: ResizeHandle;
+  startClient: CanvasPoint;
+  startBounds: CanvasRect;
+  startZoom: number;
+  items: GroupResizeItem[];
+  dragKey: string;
+  moved: boolean;
+}
+
 interface PanSession {
   kind: "pan";
   pointerId: number;
@@ -811,6 +864,7 @@ interface MarqueeSession {
 type Session =
   | MoveSession
   | ResizeSession
+  | GroupResizeSession
   | PanSession
   | DrawSession
   | GuideSession
@@ -1650,6 +1704,63 @@ export function Canvas() {
       return;
     }
 
+    if (
+      isResizeHandle(handle) &&
+      currentTool === "select" &&
+      state.selection.length > 1
+    ) {
+      const movableIds = movableNodeIds(
+        currentScene.root,
+        state.selection,
+        state.activeBreakpointId,
+        currentProject.breakpoints,
+      );
+      if (movableIds.length !== state.selection.length) return;
+      const measured = measureStageRects(stage, viewport);
+      const viewportRect = viewport.getBoundingClientRect();
+      const items: GroupResizeItem[] = [];
+      for (const nodeId of movableIds) {
+        const rect = measured.get(nodeId);
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+        const parent = findParent(currentScene.root, nodeId);
+        const parentElement = parent ? findNodeElement(stage, parent.id) : null;
+        if (!parentElement) return;
+        const parentRect = parentElement.getBoundingClientRect();
+        items.push({
+          nodeId,
+          rect,
+          parentLeft: parentRect.left - viewportRect.left,
+          parentTop: parentRect.top - viewportRect.top,
+        });
+      }
+      if (items.length < 2) return;
+      let left = Number.POSITIVE_INFINITY;
+      let top = Number.POSITIVE_INFINITY;
+      let right = Number.NEGATIVE_INFINITY;
+      let bottom = Number.NEGATIVE_INFINITY;
+      for (const item of items) {
+        left = Math.min(left, item.rect.left);
+        top = Math.min(top, item.rect.top);
+        right = Math.max(right, item.rect.left + item.rect.width);
+        bottom = Math.max(bottom, item.rect.top + item.rect.height);
+      }
+      sessionRef.current = {
+        kind: "groupResize",
+        pointerId: event.pointerId,
+        target: currentScene.target,
+        breakpointId: state.activeBreakpointId,
+        handle,
+        startClient: { x: event.clientX, y: event.clientY },
+        startBounds: { left, top, width: right - left, height: bottom - top },
+        startZoom: state.zoom,
+        items,
+        dragKey: createDragKey("group-resize"),
+        moved: false,
+      };
+      viewport.setPointerCapture(event.pointerId);
+      return;
+    }
+
     if (isDrawTool(currentTool)) {
       // Preventing the pointerdown default suppresses the compatibility
       // mousedown, so the browser does not move focus off the text editor
@@ -1854,6 +1965,45 @@ export function Canvas() {
                 position: {
                   x: Math.round(start.x + delta.x),
                   y: Math.round(start.y + delta.y),
+                },
+              },
+            });
+          }
+        },
+        session.dragKey,
+      );
+      return;
+    }
+
+    if (session.kind === "groupResize") {
+      if (!session.moved && distance < DRAG_THRESHOLD) return;
+      session.moved = true;
+      const nextBounds = resizeRect(
+        session.startBounds,
+        session.handle,
+        clientDx,
+        clientDy,
+        event.shiftKey,
+      );
+      const values = groupResizeValues(
+        session.startBounds,
+        nextBounds,
+        session.items,
+        session.startZoom,
+      );
+      state.applyRecipe(
+        "Resize selection",
+        (draft) => {
+          for (const value of values) {
+            updateBoxProps(draft, {
+              ...session.target,
+              nodeId: value.nodeId,
+              breakpointId: session.breakpointId,
+              patch: {
+                position: { x: value.x, y: value.y },
+                size: {
+                  width: { mode: "fixed", value: value.width },
+                  height: { mode: "fixed", value: value.height },
                 },
               },
             });
@@ -2207,6 +2357,13 @@ export function Canvas() {
       : null;
   })();
 
+  const groupResizeIds =
+    selection.length > 1
+      ? movableNodeIds(scene.root, selection, activeBreakpointId, project.breakpoints)
+      : [];
+  const groupResizable =
+    selection.length > 1 && groupResizeIds.length === selection.length;
+
   const hoverRect =
     hoveredNode &&
     hoveredNode.id !== scene.root.id &&
@@ -2459,7 +2616,15 @@ export function Canvas() {
               width: selectionBounds.width,
               height: selectionBounds.height,
             }}
-          />
+          >
+            {groupResizable ? (
+              <div
+                className="wfm-selection__handle"
+                data-handle="se"
+                style={{ left: "100%", top: "100%" }}
+              />
+            ) : null}
+          </div>
         ) : (
           selection.map((nodeId) => {
             // While a text layer is open in the inline editor its own blue box

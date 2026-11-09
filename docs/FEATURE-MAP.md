@@ -80,7 +80,7 @@ outside this project's scope.
 | Rulers, guides and smart-guide snapping | Done | Drag from a ruler to create, drag a guide to move, drag it off the page to delete; nodes snap to parent/sibling/page/guide edges and centers (4px screen threshold, Alt bypasses). Verified. |
 | Grid overlay | Missing | |
 | Marquee/lasso selection | Partial | Marquee drag on empty canvas selects intersecting top-level layers; Shift adds. No lasso. |
-| Multi-selection transform | Partial | Movement/resize per node; no group bounding transform. |
+| Multi-selection transform | Partial | One bounding box with a bottom-right proportional group resize; group movement works. Edge/aspect handles and group snapping are missing. |
 | Component edit mode | Done | Basic bar, variant switching, back to page. Clicking, hovering, right-clicking or double-clicking anywhere inside an instance targets the instance. |
 | Nested components | Done | Component create/insert accepts pages and component variants; Create Component is enabled inside a master and Assets cards insert into variants. Direct self-insertion is refused. |
 | Positioning modes | Done | Relative/Absolute/Fixed/Sticky; fixed is absolute in the editor and fixed when published. |

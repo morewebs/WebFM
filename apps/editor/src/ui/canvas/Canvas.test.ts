@@ -7,6 +7,7 @@ import {
   constrainDelta,
   isDrawTool,
   nudgeDelta,
+  groupResizeValues,
   resizeRect,
   resizeSizePatch,
   STAGE_TOP,
@@ -120,6 +121,48 @@ describe("resize sizing modes", () => {
       width: { mode: "fixed", value: 100 },
       height: { mode: "fixed", value: 21 },
     });
+  });
+});
+
+describe("group resize", () => {
+  it("scales every selected rect from the group origin", () => {
+    const start = { left: 100, top: 100, width: 200, height: 100 };
+    const next = resizeRect(start, "se", 100, 50, false);
+    const values = groupResizeValues(
+      start,
+      next,
+      [
+        {
+          nodeId: "a",
+          rect: { left: 120, top: 120, width: 40, height: 20 },
+          parentLeft: 100,
+          parentTop: 100,
+        },
+      ],
+      1,
+    );
+
+    expect(values).toEqual([{ nodeId: "a", x: 30, y: 30, width: 60, height: 30 }]);
+  });
+
+  it("keeps child positions relative to their parent origin", () => {
+    const start = { left: 100, top: 100, width: 200, height: 100 };
+    const next = resizeRect(start, "se", 100, 50, false);
+    const values = groupResizeValues(
+      start,
+      next,
+      [
+        {
+          nodeId: "child",
+          rect: { left: 120, top: 120, width: 40, height: 20 },
+          parentLeft: 110,
+          parentTop: 90,
+        },
+      ],
+      1,
+    );
+
+    expect(values).toEqual([{ nodeId: "child", x: 20, y: 40, width: 60, height: 30 }]);
   });
 });
 
