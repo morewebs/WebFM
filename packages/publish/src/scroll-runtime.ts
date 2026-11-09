@@ -36,6 +36,35 @@ export const SCROLL_RUNTIME_JS = `(function () {
   );
 
   for (var k = 0; k < elements.length; k += 1) observer.observe(elements[k]);
+
+  var parallax = document.querySelectorAll("[data-wfm-scroll-speed]");
+  if (
+    parallax.length &&
+    window.matchMedia &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    var parallaxTicking = false;
+    var updateParallax = function () {
+      parallaxTicking = false;
+      var viewportCenter = window.innerHeight / 2;
+      for (var p = 0; p < parallax.length; p += 1) {
+        var element = parallax[p];
+        var speed = parseFloat(element.getAttribute("data-wfm-scroll-speed")) || 0;
+        if (!speed) continue;
+        var rect = element.getBoundingClientRect();
+        var offset = (viewportCenter - (rect.top + rect.height / 2)) * speed;
+        element.style.setProperty("--wfm-parallax", offset.toFixed(2) + "px");
+      }
+    };
+    var scheduleParallax = function () {
+      if (parallaxTicking) return;
+      parallaxTicking = true;
+      window.requestAnimationFrame(updateParallax);
+    };
+    window.addEventListener("scroll", scheduleParallax, { passive: true });
+    window.addEventListener("resize", scheduleParallax);
+    scheduleParallax();
+  }
 })();
 `;
 

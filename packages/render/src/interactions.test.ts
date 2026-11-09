@@ -345,6 +345,18 @@ describe("interaction scroll effects", () => {
     return effect({ id: "i_scroll", trigger: "scroll", effect: "fade", ...overrides });
   }
 
+  it("adds parallax translate and a speed hook", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [scrollEffect({ scrollSpeed: 0.5 })];
+    const css = cssFor([card]);
+
+    expect(css).toContain("translate: 0 var(--wfm-parallax, 0px);");
+
+    const { project, page } = projectWith([card]);
+    const html = renderPageToHtml(project, page, PUBLISH);
+    expect(html).toContain('data-wfm-scroll-speed="0.5"');
+  });
+
   it("hides only under .wfm-js and reveals with a scroll animation", () => {
     const card = createFrame({ id: "node_card" });
     card.interactions = [scrollEffect()];

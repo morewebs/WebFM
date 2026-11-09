@@ -3677,6 +3677,7 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
         duration: trigger === "loop" ? 2000 : 300,
         delay: 0,
         easing: "ease",
+        ...(trigger === "scroll" ? { scrollSpeed: 0 } : {}),
       });
     });
   };
@@ -3780,6 +3781,22 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                   />
                   <span className="wfm-pp__unit">ms</span>
                 </div>
+                {interaction.trigger === "scroll" ? (
+                  <div className="wfm-pp__effect-control">
+                    <span className="wfm-row__label wfm-pp__effect-label">Speed</span>
+                    <NumberField
+                      value={interaction.scrollSpeed ?? 0}
+                      min={-2}
+                      max={2}
+                      step={0.1}
+                      onCommit={(value) =>
+                        updateEffect(interaction.id, { scrollSpeed: value })
+                      }
+                      ariaLabel="Scroll speed"
+                      className="wfm-pp__effect-number"
+                    />
+                  </div>
+                ) : null}
                 <div className="wfm-pp__effect-control">
                   <span className="wfm-row__label wfm-pp__effect-label">Delay</span>
                   <NumberField

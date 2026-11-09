@@ -61,6 +61,50 @@ export function Preview(): ReactElement {
     };
   }, [activePageId]);
 
+  // Mirrors the published parallax speed hook inside the preview stage.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the stage only when the page or breakpoint changes.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return;
+    const elements = Array.from(
+      canvas.querySelectorAll<HTMLElement>("[data-wfm-scroll-speed]"),
+    );
+    if (
+      elements.length === 0 ||
+      (typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    ) {
+      return;
+    }
+
+    let frame = 0;
+    const update = (): void => {
+      frame = 0;
+      const stageRect = stage.getBoundingClientRect();
+      const center = stageRect.top + stage.clientHeight / 2;
+      for (const element of elements) {
+        const speed = Number(element.getAttribute("data-wfm-scroll-speed")) || 0;
+        if (speed === 0) continue;
+        const rect = element.getBoundingClientRect();
+        const offset = (center - (rect.top + rect.height / 2)) * speed;
+        element.style.setProperty("--wfm-parallax", `${offset.toFixed(2)}px`);
+      }
+    };
+    const schedule = (): void => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(update);
+    };
+    stage.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      stage.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+    };
+  }, [activePageId, breakpointId]);
+
   // Mirrors the published Press/Drag runtime inside the preview canvas.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-bind only when the page or breakpoint changes.
   useEffect(() => {

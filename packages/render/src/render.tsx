@@ -70,9 +70,18 @@ function nodeDataAttributes(node: SceneNode, options: RenderOptions): Record<str
  * not hide or animate the layer; the attribute is the hook the published
  * runtime and the Preview observer use.
  */
+function scrollHookAttributes(scroll: Interaction | undefined): Record<string, string> {
+  if (!scroll) return {};
+  return {
+    "data-wfm-scroll": scroll.id,
+    ...(scroll.scrollSpeed
+      ? { "data-wfm-scroll-speed": String(scroll.scrollSpeed) }
+      : {}),
+  };
+}
+
 function scrollDataAttributes(node: SceneNode): Record<string, string> {
-  const scroll = firstInteraction(node.interactions, "scroll");
-  return scroll ? { "data-wfm-scroll": scroll.id } : {};
+  return scrollHookAttributes(firstInteraction(node.interactions, "scroll"));
 }
 
 /**
@@ -323,7 +332,7 @@ function renderComponentInstance(
         className={classNameFor(prefix, node)}
         style={placeholder}
         {...nodeDataAttributes(node, options)}
-        {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
+        {...scrollHookAttributes(scroll)}
         {...pointerDataAttributes([
           ...(node.interactions ?? []),
           ...(resolved?.root.interactions ?? []),
@@ -347,7 +356,7 @@ function renderComponentInstance(
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(mergedProps, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options)}
-      {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
+      {...scrollHookAttributes(scroll)}
       {...pointerDataAttributes([
         ...(node.interactions ?? []),
         ...(resolved.root.interactions ?? []),

@@ -1188,6 +1188,9 @@ describe("interactions", () => {
       { delay: -5 },
       { delay: 10001 },
       { delay: 1.5 },
+      { scrollSpeed: 5.1 },
+      { scrollSpeed: -5.5 },
+      { scrollSpeed: Number.NaN },
     ];
 
     for (const patch of invalid) {
@@ -1224,6 +1227,25 @@ describe("interactions", () => {
         removeInteraction(draft, { pageId, nodeId: "hero" }, "missing"),
       ),
     ).toThrow(/not found/);
+  });
+
+  it("stores a scroll speed on scroll effects", () => {
+    const added = run(seeded, (draft) =>
+      addInteraction(draft, { pageId, nodeId: "hero" }, {
+        ...DEFAULT_INTERACTION,
+        trigger: "scroll",
+        effect: "fade",
+        scrollSpeed: 0.5,
+      }),
+    );
+    expect(interactionsOf(added.project, "hero")[0]).toMatchObject({ scrollSpeed: 0.5 });
+
+    const updated = run(added.project, (draft) =>
+      updateInteraction(draft, { pageId, nodeId: "hero" }, added.result, {
+        scrollSpeed: -1.25,
+      }),
+    );
+    expect(interactionsOf(updated.project, "hero")[0]?.scrollSpeed).toBe(-1.25);
   });
 
   it("undoes and redoes adding and removing an interaction", () => {

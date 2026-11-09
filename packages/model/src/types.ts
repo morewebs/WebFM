@@ -237,6 +237,8 @@ export interface Interaction {
   /** Milliseconds. */
   delay: number;
   easing: InteractionEasing;
+  /** Extra translation per scroll pixel for the Scroll trigger. */
+  scrollSpeed?: number | null;
   /** Cubic-bezier control points when easing is "cubic-bezier". */
   customEasing?: [number, number, number, number] | null;
 }

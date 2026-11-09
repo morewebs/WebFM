@@ -183,6 +183,9 @@ function stylesWithInteractions(entry: StyleEntry, breakpointId?: string): CSSPr
   } else if (appear.length > 0 && scroll.length === 0) {
     styles.animation = appearAnimation(appear[0]!, breakpointId);
   }
+  if (scroll.some((interaction) => (interaction.scrollSpeed ?? 0) !== 0)) {
+    styles.translate = "0 var(--wfm-parallax, 0px)";
+  }
 
   // One transition covers both properties; hover wins when both are present.
   const hover = interactionsFor(entry.interactions, "hover");

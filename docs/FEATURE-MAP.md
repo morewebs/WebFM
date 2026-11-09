@@ -140,7 +140,7 @@ outside this project's scope.
 | --- | --- | --- |
 | Appear/Hover/Tap/Press/Drag/Loop with Fade/Slide/Scale, duration/delay/easing | Done | Effects with the same trigger compose (fade + slide + scale), and the first effect supplies the trigger timing; Loop runs infinite alternate and disables under reduced motion; Press/Drag use a dependency-free pointer runtime and mirrored Preview classes. |
 | Press/drag effects | Done | `.wfm-pressed` / `.wfm-dragging` state classes toggled by a dependency-free pointer runtime; Preview mirrors it. Drag is a visual state, not drag-to-move. |
-| Scroll effects | Partial | Scroll trigger with Fade/Slide/Scale, direction, duration, delay and easing; all scroll effects on a layer compose into one reveal that runs once when it enters the viewport. Published CSS hides layers only under `.wfm-js`; the static exporter emits `webfm-scroll.js` (IntersectionObserver, dependency-free) and Preview mirrors it with an effect. Verified; hover/tap still work after reveal, print shows final states, and variant-root effects apply to instances. No parallax, speed, sticky or scroll-linked transforms; no scroll variants. |
+| Scroll effects | Partial | Scroll trigger with Fade/Slide/Scale, direction, duration, delay, easing and a Speed parallax offset; all scroll effects on a layer compose into one reveal that runs once when it enters the viewport. Published CSS hides layers only under `.wfm-js`; the static exporter emits `webfm-scroll.js` (IntersectionObserver plus a scroll-speed hook, dependency-free) and Preview mirrors it. Verified; hover/tap still work after reveal, print shows final states, and variant-root effects apply to instances. Sticky behavior and scroll variants are not built. |
 | Show overlay / set variant actions | Missing | |
 | Trigger conditions (cookies, params, visited pages, forms, link click) | Missing | |
 | Page transitions/view transitions | Partial | Page settings selects Fade or Slide with direction, duration and easing; Preview and published pages play the enter animation, and reduced motion disables it. Route-to-route exit transitions and the View Transitions API are not built. |
@@ -177,8 +177,7 @@ outside this project's scope.
 
 ## P1 gaps
 
-- Overlays and set-variant actions; scroll variants, parallax, speed and
-  scroll-linked transforms.
+- Overlays and set-variant actions; sticky scroll behavior and scroll variants.
 - Named component slots, replace/unlink and update badges.
 - Code overrides and custom code (code components are done).
 - Deeper CMS (filters, pagination, rich text and rich-text on-page editing),

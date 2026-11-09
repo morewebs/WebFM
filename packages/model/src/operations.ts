@@ -926,6 +926,17 @@ function validateInteraction(input: Partial<InteractionInput>): void {
   }
   if (input.duration !== undefined) assertInteractionTime("duration", input.duration);
   if (input.delay !== undefined) assertInteractionTime("delay", input.delay);
+  if (input.scrollSpeed !== undefined && input.scrollSpeed !== null) {
+    if (
+      typeof input.scrollSpeed !== "number" ||
+      !Number.isFinite(input.scrollSpeed) ||
+      Math.abs(input.scrollSpeed) > 5
+    ) {
+      throw new Error(
+        `Interaction scrollSpeed must be a finite number from -5 to 5, received ${String(input.scrollSpeed)}.`,
+      );
+    }
+  }
 }
 
 function getInteractionOrThrow(node: Draft<SceneNode>, interactionId: string): Draft<Interaction> {
@@ -983,6 +994,7 @@ export function updateInteraction(
   if (patch.direction !== undefined) interaction.direction = patch.direction;
   if (patch.duration !== undefined) interaction.duration = patch.duration;
   if (patch.delay !== undefined) interaction.delay = patch.delay;
+  if (patch.scrollSpeed !== undefined) interaction.scrollSpeed = patch.scrollSpeed;
   if (patch.easing !== undefined) interaction.easing = patch.easing;
   if (patch.customEasing !== undefined) interaction.customEasing = patch.customEasing;
   if (patch.easing === "cubic-bezier" && interaction.customEasing == null) {

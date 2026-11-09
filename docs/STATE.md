@@ -44,7 +44,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
 | Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
-| Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
+| Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky behavior and scroll variants are not built. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
 | Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code and robots.txt; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code and writes robots.txt. Verified. Redirects are not built. |
@@ -518,11 +518,17 @@ Second" and
   child twice, so child rectangles are now snapshotted at resize start. The
   project was restored (version 204).
 
+- Scroll speed/parallax (2026-11-09): gave Frame a Scroll effect with Speed 0.5.
+  A static publish emitted `data-wfm-scroll-speed`, `translate: 0
+  var(--wfm-parallax, 0px)` and the parallax runtime. Preview changed
+  `--wfm-parallax` from 131px to 183.5px as the stage scrolled. The project was
+  restored (version 206).
+
 ## Next
 
 1. More interactions: show overlay/set variant actions and trigger
    conditions.
-2. Scroll-linked transforms and parallax; scroll variants.
+2. Sticky scroll behavior and scroll variants.
 3. Cloud/auth design discussion (deferred).
 
 ## Known limits
@@ -555,8 +561,8 @@ Second" and
 - Page background editing is not exposed in the no-selection panel (matches
   Framer's Typography/Template panel).
 - Text layers auto-rename from their content when an edit commits.
-- Scroll effects reveal once when a layer enters the viewport. There is no
-  parallax, speed control, sticky behavior or scroll-linked transform.
+- Scroll effects reveal once and support a uniform scroll-speed offset. There
+  is no sticky behavior or scroll variant.
 
 - Page transitions run when Preview or a published document loads. Published
   routes are separate documents, so exit transitions and the View Transitions
@@ -626,8 +632,7 @@ Second" and
   chrome; resizing stack/grid children is not built.
 
 - Scroll containers use native overflow scrolling in the editor, Preview and
-  publish. Scrollbar styling, drag-to-scroll and scroll-linked transforms are
-  not built.
+  publish. Scrollbar styling, drag-to-scroll and scroll variants are not built.
 
 - Asset folders are one flat level with a prompt rename; nested folders,
   drag/drop moves, folder templates and bulk moves are not built.
