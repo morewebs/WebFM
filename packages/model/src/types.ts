@@ -297,11 +297,21 @@ export interface CodeComponentNode extends NodeBase<BoxProps> {
 
 /* --------------------------------------------------------------------- props */
 
+export type HorizontalConstraint = "left" | "right" | "left-right" | "center" | "scale";
+export type VerticalConstraint = "top" | "bottom" | "top-bottom" | "center" | "scale";
+
+export interface NodeConstraints {
+  horizontal: HorizontalConstraint;
+  vertical: VerticalConstraint;
+}
+
 export interface BoxProps {
   layout: LayoutProps;
   size: SizeProps;
   position: PositionProps;
   style: StyleProps;
+  /** How this layer follows a free-layout parent when it resizes. */
+  constraints?: NodeConstraints;
 }
 
 export type LayoutMode = "none" | "stack" | "grid";

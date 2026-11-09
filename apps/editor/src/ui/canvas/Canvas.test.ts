@@ -9,6 +9,7 @@ import {
   keepAspectOnResize,
   nudgeDelta,
   GROUP_RESIZE_HANDLES,
+  constrainChildRect,
   groupResizeValues,
   hasWheelScrollRoom,
   resizeRect,
@@ -141,6 +142,45 @@ describe("resize sizing modes", () => {
       width: { mode: "fixed", value: 100 },
       height: { mode: "fixed", value: 21 },
     });
+  });
+});
+
+describe("constraints", () => {
+  const start = { width: 100, height: 100 };
+  const next = { width: 150, height: 120 };
+  const rect = { x: 10, y: 20, width: 30, height: 40 };
+
+  it("leaves left and top children alone", () => {
+    expect(
+      constrainChildRect(rect, start, next, { horizontal: "left", vertical: "top" }),
+    ).toEqual(rect);
+  });
+
+  it("pins children to the right and bottom", () => {
+    expect(
+      constrainChildRect(rect, start, next, { horizontal: "right", vertical: "bottom" }),
+    ).toEqual({ x: 60, y: 40, width: 30, height: 40 });
+  });
+
+  it("stretches children pinned on both sides", () => {
+    expect(
+      constrainChildRect(rect, start, next, {
+        horizontal: "left-right",
+        vertical: "top-bottom",
+      }),
+    ).toEqual({ x: 10, y: 20, width: 80, height: 60 });
+  });
+
+  it("centres children", () => {
+    expect(
+      constrainChildRect(rect, start, next, { horizontal: "center", vertical: "center" }),
+    ).toEqual({ x: 35, y: 30, width: 30, height: 40 });
+  });
+
+  it("scales position and size", () => {
+    expect(
+      constrainChildRect(rect, start, next, { horizontal: "scale", vertical: "scale" }),
+    ).toEqual({ x: 15, y: 24, width: 45, height: 48 });
   });
 });
 

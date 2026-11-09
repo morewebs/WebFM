@@ -19,6 +19,7 @@ import type {
   ImageNode,
   ImageProps,
   LayoutProps,
+  NodeConstraints,
   Page,
   Project,
   Responsive,
@@ -228,12 +229,18 @@ export function defaultStyle(): StyleProps {
   };
 }
 
+export const DEFAULT_CONSTRAINTS: NodeConstraints = {
+  horizontal: "left",
+  vertical: "top",
+};
+
 export function defaultBoxProps(overrides: DeepPartial<BoxProps> = {}): BoxProps {
   return mergeDeep<BoxProps>(
     {
       layout: defaultLayout(),
       size: defaultSize(),
       position: { x: 0, y: 0 },
+      constraints: { ...DEFAULT_CONSTRAINTS },
       style: defaultStyle(),
     },
     overrides,

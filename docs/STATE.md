@@ -34,6 +34,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Visual effects, cursor, user select | done | Blur and Backdrop blur (0-200px) from the Styles + menu, a dedicated Cursor section with CSS keyword select, and User Select in Styles. The shared resolver emits filter, backdrop-filter, cursor and user-select for inline editor styles and publish CSS; instance overrides carry them. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; scroll containers consume the wheel on canvas. Verified. |
+| Constraints | partial (verified) | Horizontal Left/Right/Left & Right/Center/Scale and vertical Top/Bottom/Top & Bottom/Center/Scale for direct children of free-layout frames; resizing the frame updates children in the same history entry. Verified. Group resize and stack/grid reflow are not covered. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
 | Grouping | done | Group/ungroup, Add frame/Add stack, Remove wrapper; one history entry; verified. |
 | Fill editor | done | Solid, linear/radial gradients (stops/angle), image fills (asset select/upload, fit, focus); verified. |
@@ -510,6 +511,13 @@ Second" and
   while about/index.html had no transition. The project was restored
   (version 199).
 
+- Constraints/auto-pin (2026-11-09): created a 200x100 free-layout parent with
+  a 40x20 child pinned Right/Bottom. Dragging the parent's SE handle +100/+50
+  grew it to 300x150 and moved the child from 120,60 to 220,110 without
+  resizing it; the inspector showed Right/Bottom. The first pass moved the
+  child twice, so child rectangles are now snapshotted at resize start. The
+  project was restored (version 204).
+
 ## Next
 
 1. More interactions: show overlay/set variant actions and trigger
@@ -601,7 +609,11 @@ Second" and
   and paragraph-level styles are not built.
 
 - Aspect ratio is edited in the Breakpoint section and enforced by canvas
-  resize handles. Auto-pin/constraints remain missing.
+  resize handles.
+
+- Constraints apply to direct children when a free-layout frame is resized by
+  its handles. Group resize does not update children, and stack/grid children
+  reflow through layout instead. New layers default to Left/Top.
 
 - Preview inspect shows outlines and layer names only; it does not expose
   spacing measurements or a full developer-inspect panel.

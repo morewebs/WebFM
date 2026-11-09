@@ -19,6 +19,7 @@ import {
   createFrame,
   createImage,
   createText,
+  DEFAULT_CONSTRAINTS,
   type DeepPartial,
   type Fill,
   findNode,
@@ -26,6 +27,7 @@ import {
   type Guide,
   isSelfOrDescendant,
   type NodeId,
+  type NodeConstraints,
   resolveNodeProps,
   type SceneNode,
   type SceneTarget,
@@ -267,6 +269,76 @@ export function resizeSizePatch(
     patch.height = { mode: "fixed", value: Math.max(1, Math.round(height)) };
   }
   return patch;
+}
+
+export interface ConstraintRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Resizes and moves a direct child from its free-layout parent's old and new
+ * dimensions. Unchanged axes are skipped by the caller when patching.
+ */
+export function constrainChildRect(
+  rect: ConstraintRect,
+  startParent: { width: number; height: number },
+  nextParent: { width: number; height: number },
+  constraints: NodeConstraints,
+): ConstraintRect {
+  const dx = nextParent.width - startParent.width;
+  const dy = nextParent.height - startParent.height;
+  const scaleX = startParent.width > 0 ? nextParent.width / startParent.width : 1;
+  const scaleY = startParent.height > 0 ? nextParent.height / startParent.height : 1;
+  let x = rect.x;
+  let y = rect.y;
+  let width = rect.width;
+  let height = rect.height;
+
+  switch (constraints.horizontal) {
+    case "right":
+      x += dx;
+      break;
+    case "left-right":
+      width += dx;
+      break;
+    case "center":
+      x += dx / 2;
+      break;
+    case "scale":
+      x *= scaleX;
+      width *= scaleX;
+      break;
+    case "left":
+      break;
+  }
+
+  switch (constraints.vertical) {
+    case "bottom":
+      y += dy;
+      break;
+    case "top-bottom":
+      height += dy;
+      break;
+    case "center":
+      y += dy / 2;
+      break;
+    case "scale":
+      y *= scaleY;
+      height *= scaleY;
+      break;
+    case "top":
+      break;
+  }
+
+  return {
+    x: Math.round(x),
+    y: Math.round(y),
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
+  };
 }
 
 export interface GroupResizeValue {
@@ -879,12 +951,22 @@ interface MoveSession {
   moved: boolean;
 }
 
+interface ConstraintChildSnapshot {
+  nodeId: NodeId;
+  rect: ConstraintRect;
+  widthFixed: boolean;
+  heightFixed: boolean;
+  constraints: NodeConstraints;
+}
+
 interface ResizeSession {
   kind: "resize";
   pointerId: number;
   target: SceneTarget;
   breakpointId: string;
   nodeId: NodeId;
+  /** Direct children captured at gesture start, before constraints move them. */
+  constraintChildren: ConstraintChildSnapshot[];
   /** Aspect lock stored on the node when the gesture starts. */
   aspectRatio: number | null;
   handle: ResizeHandle;
@@ -1791,6 +1873,34 @@ export function Canvas() {
         target: currentScene.target,
         breakpointId: state.activeBreakpointId,
         nodeId,
+        constraintChildren:
+          node.type === "frame" && props.layout.mode === "none"
+            ? node.children.map((child) => {
+                const childProps = resolveNodeProps<BoxProps>(
+                  child,
+                  state.activeBreakpointId,
+                  currentProject.breakpoints,
+                );
+                return {
+                  nodeId: child.id,
+                  rect: {
+                    x: childProps.position.x,
+                    y: childProps.position.y,
+                    width:
+                      childProps.size.width.mode === "fixed"
+                        ? (childProps.size.width.value ?? 0)
+                        : 0,
+                    height:
+                      childProps.size.height.mode === "fixed"
+                        ? (childProps.size.height.value ?? 0)
+                        : 0,
+                  },
+                  widthFixed: childProps.size.width.mode === "fixed",
+                  heightFixed: childProps.size.height.mode === "fixed",
+                  constraints: childProps.constraints ?? DEFAULT_CONSTRAINTS,
+                };
+              })
+            : [],
         aspectRatio:
           typeof props.size.aspectRatio === "number" &&
           Number.isFinite(props.size.aspectRatio) &&
@@ -2257,6 +2367,41 @@ export function Canvas() {
         y: Math.round(adjusted.top),
       };
     }
+    const childUpdates: Array<{ nodeId: NodeId; patch: DeepPartial<BoxProps> }> = [];
+    const startWidth = session.startRect.width;
+    const startHeight = session.startRect.height;
+    const nextWidth =
+      session.handle.includes("e") || session.handle.includes("w")
+        ? adjusted.width
+        : startWidth;
+    const nextHeight =
+      session.handle.includes("s") || session.handle.includes("n")
+        ? adjusted.height
+        : startHeight;
+    for (const child of session.constraintChildren) {
+      const nextRect = constrainChildRect(
+        child.rect,
+        { width: startWidth, height: startHeight },
+        { width: nextWidth, height: nextHeight },
+        child.constraints,
+      );
+      const childPatch: DeepPartial<BoxProps> = {};
+      if (nextRect.x !== child.rect.x || nextRect.y !== child.rect.y) {
+        childPatch.position = { x: nextRect.x, y: nextRect.y };
+      }
+      if (child.widthFixed && nextRect.width !== child.rect.width) {
+        childPatch.size = { width: { mode: "fixed", value: nextRect.width } };
+      }
+      if (child.heightFixed && nextRect.height !== child.rect.height) {
+        childPatch.size = {
+          ...(childPatch.size ?? {}),
+          height: { mode: "fixed", value: nextRect.height },
+        };
+      }
+      if (Object.keys(childPatch).length > 0) {
+        childUpdates.push({ nodeId: child.nodeId, patch: childPatch });
+      }
+    }
     state.applyRecipe(
       "Resize",
       (draft) => {
@@ -2266,6 +2411,14 @@ export function Canvas() {
           breakpointId: session.breakpointId,
           patch,
         });
+        for (const update of childUpdates) {
+          updateBoxProps(draft, {
+            ...session.target,
+            nodeId: update.nodeId,
+            breakpointId: session.breakpointId,
+            patch: update.patch,
+          });
+        }
       },
       session.dragKey,
     );

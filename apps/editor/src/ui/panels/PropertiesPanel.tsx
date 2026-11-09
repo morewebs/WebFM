@@ -29,6 +29,7 @@ import {
   type ComponentPropertyInput,
   type ComponentPropertyValue,
   type ComponentVariant,
+  DEFAULT_CONSTRAINTS,
   type DeepPartial,
   type Fill,
   findComponentInstances,
@@ -46,6 +47,7 @@ import {
   type InteractionTrigger,
   type LayoutProps,
   type NodeId,
+  type NodeConstraints,
   type NodeLocation,
   type PositionMode,
   type Project,
@@ -3377,6 +3379,7 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
       </Section>
       <Section title="Template" placeholder />
       <BreakpointSection nodeId={node.id} box={box} />
+      <ConstraintsSection node={node} />
       {component && component.properties.length > 0 ? (
         <Section title="Properties" showAdd={false}>
           {component.properties.map((property) => (
@@ -4170,6 +4173,86 @@ function MultipleSelectionPanel({ count }: { count: number }) {
   );
 }
 
+const HORIZONTAL_CONSTRAINTS: ReadonlyArray<{
+  value: NodeConstraints["horizontal"];
+  label: string;
+}> = [
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+  { value: "left-right", label: "Left & Right" },
+  { value: "center", label: "Center" },
+  { value: "scale", label: "Scale" },
+];
+
+const VERTICAL_CONSTRAINTS: ReadonlyArray<{
+  value: NodeConstraints["vertical"];
+  label: string;
+}> = [
+  { value: "top", label: "Top" },
+  { value: "bottom", label: "Bottom" },
+  { value: "top-bottom", label: "Top & Bottom" },
+  { value: "center", label: "Center" },
+  { value: "scale", label: "Scale" },
+];
+
+function ConstraintsSection({ node }: { node: SceneNode }) {
+  const project = useProjectStore((state) => state.project);
+  const activePageId = useProjectStore((state) => state.activePageId);
+  const activeBreakpointId = useProjectStore((state) => state.activeBreakpointId);
+  const editingComponent = useProjectStore((state) => state.editingComponent);
+  const updateBox = useProjectStore((state) => state.updateBox);
+  if (!project) return null;
+  const scene = activeSceneOf(project, activePageId, editingComponent);
+  const parent = scene ? findParent(scene.root, node.id) : null;
+  if (!scene || !parent) return null;
+  const parentBox = resolveNodeProps<BoxProps>(parent, activeBreakpointId, project.breakpoints);
+  if (parentBox.layout.mode !== "none") return null;
+  const box = resolveNodeProps<BoxProps>(node, activeBreakpointId, project.breakpoints);
+  const value = box.constraints ?? DEFAULT_CONSTRAINTS;
+  const write = (patch: Partial<NodeConstraints>): void => {
+    updateBox(node.id, { constraints: { ...value, ...patch } }, activeBreakpointId);
+  };
+
+  return (
+    <Section title="Constraints">
+      <div className="wfm-row">
+        <span className="wfm-row__label">Horizontal</span>
+        <select
+          className="wfm-select wfm-row__grow"
+          value={value.horizontal}
+          aria-label="Horizontal constraint"
+          onChange={(event) =>
+            write({ horizontal: event.target.value as NodeConstraints["horizontal"] })
+          }
+        >
+          {HORIZONTAL_CONSTRAINTS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="wfm-row">
+        <span className="wfm-row__label">Vertical</span>
+        <select
+          className="wfm-select wfm-row__grow"
+          value={value.vertical}
+          aria-label="Vertical constraint"
+          onChange={(event) =>
+            write({ vertical: event.target.value as NodeConstraints["vertical"] })
+          }
+        >
+          {VERTICAL_CONSTRAINTS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Section>
+  );
+}
+
 interface NodeInspectorProps {
   node: SceneNode;
   project: Project;
@@ -4196,6 +4279,7 @@ function NodeInspector({
       ) : null}
       <Section title="Template" placeholder />
       <BreakpointSection nodeId={node.id} box={box} />
+      <ConstraintsSection node={node} />
       {collection !== null && node.type === "text" ? (
         <CmsBindingSection node={node} collection={collection} mode="text" />
       ) : null}

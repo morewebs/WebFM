@@ -84,7 +84,7 @@ outside this project's scope.
 | Component edit mode | Done | Basic bar, variant switching, back to page. Clicking, hovering, right-clicking or double-clicking anywhere inside an instance targets the instance. |
 | Nested components | Done | Component create/insert accepts pages and component variants; Create Component is enabled inside a master and Assets cards insert into variants. Direct self-insertion is refused. |
 | Positioning modes | Done | Relative/Absolute/Fixed/Sticky; fixed is absolute in the editor and fixed when published. |
-| Constraints/auto-pin | Missing | |
+| Constraints/auto-pin | Partial | Horizontal Left/Right/Left & Right/Center/Scale and vertical Top/Bottom/Top & Bottom/Center/Scale on direct children of free-layout frames; resizing the frame updates them in the same history entry. Verified. Group resize and stack/grid children are not auto-pinned. |
 | Scroll containers | Done | Overflow auto/scroll containers consume plain wheel deltas in the editor while the pointer is over them; at their scroll limits the wheel pans the canvas. Preview and published pages use native scrolling. Verified. |
 | Page templates | Done | Assets → Templates saves the active page; adding a template creates and activates a page with fresh node, effect and interaction ids, the saved background and a unique name/path. Rename and delete are supported. Verified. |
 | Comments/cursor chat | Missing | |
@@ -95,7 +95,7 @@ outside this project's scope.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Size fixed/relative/fill/fit content/viewport | Done | Viewport emits vw/vh; min/max fields added. Fit/Fill fields show the resolved rendered size, and typing a number fixes that axis. Edge resize handles fix only the axis they move. |
-| Min/max sizing/constraints/aspect ratio | Partial | Min/max fields with clear; an Aspect field persists the width/height link, and inspector size edits and canvas resize handles keep the ratio. Auto-pin/constraints remain missing. |
+| Min/max sizing/constraints/aspect ratio | Partial | Min/max fields with clear; an Aspect field persists the width/height link, and inspector size edits and canvas resize handles keep the ratio. Constraints live in their own inspector section. |
 | Layout none/stack/grid; direction/gap/padding/align/justify/wrap | Done | |
 | Grid columns/rows/gaps | Done | |
 | Fill solid | Done | |
