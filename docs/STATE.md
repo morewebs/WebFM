@@ -42,7 +42,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
 | Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
-| Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
+| Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
@@ -468,6 +468,13 @@ Second" and
   Restoring the backup returned Home and Articles Detail with no templates
   (version 179).
 
+- Multiple effects per trigger (2026-11-09): gave the scratch Frame two hover
+  effects (fade 200ms linear, scale 400ms ease-out). Preview emitted
+  `transition: opacity 200ms linear 0ms, transform 400ms ease-out 0ms;` and
+  `.wfm-node_4d0j145te2ft:hover { opacity: 0.6; transform: scale(1.03); }`.
+  Renderer tests cover appear, scroll and loop composition. The project was
+  restored (version 181).
+
 ## Next
 
 1. More interactions.
@@ -505,11 +512,8 @@ Second" and
 - Page background editing is not exposed in the no-selection panel (matches
   Framer's Typography/Template panel).
 - Text layers auto-rename from their content when an edit commits.
-- Only the first interaction per trigger (appear/scroll/hover/tap) is emitted;
-  drag and loop triggers are not built.
 - Scroll effects reveal once when a layer enters the viewport. There is no
-  parallax, speed control, sticky behavior or scroll-linked transform, and a
-  layer cannot run more than one scroll effect at a time.
+  parallax, speed control, sticky behavior or scroll-linked transform.
 - Alignment applies to siblings whose parent uses free layout; stack/grid
   alignment follows the layout and the buttons disable. Distribution needs 3+
   layers; the extra alignment menu is not built.

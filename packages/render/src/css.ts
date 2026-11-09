@@ -10,7 +10,7 @@ import { resolveNodeProps } from "@webfm/model";
 import type { CSSProperties } from "react";
 import { createAssetUrlResolver } from "./assets";
 import { resolveComponentInstance, resolveInstanceBox } from "./components";
-import { firstInteraction } from "./interactions";
+import { interactionsFor } from "./interactions";
 import {
   type AssetUrlResolver,
   imageClassName,
@@ -129,15 +129,30 @@ function baseTransform(styles: CSSProperties): string | undefined {
   return typeof styles.transform === "string" ? styles.transform : undefined;
 }
 
+function composeTransform(
+  base: string | undefined,
+  additions: readonly string[],
+): string | undefined {
+  const values = [...additions, ...(base ? [base] : [])];
+  return values.length > 0 ? values.join(" ") : undefined;
+}
+
 function easingCss(interaction: Interaction): string {
   if (interaction.easing !== "cubic-bezier") return interaction.easing;
   const [x1, y1, x2, y2] = interaction.customEasing ?? [0.4, 0, 0.2, 1];
   return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
 }
 
-function interactionTransition(interaction: Interaction): string {
-  const timing = `${interaction.duration}ms ${easingCss(interaction)} ${interaction.delay}ms`;
-  return `opacity ${timing}, transform ${timing}`;
+function interactionTiming(interaction: Interaction): string {
+  return `${interaction.duration}ms ${easingCss(interaction)} ${interaction.delay}ms`;
+}
+
+function interactionTransition(interactions: readonly Interaction[]): string {
+  const opacityEffect =
+    interactions.find((interaction) => interaction.effect === "fade") ?? interactions[0]!;
+  const transformEffect =
+    interactions.find((interaction) => interaction.effect !== "fade") ?? interactions[0]!;
+  return `opacity ${interactionTiming(opacityEffect)}, transform ${interactionTiming(transformEffect)}`;
 }
 
 function appearAnimation(interaction: Interaction, breakpointId?: string): string {
@@ -158,128 +173,136 @@ function scrollAnimation(interaction: Interaction, breakpointId?: string): strin
 function stylesWithInteractions(entry: StyleEntry, breakpointId?: string): CSSProperties {
   const styles: CSSProperties = { ...entry.styles };
 
-  const appear = firstInteraction(entry.interactions, "appear");
+  const appear = interactionsFor(entry.interactions, "appear");
   // Scroll has its own reveal animation, and loop pulses forever; one animation
   // owns the slot. Scroll wins, then loop, then appear.
-  const scroll = firstInteraction(entry.interactions, "scroll");
-  const loop = firstInteraction(entry.interactions, "loop");
-  if (!scroll && loop) styles.animation = loopAnimation(loop, breakpointId);
-  else if (appear && !scroll) styles.animation = appearAnimation(appear, breakpointId);
+  const scroll = interactionsFor(entry.interactions, "scroll");
+  const loop = interactionsFor(entry.interactions, "loop");
+  if (scroll.length === 0 && loop.length > 0) {
+    styles.animation = loopAnimation(loop[0]!, breakpointId);
+  } else if (appear.length > 0 && scroll.length === 0) {
+    styles.animation = appearAnimation(appear[0]!, breakpointId);
+  }
 
   // One transition covers both properties; hover wins when both are present.
-  const transition =
-    firstInteraction(entry.interactions, "hover") ??
-    firstInteraction(entry.interactions, "tap") ??
-    firstInteraction(entry.interactions, "press") ??
-    firstInteraction(entry.interactions, "drag");
-  if (transition) styles.transition = interactionTransition(transition);
+  const hover = interactionsFor(entry.interactions, "hover");
+  const tap = interactionsFor(entry.interactions, "tap");
+  const press = interactionsFor(entry.interactions, "press");
+  const drag = interactionsFor(entry.interactions, "drag");
+  const transitionGroup =
+    hover.length > 0 ? hover : tap.length > 0 ? tap : press.length > 0 ? press : drag;
+  if (transitionGroup.length > 0) {
+    styles.transition = interactionTransition(transitionGroup);
+  }
 
   return styles;
 }
 
-/** Target state for a hover or tap rule. */
+/** Target state for a hover or tap rule, composing every effect of a trigger. */
 function interactionStateStyles(
-  interaction: Interaction,
+  interactions: readonly Interaction[],
   base: CSSProperties,
   tap: boolean,
 ): CSSProperties {
-  switch (interaction.effect) {
-    case "fade": {
-      const opacity = tap ? 0.5 : baseOpacity(base) < 1 ? baseOpacity(base) * 0.6 : 0.6;
-      return { opacity: Number(opacity.toFixed(3)) };
-    }
-    case "slide":
-      return { transform: slideTransform(interaction.direction, tap ? 2 : 4) };
-    case "scale":
-      return { transform: `scale(${tap ? 0.97 : 1.03})` };
+  const styles: CSSProperties = {};
+  const fade = interactions.find((interaction) => interaction.effect === "fade");
+  if (fade) {
+    const opacity = tap ? 0.5 : baseOpacity(base) < 1 ? baseOpacity(base) * 0.6 : 0.6;
+    styles.opacity = Number(opacity.toFixed(3));
   }
+
+  const additions: string[] = [];
+  for (const interaction of interactions) {
+    if (interaction.effect === "slide") {
+      additions.push(slideTransform(interaction.direction, tap ? 2 : 4));
+    } else if (interaction.effect === "scale") {
+      additions.push(`scale(${tap ? 0.97 : 1.03})`);
+    }
+  }
+  const transform = composeTransform(baseTransform(base), additions);
+  if (transform) styles.transform = transform;
+  return styles;
 }
 
-/** One @keyframes block, preserving a base transform and opacity. */
+/**
+ * One appear @keyframes block, preserving the base transform and combining
+ * every appear effect on the node.
+ */
 function appearKeyframes(
-  interaction: Interaction,
+  interactions: readonly Interaction[],
   base: CSSProperties,
   breakpointId?: string,
 ): string {
+  const first = interactions[0]!;
   const from: CSSProperties = { opacity: 0 };
   const to: CSSProperties = { opacity: baseOpacity(base) };
-  const transform = baseTransform(base);
-
-  switch (interaction.effect) {
-    case "fade":
-      if (transform) {
-        from.transform = transform;
-        to.transform = transform;
-      }
-      break;
-    case "slide": {
-      const offset = slideTransform(interaction.direction, 16);
-      from.transform = transform ? `${offset} ${transform}` : offset;
-      to.transform = transform ?? "none";
-      break;
+  const additions: string[] = [];
+  for (const interaction of interactions) {
+    if (interaction.effect === "slide") {
+      additions.push(slideTransform(interaction.direction, 16));
+    } else if (interaction.effect === "scale") {
+      additions.push("scale(0.95)");
     }
-    case "scale":
-      from.transform = transform ? `scale(0.95) ${transform}` : "scale(0.95)";
-      to.transform = transform ?? "none";
-      break;
   }
+  const transform = baseTransform(base);
+  const fromTransform = composeTransform(transform, additions);
+  if (fromTransform) from.transform = fromTransform;
+  if (transform ?? fromTransform) to.transform = transform ?? "none";
 
-  return `@keyframes ${animationName(interaction.id, "appear", breakpointId)} {\n  from { ${styleToCss(from)} }\n  to { ${styleToCss(to)} }\n}`;
+  return `@keyframes ${animationName(first.id, "appear", breakpointId)} {\n  from { ${styleToCss(from)} }\n  to { ${styleToCss(to)} }\n}`;
 }
 
-/** One keyframes block pulsing from the base state to the loop target. */
+/**
+ * One loop @keyframes block pulsing from the base state to the combined loop
+ * target.
+ */
 function loopKeyframes(
-  interaction: Interaction,
+  interactions: readonly Interaction[],
   base: CSSProperties,
   breakpointId?: string,
 ): string {
+  const first = interactions[0]!;
   const transform = baseTransform(base);
   const from: CSSProperties = { opacity: baseOpacity(base) };
   if (transform) from.transform = transform;
 
-  let to: CSSProperties;
-  switch (interaction.effect) {
-    case "fade":
-      to = {
-        opacity: baseOpacity(base) < 1 ? Number((baseOpacity(base) * 0.6).toFixed(3)) : 0.6,
-      };
-      if (transform) to.transform = transform;
-      break;
-    case "slide": {
-      const offset = slideTransform(interaction.direction, 8);
-      to = {
-        opacity: baseOpacity(base),
-        transform: transform ? `${offset} ${transform}` : offset,
-      };
-      break;
+  const to: CSSProperties = { opacity: baseOpacity(base) };
+  const additions: string[] = [];
+  for (const interaction of interactions) {
+    if (interaction.effect === "slide") {
+      additions.push(slideTransform(interaction.direction, 8));
+    } else if (interaction.effect === "scale") {
+      additions.push("scale(1.03)");
     }
-    case "scale":
-      to = {
-        opacity: baseOpacity(base),
-        transform: transform ? `scale(1.03) ${transform}` : "scale(1.03)",
-      };
-      break;
   }
+  if (interactions.some((interaction) => interaction.effect === "fade")) {
+    to.opacity =
+      baseOpacity(base) < 1 ? Number((baseOpacity(base) * 0.6).toFixed(3)) : 0.6;
+  }
+  const toTransform = composeTransform(transform, additions);
+  if (toTransform) to.transform = toTransform;
 
-  return `@keyframes ${animationName(interaction.id, "loop", breakpointId)} {\n  from { ${styleToCss(from)} }\n  to { ${styleToCss(to)} }\n}`;
+  return `@keyframes ${animationName(first.id, "loop", breakpointId)} {\n  from { ${styleToCss(from)} }\n  to { ${styleToCss(to)} }\n}`;
 }
 
-/** The state a scroll layer starts in before it enters the viewport. */
-function scrollInitialStyles(interaction: Interaction, base: CSSProperties): CSSProperties {
-  const transform = baseTransform(base);
-  switch (interaction.effect) {
-    case "fade":
-      return transform ? { opacity: 0, transform } : { opacity: 0 };
-    case "slide": {
-      const offset = slideTransform(interaction.direction, 16);
-      return { opacity: 0, transform: transform ? `${offset} ${transform}` : offset };
+/**
+ * The state a scroll layer starts in before it enters the viewport, composing
+ * every scroll effect on the node.
+ */
+function scrollInitialStyles(
+  interactions: readonly Interaction[],
+  base: CSSProperties,
+): CSSProperties {
+  const additions: string[] = [];
+  for (const interaction of interactions) {
+    if (interaction.effect === "slide") {
+      additions.push(slideTransform(interaction.direction, 16));
+    } else if (interaction.effect === "scale") {
+      additions.push("scale(0.95)");
     }
-    case "scale":
-      return {
-        opacity: 0,
-        transform: transform ? `scale(0.95) ${transform}` : "scale(0.95)",
-      };
   }
+  const transform = composeTransform(baseTransform(base), additions);
+  return transform ? { opacity: 0, transform } : { opacity: 0 };
 }
 
 /** The resolved final state a scroll layer settles in at one breakpoint. */
@@ -289,11 +312,12 @@ function scrollFinalStyles(base: CSSProperties): CSSProperties {
 
 /** One scroll @keyframes block; mirrors the appear end-state rules. */
 function scrollKeyframes(
-  interaction: Interaction,
+  interactions: readonly Interaction[],
   base: CSSProperties,
   breakpointId?: string,
 ): string {
-  return `@keyframes ${animationName(interaction.id, "scroll", breakpointId)} {\n  from { ${styleToCss(scrollInitialStyles(interaction, base))} }\n  to { ${styleToCss(scrollFinalStyles(base))} }\n}`;
+  const first = interactions[0]!;
+  return `@keyframes ${animationName(first.id, "scroll", breakpointId)} {\n  from { ${styleToCss(scrollInitialStyles(interactions, base))} }\n  to { ${styleToCss(scrollFinalStyles(base))} }\n}`;
 }
 
 /**
@@ -302,16 +326,17 @@ function scrollKeyframes(
  * resolved final styles from the node rule.
  */
 function scrollRules(entry: StyleEntry, breakpointId?: string): string[] {
-  const scroll = firstInteraction(entry.interactions, "scroll");
-  if (!scroll) return [];
-  const selector = `.wfm-js [data-wfm-scroll="${cssAttributeValue(scroll.id)}"]`;
+  const scroll = interactionsFor(entry.interactions, "scroll");
+  const first = scroll[0];
+  if (!first) return [];
+  const selector = `.wfm-js [data-wfm-scroll="${cssAttributeValue(first.id)}"]`;
   const revealed = `${selector}.wfm-revealed`;
   const finalStyles = scrollFinalStyles(entry.styles);
   return [
     // The hidden state stops applying the moment the runtime reveals the layer,
     // so the node's base styles and :hover/:active rules win again.
     rule(`${selector}:not(.wfm-revealed)`, scrollInitialStyles(scroll, entry.styles)),
-    rule(revealed, { animation: scrollAnimation(scroll, breakpointId) }),
+    rule(revealed, { animation: scrollAnimation(first, breakpointId) }),
     // Reduced motion: reveal instantly when in view, with no animation fill.
     `@media (prefers-reduced-motion: reduce) {\n  ${rule(revealed, { animation: "none" })}\n}`,
     // Printing has no scrolling: show every scroll layer in its final state.
@@ -419,20 +444,20 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
     if (entry.text) rules.push(rule(`.${entry.text.className}`, entry.text.styles));
     if (entry.image) rules.push(rule(`.${entry.image.className}`, entry.image.styles));
 
-    const hover = firstInteraction(entry.interactions, "hover");
-    if (hover) {
+    const hover = interactionsFor(entry.interactions, "hover");
+    if (hover.length > 0) {
       rules.push(
         rule(`.${entry.className}:hover`, interactionStateStyles(hover, entry.styles, false)),
       );
     }
-    const tap = firstInteraction(entry.interactions, "tap");
-    if (tap) {
+    const tap = interactionsFor(entry.interactions, "tap");
+    if (tap.length > 0) {
       rules.push(
         rule(`.${entry.className}:active`, interactionStateStyles(tap, entry.styles, true)),
       );
     }
-    const press = firstInteraction(entry.interactions, "press");
-    if (press) {
+    const press = interactionsFor(entry.interactions, "press");
+    if (press.length > 0) {
       rules.push(
         rule(
           `.${entry.className}.wfm-pressed`,
@@ -440,8 +465,8 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
         ),
       );
     }
-    const drag = firstInteraction(entry.interactions, "drag");
-    if (drag) {
+    const drag = interactionsFor(entry.interactions, "drag");
+    if (drag.length > 0) {
       rules.push(
         rule(
           `.${entry.className}.wfm-dragging`,
@@ -449,8 +474,8 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
         ),
       );
     }
-    const loop = firstInteraction(entry.interactions, "loop");
-    if (loop) {
+    const loop = interactionsFor(entry.interactions, "loop");
+    if (loop.length > 0) {
       rules.push(
         `@media (prefers-reduced-motion: reduce) {\n  ${rule(`.${entry.className}`, { animation: "none" })}\n}`,
       );
@@ -465,19 +490,22 @@ function keyframesForEntries(entries: StyleEntry[], breakpointId?: string): stri
   const seen = new Set<string>();
   const blocks: string[] = [];
   for (const entry of entries) {
-    const appear = firstInteraction(entry.interactions, "appear");
-    if (appear && !seen.has(`appear:${appear.id}`)) {
-      seen.add(`appear:${appear.id}`);
+    const appear = interactionsFor(entry.interactions, "appear");
+    const appearId = appear[0]?.id;
+    if (appearId && !seen.has(`appear:${appearId}`)) {
+      seen.add(`appear:${appearId}`);
       blocks.push(appearKeyframes(appear, entry.styles, breakpointId));
     }
-    const scroll = firstInteraction(entry.interactions, "scroll");
-    if (scroll && !seen.has(`scroll:${scroll.id}`)) {
-      seen.add(`scroll:${scroll.id}`);
+    const scroll = interactionsFor(entry.interactions, "scroll");
+    const scrollId = scroll[0]?.id;
+    if (scrollId && !seen.has(`scroll:${scrollId}`)) {
+      seen.add(`scroll:${scrollId}`);
       blocks.push(scrollKeyframes(scroll, entry.styles, breakpointId));
     }
-    const loop = firstInteraction(entry.interactions, "loop");
-    if (loop && !scroll && !seen.has(`loop:${loop.id}`)) {
-      seen.add(`loop:${loop.id}`);
+    const loop = interactionsFor(entry.interactions, "loop");
+    const loopId = loop[0]?.id;
+    if (loopId && scroll.length === 0 && !seen.has(`loop:${loopId}`)) {
+      seen.add(`loop:${loopId}`);
       blocks.push(loopKeyframes(loop, entry.styles, breakpointId));
     }
   }

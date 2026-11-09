@@ -110,6 +110,91 @@ describe("interaction appear effects", () => {
   });
 });
 
+describe("multiple effects per trigger", () => {
+  it("composes appear fade, slide and scale into one animation", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [
+      effect({ id: "i_fade", trigger: "appear", effect: "fade", duration: 500 }),
+      effect({ id: "i_slide", trigger: "appear", effect: "slide", direction: "up", duration: 700 }),
+      effect({ id: "i_scale", trigger: "appear", effect: "scale", duration: 900 }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).toContain("@keyframes wfm-i_fade-appear {");
+    expect(css).toContain(
+      "from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.95); }",
+    );
+    expect(css).toContain("to { opacity: 1; transform: none; }");
+    expect(css).toContain("animation: wfm-i_fade-appear 500ms ease 0ms both;");
+    expect(css).not.toContain("@keyframes wfm-i_slide-appear");
+    expect(css).not.toContain("@keyframes wfm-i_scale-appear");
+  });
+
+  it("combines hover effects with per-property timing", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [
+      effect({
+        id: "i_fade",
+        trigger: "hover",
+        effect: "fade",
+        duration: 200,
+        easing: "linear",
+      }),
+      effect({
+        id: "i_scale",
+        trigger: "hover",
+        effect: "scale",
+        duration: 400,
+        easing: "ease-out",
+      }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).toContain(
+      "transition: opacity 200ms linear 0ms, transform 400ms ease-out 0ms;",
+    );
+    expect(css).toContain(
+      `.${nodeClassName("node_card")}:hover { opacity: 0.6; transform: scale(1.03); }`,
+    );
+  });
+
+  it("combines scroll fade and slide in the hidden state and keyframes", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [
+      effect({ id: "i_scroll", trigger: "scroll", effect: "fade" }),
+      effect({
+        id: "i_scroll_slide",
+        trigger: "scroll",
+        effect: "slide",
+        direction: "left",
+      }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).toContain(
+      '.wfm-js [data-wfm-scroll="i_scroll"]:not(.wfm-revealed) { opacity: 0; transform: translate3d(16px, 0, 0); }',
+    );
+    expect(css).toContain("@keyframes wfm-i_scroll-scroll {");
+    expect(css).toContain(
+      "from { opacity: 0; transform: translate3d(16px, 0, 0); }",
+    );
+    expect(css).toContain("to { opacity: 1; transform: none; }");
+  });
+
+  it("combines loop fade and scale into one pulse", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [
+      effect({ id: "i_loop", trigger: "loop", effect: "fade" }),
+      effect({ id: "i_loop_scale", trigger: "loop", effect: "scale" }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).toContain("@keyframes wfm-i_loop-loop {");
+    expect(css).toContain("from { opacity: 1; }");
+    expect(css).toContain("to { opacity: 0.6; transform: scale(1.03); }");
+  });
+});
+
 describe("interaction hover and tap effects", () => {
   it("adds a hover transition and a scale hover rule", () => {
     const card = createFrame({ id: "node_card" });

@@ -138,9 +138,9 @@ outside this project's scope.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Appear/Hover/Tap/Press/Drag/Loop with Fade/Slide/Scale, duration/delay/easing | Done | First effect per trigger emitted; Loop runs infinite alternate and disables under reduced motion; Press/Drag use a dependency-free pointer runtime and mirrored Preview classes. |
+| Appear/Hover/Tap/Press/Drag/Loop with Fade/Slide/Scale, duration/delay/easing | Done | Effects with the same trigger compose (fade + slide + scale), and the first effect supplies the trigger timing; Loop runs infinite alternate and disables under reduced motion; Press/Drag use a dependency-free pointer runtime and mirrored Preview classes. |
 | Press/drag effects | Done | `.wfm-pressed` / `.wfm-dragging` state classes toggled by a dependency-free pointer runtime; Preview mirrors it. Drag is a visual state, not drag-to-move. |
-| Scroll effects | Partial | Scroll trigger with Fade/Slide/Scale, direction, duration, delay and easing; the first scroll effect per layer reveals once when it enters the viewport. Published CSS hides layers only under `.wfm-js`; the static exporter emits `webfm-scroll.js` (IntersectionObserver, dependency-free) and Preview mirrors it with an effect. Verified; hover/tap still work after reveal, print shows final states, and variant-root effects apply to instances. No parallax, speed, sticky or scroll-linked transforms; no scroll variants. |
+| Scroll effects | Partial | Scroll trigger with Fade/Slide/Scale, direction, duration, delay and easing; all scroll effects on a layer compose into one reveal that runs once when it enters the viewport. Published CSS hides layers only under `.wfm-js`; the static exporter emits `webfm-scroll.js` (IntersectionObserver, dependency-free) and Preview mirrors it with an effect. Verified; hover/tap still work after reveal, print shows final states, and variant-root effects apply to instances. No parallax, speed, sticky or scroll-linked transforms; no scroll variants. |
 | Show overlay / set variant actions | Missing | |
 | Trigger conditions (cookies, params, visited pages, forms, link click) | Missing | |
 | Page transitions/view transitions | Missing | |
