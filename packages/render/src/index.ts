@@ -10,6 +10,8 @@ export {
 export { buildPageCss, rule, styleToCss } from "./css";
 export {
   collectProjectFonts,
+  customFontFaceCss,
+  customFontOptions,
   FONT_OPTIONS,
   type FontCategory,
   type FontOption,

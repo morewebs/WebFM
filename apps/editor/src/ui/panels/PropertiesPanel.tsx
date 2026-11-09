@@ -69,7 +69,12 @@ import {
   updateInteraction,
   type VariantId,
 } from "@webfm/model";
-import { FONT_OPTIONS, resolveFillStyles, resolveInstanceBox } from "@webfm/render";
+import {
+  customFontOptions,
+  FONT_OPTIONS,
+  resolveFillStyles,
+  resolveInstanceBox,
+} from "@webfm/render";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { activeSceneOf, useProjectStore } from "../../state/project-store";
 import { useCodeModules } from "../code/code-registry";
@@ -1555,6 +1560,11 @@ function TypographySection({ node, breakpointId, breakpoints }: TypographySectio
 
   const props = resolveNodeProps<BoxProps & TextProps>(node, breakpointId, breakpoints);
   const text = props.text;
+  // Uploaded families join the known set so the selected custom family does
+  // not also appear as the "unknown" fallback option.
+  const customFonts = customFontOptions({ fonts: project?.fonts ?? [] });
+  const knownFontFamilies = new Set(KNOWN_FONT_FAMILIES);
+  for (const option of customFonts) knownFontFamilies.add(option.family);
   const colorStyles = project?.colorStyles ?? [];
   const textStyles = project?.textStyles ?? [];
   const linkedColorStyle = props.colorStyleId
@@ -1630,7 +1640,7 @@ function TypographySection({ node, breakpointId, breakpoints }: TypographySectio
             updateText(node.id, { text: { fontFamily: family }, textStyleId: null });
           }}
         >
-          {KNOWN_FONT_FAMILIES.has(text.fontFamily) ? null : (
+          {knownFontFamilies.has(text.fontFamily) ? null : (
             <option value={text.fontFamily}>{text.fontFamily}</option>
           )}
           <optgroup label="System">
@@ -1640,6 +1650,15 @@ function TypographySection({ node, breakpointId, breakpoints }: TypographySectio
               </option>
             ))}
           </optgroup>
+          {customFonts.length > 0 ? (
+            <optgroup label="Custom">
+              {customFonts.map((option) => (
+                <option key={option.family} value={option.family}>
+                  {option.family}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
           <optgroup label="Google Fonts">
             {GOOGLE_FONT_OPTIONS.map((option) => (
               <option key={option.family} value={option.family}>

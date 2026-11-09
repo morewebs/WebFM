@@ -9,7 +9,14 @@
 
 import { type Project, type SceneNode, walkNode } from "@webfm/model";
 
-export type FontCategory = "sans" | "serif" | "display" | "handwriting" | "mono" | "system";
+export type FontCategory =
+  | "sans"
+  | "serif"
+  | "display"
+  | "handwriting"
+  | "mono"
+  | "system"
+  | "custom";
 
 export interface FontOption {
   family: string;
@@ -142,4 +149,37 @@ export function collectProjectFonts(project: Project): string[] {
 /** Unique Google Fonts stylesheet URLs needed by the project. */
 export function projectFontHrefs(project: Project): string[] {
   return collectProjectFonts(project).map((family) => googleFontHref(family));
+}
+
+/** Custom project fonts as picker options, one per family. */
+export function customFontOptions(project: Pick<Project, "fonts">): FontOption[] {
+  const seen = new Set<string>();
+  const options: FontOption[] = [];
+  for (const font of project.fonts ?? []) {
+    const key = font.family.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push({ family: font.family, category: "custom", google: false });
+  }
+  return options;
+}
+
+/**
+ * @font-face rules for uploaded project fonts. Assets that do not resolve are
+ * skipped so a missing upload cannot break the rest of the stylesheet.
+ */
+export function customFontFaceCss(
+  project: Pick<Project, "fonts">,
+  resolveAssetUrl: (assetId: string) => string | null,
+): string {
+  const blocks: string[] = [];
+  for (const font of project.fonts ?? []) {
+    const url = resolveAssetUrl(font.assetId);
+    if (!url) continue;
+    const family = font.family.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    blocks.push(
+      `@font-face {\n  font-family: "${family}";\n  src: url("${url}") format("${font.format}");\n  font-weight: ${font.weight};\n  font-style: ${font.style};\n  font-display: swap;\n}`,
+    );
+  }
+  return blocks.join("\n\n");
 }

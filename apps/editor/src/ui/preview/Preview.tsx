@@ -1,4 +1,4 @@
-import { buildPageCss, PageView } from "@webfm/render";
+import { buildPageCss, customFontFaceCss, PageView } from "@webfm/render";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { activePageOf, useProjectStore } from "../../state/project-store";
 import { CodeComponentMount } from "../code/code-registry";
@@ -77,6 +77,12 @@ export function Preview(): ReactElement {
           mode: "publish",
         }).replace(/@media \((max|min)-width:/g, "@container ($1-width:")
       : "";
+  const fontFaceCss = project
+    ? customFontFaceCss(
+        project,
+        (assetId) => project.assets.find((asset) => asset.id === assetId)?.url ?? null,
+      )
+    : "";
 
   return (
     <div className="wfm-preview" role="dialog" aria-modal="true" aria-label="Preview">
@@ -106,7 +112,7 @@ export function Preview(): ReactElement {
         </button>
       </header>
 
-      {css ? <style>{css}</style> : null}
+      {fontFaceCss || css ? <style>{`${fontFaceCss || ""}\n${css}`}</style> : null}
 
       {project && page && breakpoint ? (
         <div className="wfm-preview__stage" ref={stageRef}>

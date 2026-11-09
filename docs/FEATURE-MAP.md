@@ -12,7 +12,8 @@ outside this project's scope.
   resize, text editing, layers, grouping/wrapping, core Style panel with
   solid/gradient/image fills, color styles, text styles, positioning modes,
   overflow X/Y/scroll, viewport sizing, min/max fields,
-  rectangle/rounded/oval/polygon/star tools, Google Fonts picker, rulers, guides and
+  rectangle/rounded/oval/polygon/star tools, Google Fonts plus uploaded custom
+  fonts, rulers, guides and
   smart-guide snapping, responsive breakpoints,
   components/instances/variants/property controls, instance style overrides,
   code components with a live code editor and publish runtime,
@@ -107,7 +108,7 @@ outside this project's scope.
 | Visual effects (blur, backdrop, etc.) | Missing | Effects section is currently interactions. |
 | Overflow clip/hidden/visible/scroll + X/Y | Done | Per-axis selects and scroll added. |
 | Typography: family/size/weight/line height/spacing/color/align/italic/underline/case | Done | Static font list. Auto line height resolves to 1.2 x the font size (19.2px at 16px), matching Framer's canvas. |
-| Google Fonts/custom font picker | Partial | Curated Google Fonts catalog works; custom font upload missing. |
+| Google Fonts/custom font picker | Done | Curated Google Fonts catalog works; uploaded WOFF2/WOFF/TTF/OTF files register as project families with weight/style, appear in a Custom optgroup in both pickers, and publish with @font-face. |
 | Text styles | Done | Text style control at the top of Typography: "None"/saved styles, linked badge, Detach; style edits propagate across pages and component variants. Detaching at a breakpoint freezes the resolved typography. Paragraph spacing and rich-text spans remain missing. |
 | Paragraph spacing/rich text | Missing | No paragraph spacing, lists, links or rich-text spans. |
 | Image fit/position/alt/replace | Done | Intrinsic size missing. |
@@ -166,8 +167,8 @@ outside this project's scope.
 1. ~~Grouping/wrapping/unwrapping~~ — done and verified.
 2. ~~Fill gradients and image fills in the Style panel~~ — done and verified.
 3. ~~Positioning modes and overflow X/Y/Scroll, viewport sizing, min/max~~ — done and verified.
-4. ~~Google Fonts/custom font picker~~ — Google Fonts done; custom font upload
-   remains.
+4. ~~Google Fonts/custom font picker~~ — done and verified (custom upload
+   included).
 5. ~~Shape tools: rectangle, rounded, oval, polygon, star~~ — done and verified.
 6. ~~Color styles and text styles in Assets~~ — done and verified.
 7. ~~Rulers/guides/smart guides and snapping~~ — done and verified.

@@ -7,7 +7,12 @@
  */
 
 import type { Project } from "@webfm/model";
-import { collectProjectFonts, googleFontHref, isGoogleFont } from "@webfm/render";
+import {
+  collectProjectFonts,
+  customFontFaceCss,
+  googleFontHref,
+  isGoogleFont,
+} from "@webfm/render";
 
 /** CSS attribute-selector escaping for a family name. */
 function escapeAttribute(value: string): string {
@@ -37,7 +42,35 @@ export function ensureFontLoaded(family: string): void {
   }
 }
 
-/** Loads every Google family used by the project. */
+/** Injects/updates the @font-face rules for uploaded project fonts. */
+export function ensureCustomFontFaces(project: Project): void {
+  if (typeof document === "undefined") return;
+  try {
+    const css = customFontFaceCss(
+      project,
+      (assetId) => project.assets.find((asset) => asset.id === assetId)?.url ?? null,
+    );
+    const selector = "style[data-wfm-custom-fonts]";
+    const existing = document.head.querySelector<HTMLStyleElement>(selector);
+    if (css.length === 0) {
+      existing?.remove();
+      return;
+    }
+    if (existing) {
+      if (existing.textContent !== css) existing.textContent = css;
+      return;
+    }
+    const style = document.createElement("style");
+    style.dataset.wfmCustomFonts = "true";
+    style.textContent = css;
+    document.head.appendChild(style);
+  } catch {
+    // A blocked or unavailable head must not prevent editing.
+  }
+}
+
+/** Loads every Google family and uploaded font used by the project. */
 export function ensureProjectFonts(project: Project): void {
   for (const family of collectProjectFonts(project)) ensureFontLoaded(family);
+  ensureCustomFontFaces(project);
 }

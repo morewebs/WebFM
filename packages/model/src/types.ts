@@ -55,6 +55,8 @@ export interface Project {
   codeComponents: CodeComponent[];
   /** Project-wide CMS collections. */
   collections: Collection[];
+  /** Uploaded font files registered as project font families. */
+  fonts: FontAsset[];
   publish?: PublishConfig;
 }
 
@@ -583,6 +585,23 @@ export interface Collection {
 export interface CmsBinding {
   collectionId: CollectionId;
   fieldId: CollectionFieldId;
+}
+
+/* -------------------------------------------------------------------- fonts */
+
+export type FontFormat = "woff2" | "woff" | "truetype" | "opentype";
+
+/** An uploaded font file registered as a project font family. */
+export interface FontAsset {
+  id: string;
+  /** Display name, usually the uploaded filename. */
+  name: string;
+  /** CSS font-family used by text layers and @font-face. */
+  family: string;
+  assetId: AssetId;
+  weight: number;
+  style: "normal" | "italic";
+  format: FontFormat;
 }
 
 /* ------------------------------------------------------------------ summaries */

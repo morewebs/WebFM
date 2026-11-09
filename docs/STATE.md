@@ -43,6 +43,7 @@ features.
 | Interactions | done | Appear/Hover/Tap/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. File picker handoff blocked by a Chrome extension setting. |
+| Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
 | Manual verification | done for core+components | See verified list below. |
 
@@ -271,6 +272,12 @@ features.
   playState running; the published styles.css carried the same animation and
   @keyframes blocks. Scroll/loop/appear precedence and reduced motion are
   covered by renderer tests.
+- Custom fonts (2026-11-09): uploaded a real WOFF2 through the asset API and
+  registered it as "Inter Variable Custom"; the editor injected the @font-face,
+  document.fonts.check reported it loaded, and a text layer rendered in the
+  family. Preview and published styles.css carried the same @font-face with the
+  published asset URL, and the WOFF2 was copied into assets/. The Assets Fonts
+  section listed the font and both pickers exposed a Custom optgroup.
 
 ## Next
 
@@ -324,3 +331,5 @@ features.
   References, collection lists, filters, pagination, conditional visibility,
   rich-text formatting, localization, import/sync, draft/live workflow and
   on-page editing are not built; bound content is edited in the CMS table.
+- Custom fonts are uploaded per weight/style file. There is no subsetting,
+  variable-font axis UI, family-rename propagation or fallback registration.

@@ -16,6 +16,7 @@ import {
   addCollectionItem as addCollectionItemOperation,
   addCollectionPage as addCollectionPageOperation,
   addColorStyle as addColorStyleOperation,
+  addFontAsset as addFontAssetOperation,
   addComponentVariant as addComponentVariantOperation,
   addGuide as addGuideOperation,
   addTextStyle as addTextStyleOperation,
@@ -33,7 +34,9 @@ import {
   type CollectionId,
   type CollectionItemId,
   type CollectionValue,
+  type AddFontAssetOptions,
   type ColorStylePatch,
+  type UpdateFontAssetOptions,
   type ComponentDefinition,
   type ComponentId,
   type ComponentVariant,
@@ -70,6 +73,7 @@ import {
   removeCollection as removeCollectionOperation,
   removeCollectionField as removeCollectionFieldOperation,
   removeCollectionItem as removeCollectionItemOperation,
+  removeFontAsset as removeFontAssetOperation,
   renameCollection as renameCollectionOperation,
   removeColorStyle as removeColorStyleOperation,
   removeGuide as removeGuideOperation,
@@ -100,6 +104,7 @@ import {
   updateBoxProps,
   updateCodeComponent as updateCodeComponentOperation,
   updateCollectionField as updateCollectionFieldOperation,
+  updateFontAsset as updateFontAssetOperation,
   updateColorStyle as updateColorStyleOperation,
   updateGuide as updateGuideOperation,
   updateImageProps,
@@ -281,6 +286,10 @@ export interface ProjectStoreState {
   addCollectionPage(collectionId: CollectionId): PageId | null;
   /** Binds the selected text or image layer to a collection field. */
   setNodeCmsBinding(nodeId: NodeId, binding: CmsBinding | null): void;
+  /** Registers an uploaded font file as a project font. */
+  addFontAsset(input: AddFontAssetOptions): string | null;
+  updateFontAsset(id: string, patch: UpdateFontAssetOptions): boolean;
+  removeFontAsset(id: string): void;
   addComponentVariant(): VariantId | null;
   setEditingVariant(variantId: VariantId): void;
   setInstanceVariant(nodeId: NodeId, variantId: VariantId): void;
@@ -1436,6 +1445,24 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         if (!scene) return;
         applyRecipe("Set CMS binding", (draft) => {
           setNodeCmsBindingOperation(draft, withTarget(scene.target, { nodeId }), binding);
+        });
+      },
+
+      addFontAsset(input) {
+        return applyRecipeWithResult("Add font", (draft) =>
+          addFontAssetOperation(draft, input),
+        );
+      },
+
+      updateFontAsset(id, patch) {
+        return runRecipe("Update font", (draft) => {
+          updateFontAssetOperation(draft, id, patch);
+        });
+      },
+
+      removeFontAsset(id) {
+        applyRecipe("Remove font", (draft) => {
+          removeFontAssetOperation(draft, id);
         });
       },
 

@@ -3,6 +3,7 @@ import type {
   BoxProps,
   Collection,
   CollectionField,
+  FontFormat,
   Breakpoint,
   BreakpointId,
   CodeComponent,
@@ -407,6 +408,30 @@ export function createComponentDefinition(options: {
   };
 }
 
+/** "Acme Sans-Bold.woff2" -> "Acme Sans Bold". */
+export function fontFamilyFromFilename(filename: string): string {
+  const base = filename.replace(/\.[^.]+$/, "");
+  return base.replace(/[_-]+/g, " ").trim() || "Custom Font";
+}
+
+/** The @font-face format for a font filename, or null when it is not a font. */
+export function fontFormatFromFilename(filename: string): FontFormat | null {
+  const dot = filename.lastIndexOf(".");
+  if (dot === -1) return null;
+  switch (filename.slice(dot + 1).toLowerCase()) {
+    case "woff2":
+      return "woff2";
+    case "woff":
+      return "woff";
+    case "ttf":
+      return "truetype";
+    case "otf":
+      return "opentype";
+    default:
+      return null;
+  }
+}
+
 export const DEFAULT_CODE_COMPONENT_SOURCE = `import { addPropertyControls, ControlType } from "framer";
 
 export default function Component(props: { text?: string }) {
@@ -580,6 +605,7 @@ export function createProject(options: CreateProjectOptions = {}): Project {
     textStyles: [],
     codeComponents: [],
     collections: [],
+    fonts: [],
   };
 }
 
@@ -593,13 +619,15 @@ export function normalizeProject(project: Project): Project {
   const textStyles = Array.isArray(project.textStyles) ? project.textStyles : [];
   const codeComponents = Array.isArray(project.codeComponents) ? project.codeComponents : [];
   const collections = Array.isArray(project.collections) ? project.collections : [];
+  const fonts = Array.isArray(project.fonts) ? project.fonts : [];
   if (
     colorStyles === project.colorStyles &&
     textStyles === project.textStyles &&
     codeComponents === project.codeComponents &&
-    collections === project.collections
+    collections === project.collections &&
+    fonts === project.fonts
   ) {
     return project;
   }
-  return { ...project, colorStyles, textStyles, codeComponents, collections };
+  return { ...project, colorStyles, textStyles, codeComponents, collections, fonts };
 }

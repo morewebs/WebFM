@@ -15,6 +15,8 @@ import {
   createCodeComponentNode,
   createCollection,
   createComponentDefinition,
+  fontFamilyFromFilename,
+  fontFormatFromFilename,
   createFrame,
   createPage,
   createResponsive,
@@ -30,6 +32,7 @@ import {
   walkNode,
 } from "./tree";
 import type {
+  AssetId,
   BoxProps,
   BreakpointId,
   CodeComponent,
@@ -46,6 +49,8 @@ import type {
   CollectionItemId,
   CollectionValue,
   ColorStyle,
+  FontAsset,
+  FontFormat,
   ColorStyleId,
   ComponentDefinition,
   ComponentId,
@@ -1919,6 +1924,99 @@ export function addCollectionPage(
   const page = getPageOrThrow(draft, pageId);
   page.collectionId = collection.id;
   return pageId;
+}
+
+/* -------------------------------------------------------------------- fonts */
+
+function fontAssetOrThrow(project: Draft<Project>, id: string): Draft<FontAsset> {
+  const font = project.fonts.find((candidate) => candidate.id === id);
+  if (!font) throw new Error(`Font "${id}" was not found.`);
+  return font;
+}
+
+export interface AddFontAssetOptions {
+  id?: string;
+  name: string;
+  family?: string;
+  assetId: AssetId;
+  weight?: number;
+  style?: "normal" | "italic";
+  format?: FontFormat;
+}
+
+export function addFontAsset(
+  draft: Draft<Project>,
+  options: AddFontAssetOptions,
+): string {
+  const name = options.name.trim();
+  if (name.length === 0) throw new Error("Font name cannot be empty.");
+  if (!draft.assets.some((asset) => asset.id === options.assetId)) {
+    throw new Error(`Asset "${options.assetId}" was not found.`);
+  }
+  const family = (options.family ?? fontFamilyFromFilename(name)).trim();
+  if (family.length === 0) throw new Error("Font family cannot be empty.");
+  const weight = options.weight ?? 400;
+  if (!Number.isFinite(weight) || weight < 1 || weight > 1000) {
+    throw new Error(`Font weight must be from 1 to 1000, received ${String(weight)}.`);
+  }
+  const format = options.format ?? fontFormatFromFilename(name) ?? "woff2";
+  const id = options.id ?? createId("font");
+  if (draft.fonts.some((font) => font.id === id)) {
+    throw new Error(`Font id "${id}" is already used.`);
+  }
+  const font: FontAsset = {
+    id,
+    name,
+    family,
+    assetId: options.assetId,
+    weight: Math.round(weight),
+    style: options.style ?? "normal",
+    format,
+  };
+  draft.fonts.push(castDraft(font));
+  return id;
+}
+
+export interface UpdateFontAssetOptions {
+  name?: string;
+  family?: string;
+  weight?: number;
+  style?: "normal" | "italic";
+  format?: FontFormat;
+}
+
+export function updateFontAsset(
+  draft: Draft<Project>,
+  id: string,
+  patch: UpdateFontAssetOptions,
+): void {
+  const font = fontAssetOrThrow(draft, id);
+  if (patch.name !== undefined) {
+    const name = patch.name.trim();
+    if (name.length === 0) throw new Error("Font name cannot be empty.");
+    font.name = name;
+  }
+  if (patch.family !== undefined) {
+    const family = patch.family.trim();
+    if (family.length === 0) throw new Error("Font family cannot be empty.");
+    font.family = family;
+  }
+  if (patch.weight !== undefined) {
+    if (!Number.isFinite(patch.weight) || patch.weight < 1 || patch.weight > 1000) {
+      throw new Error(
+        `Font weight must be from 1 to 1000, received ${String(patch.weight)}.`,
+      );
+    }
+    font.weight = Math.round(patch.weight);
+  }
+  if (patch.style !== undefined) font.style = patch.style;
+  if (patch.format !== undefined) font.format = patch.format;
+}
+
+export function removeFontAsset(draft: Draft<Project>, id: string): void {
+  const index = draft.fonts.findIndex((font) => font.id === id);
+  if (index === -1) throw new Error(`Font "${id}" was not found.`);
+  draft.fonts.splice(index, 1);
 }
 
 /* -------------------------------------------------------------- color styles */

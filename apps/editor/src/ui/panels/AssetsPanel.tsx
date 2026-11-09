@@ -17,15 +17,19 @@ import {
   createImage,
   findCodeComponentNodes,
   findComponentInstances,
+  fontFamilyFromFilename,
+  fontFormatFromFilename,
+  type FontAsset,
   type TextAlign,
   type TextDecoration,
   type TextStyle,
   type TextTransform,
+  type UpdateFontAssetOptions,
 } from "@webfm/model";
-import { FONT_OPTIONS, resolveFillStyles } from "@webfm/render";
+import { customFontOptions, FONT_OPTIONS, resolveFillStyles } from "@webfm/render";
 import { type ChangeEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useProjectStore } from "../../state/project-store";
-import { ensureFontLoaded } from "../fonts";
+import { ensureFontLoaded, ensureProjectFonts } from "../fonts";
 import { Icon } from "../icons";
 import { useUIStore } from "../ui-store";
 import "./AssetsPanel.css";
@@ -110,6 +114,102 @@ function previewFontFamily(family: string): string {
   return clean.length > 0 ? `"${clean}", sans-serif` : "sans-serif";
 }
 
+interface FontRowProps {
+  font: FontAsset;
+  onUpdate: (id: string, patch: UpdateFontAssetOptions) => boolean;
+  onDelete: (id: string) => void;
+}
+
+/** One uploaded font: family name, weight, style, preview and delete. */
+function FontRow({ font, onUpdate, onDelete }: FontRowProps) {
+  const [family, setFamily] = useState(font.family);
+
+  // Follow the saved value on undo/redo or an external rename.
+  useEffect(() => {
+    setFamily(font.family);
+  }, [font.family]);
+
+  const commitFamily = (): void => {
+    const next = family.trim();
+    if (next.length === 0 || next === font.family) {
+      setFamily(font.family);
+      return;
+    }
+    if (!onUpdate(font.id, { family: next })) setFamily(font.family);
+  };
+
+  return (
+    <div className="wfm-font-row">
+      <span
+        className="wfm-font-row__preview"
+        style={{
+          fontFamily: previewFontFamily(font.family),
+          fontWeight: font.weight,
+          fontStyle: font.style,
+        }}
+        aria-hidden="true"
+      >
+        Aa
+      </span>
+      <div className="wfm-font-row__fields">
+        <input
+          type="text"
+          className="wfm-field wfm-font-row__name"
+          value={family}
+          aria-label={`Family name for ${font.name}`}
+          onChange={(event) => setFamily(event.target.value)}
+          onBlur={commitFamily}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitFamily();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              setFamily(font.family);
+            }
+          }}
+        />
+        <div className="wfm-font-row__options">
+          <select
+            className="wfm-select"
+            value={font.weight}
+            aria-label={`Weight for ${font.family}`}
+            onChange={(event) => onUpdate(font.id, { weight: Number(event.target.value) })}
+          >
+            {Array.from(new Set([...FONT_WEIGHTS, font.weight]))
+              .sort((a, b) => a - b)
+              .map((weight) => (
+                <option key={weight} value={weight}>
+                  {weight}
+                </option>
+              ))}
+          </select>
+          <select
+            className="wfm-select"
+            value={font.style}
+            aria-label={`Style for ${font.family}`}
+            onChange={(event) =>
+              onUpdate(font.id, { style: event.target.value as "normal" | "italic" })
+            }
+          >
+            <option value="normal">Normal</option>
+            <option value="italic">Italic</option>
+          </select>
+        </div>
+      </div>
+      <button
+        type="button"
+        className="wfm-color-card__action wfm-color-card__delete"
+        title={`Delete ${font.name}`}
+        aria-label={`Delete ${font.name}`}
+        onClick={() => onDelete(font.id)}
+      >
+        <Icon name="trash" size={12} />
+      </button>
+    </div>
+  );
+}
+
 export function AssetsPanel() {
   const project = useProjectStore((state) => state.project);
   const editingComponent = useProjectStore((state) => state.editingComponent);
@@ -127,8 +227,13 @@ export function AssetsPanel() {
   const updateTextStyle = useProjectStore((state) => state.updateTextStyle);
   const removeTextStyle = useProjectStore((state) => state.removeTextStyle);
   const applyTextStyle = useProjectStore((state) => state.applyTextStyle);
+  const addFontAsset = useProjectStore((state) => state.addFontAsset);
+  const updateFontAsset = useProjectStore((state) => state.updateFontAsset);
+  const removeFontAsset = useProjectStore((state) => state.removeFontAsset);
 
   const [uploading, setUploading] = useState(false);
+  const [fontUploading, setFontUploading] = useState(false);
+  const [fontError, setFontError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [colorError, setColorError] = useState<string | null>(null);
   const [editingColorId, setEditingColorId] = useState<string | null>(null);
@@ -139,13 +244,27 @@ export function AssetsPanel() {
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [editingTextDraft, setEditingTextDraft] = useState<TextStyleDraft | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const fontInputRef = useRef<HTMLInputElement | null>(null);
 
   const assets = project?.assets ?? [];
   const components = project?.components ?? [];
   const codeComponents = project?.codeComponents ?? [];
   const colorStyles = project?.colorStyles ?? [];
   const textStyles = project?.textStyles ?? [];
+  const fonts = project?.fonts ?? [];
   const componentMode = editingComponent !== null;
+
+  // Uploaded families join the known set so a custom family never renders as
+  // an extra "unknown" option on top of the Custom optgroup.
+  const customFonts = useMemo(
+    () => customFontOptions({ fonts: project?.fonts ?? [] }),
+    [project?.fonts],
+  );
+  const knownFontFamilies = useMemo(() => {
+    const families = new Set(KNOWN_FONT_FAMILIES);
+    for (const option of customFonts) families.add(option.family);
+    return families;
+  }, [customFonts]);
 
   // An open inline editor follows the saved style. Undo/redo or an external
   // change re-seeds the drafts; deleting the style closes the editor.
@@ -391,6 +510,46 @@ export function AssetsPanel() {
       }
     } finally {
       setUploading(false);
+    }
+  };
+
+  const openFontPicker = (): void => {
+    fontInputRef.current?.click();
+  };
+
+  const handleFontFiles = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const input = event.currentTarget;
+    const file = input.files?.[0] ?? null;
+    input.value = "";
+    if (!file) return;
+    const format = fontFormatFromFilename(file.name);
+    if (!format) {
+      setFontError("Choose a .woff2, .woff, .ttf or .otf font.");
+      return;
+    }
+
+    setFontError(null);
+    setFontUploading(true);
+    try {
+      const asset = await uploadAsset(file);
+      if (!asset) {
+        setFontError(useProjectStore.getState().error ?? "Upload failed.");
+        return;
+      }
+      const added = addFontAsset({
+        name: asset.name,
+        assetId: asset.id,
+        family: fontFamilyFromFilename(asset.name),
+        format,
+      });
+      if (!added) {
+        setFontError(useProjectStore.getState().error ?? "Could not add the font.");
+        return;
+      }
+      const current = useProjectStore.getState().project;
+      if (current) ensureProjectFonts(current);
+    } finally {
+      setFontUploading(false);
     }
   };
 
@@ -798,7 +957,7 @@ export function AssetsPanel() {
                             updateDraft({ fontFamily: event.target.value });
                           }}
                         >
-                          {KNOWN_FONT_FAMILIES.has(draft.fontFamily) ? null : (
+                          {knownFontFamilies.has(draft.fontFamily) ? null : (
                             <option value={draft.fontFamily}>{draft.fontFamily}</option>
                           )}
                           <optgroup label="System">
@@ -808,6 +967,15 @@ export function AssetsPanel() {
                               </option>
                             ))}
                           </optgroup>
+                          {customFonts.length > 0 ? (
+                            <optgroup label="Custom">
+                              {customFonts.map((option) => (
+                                <option key={option.family} value={option.family}>
+                                  {option.family}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : null}
                           <optgroup label="Google Fonts">
                             {GOOGLE_FONT_OPTIONS.map((option) => (
                               <option key={option.family} value={option.family}>
@@ -1075,11 +1243,60 @@ export function AssetsPanel() {
         ) : null}
       </section>
 
+      <section className="wfm-assets__section" aria-label="Fonts">
+        <div className="wfm-panel-section__header">
+          <span>Fonts</span>
+          <button
+            type="button"
+            className="wfm-panel-add"
+            title="Upload font"
+            aria-label="Upload font"
+            onClick={openFontPicker}
+            disabled={fontUploading}
+            aria-busy={fontUploading}
+          >
+            <Icon name="plus" size={12} />
+          </button>
+        </div>
+
+        <input
+          ref={fontInputRef}
+          type="file"
+          accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf"
+          className="visually-hidden"
+          tabIndex={-1}
+          aria-label="Upload font"
+          onChange={(event) => void handleFontFiles(event)}
+        />
+
+        {fonts.length === 0 ? (
+          <p className="wfm-assets__empty">No custom fonts yet.</p>
+        ) : (
+          <div className="wfm-fonts">
+            {fonts.map((font) => (
+              <FontRow
+                key={font.id}
+                font={font}
+                onUpdate={updateFontAsset}
+                onDelete={removeFontAsset}
+              />
+            ))}
+          </div>
+        )}
+
+        {fontError ? (
+          <p className="wfm-assets__error" role="alert">
+            {fontError}
+          </p>
+        ) : null}
+      </section>
+
       {components.length === 0 &&
       codeComponents.length === 0 &&
       assets.length === 0 &&
       colorStyles.length === 0 &&
-      textStyles.length === 0 ? (
+      textStyles.length === 0 &&
+      fonts.length === 0 ? (
         <p className="wfm-empty">No assets yet.</p>
       ) : null}
 

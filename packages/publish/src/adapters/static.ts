@@ -1,5 +1,5 @@
 import type { Asset, CollectionValue, Page, Project } from "@webfm/model";
-import { projectFontHrefs, type RenderOptions } from "@webfm/render";
+import { customFontFaceCss, projectFontHrefs, type RenderOptions } from "@webfm/render";
 import { buildPageCss, renderPageToHtml } from "@webfm/render/server";
 import { defaultAssetPath, normalizeAssetPath, publishAssetUrl } from "../asset-paths";
 import { buildCodeRuntime, projectHasCodeComponents } from "../code-runtime";
@@ -147,6 +147,10 @@ export const staticAdapter: PublishAdapter = {
     const usedPaths = new Set<string>();
     const stylesheets: string[] = [];
     const fontLinks = projectFontHrefs(project);
+    const fontFaceCss = customFontFaceCss(
+      project,
+      (assetId) => resolved.urls.get(assetId) ?? null,
+    );
     const hasScroll = projectHasScrollInteractions(project);
     const hasCodeComponents = projectHasCodeComponents(project);
     const codeRuntime = hasCodeComponents ? await buildCodeRuntime(project) : null;
@@ -174,7 +178,9 @@ export const staticAdapter: PublishAdapter = {
       stylesheets.push(buildPageCss(project, page, options));
     }
 
-    files["styles.css"] = stylesheets.join("\n\n");
+    files["styles.css"] = [fontFaceCss, ...stylesheets]
+      .filter((block) => block.length > 0)
+      .join("\n\n");
     if (hasScroll) files["webfm-scroll.js"] = SCROLL_RUNTIME_JS;
     if (codeRuntime) files["webfm-code.js"] = codeRuntime;
 

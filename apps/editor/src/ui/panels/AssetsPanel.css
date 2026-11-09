@@ -553,3 +553,82 @@
   justify-content: flex-end;
   gap: 4px;
 }
+
+
+/* ------------------------------------------------------------------- fonts */
+
+.wfm-fonts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wfm-font-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: var(--wfm-radius);
+  background: var(--wfm-surface);
+}
+
+.wfm-font-row:hover,
+.wfm-font-row:focus-within {
+  background: var(--wfm-surface-hover);
+}
+
+.wfm-font-row__preview {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--wfm-text);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.wfm-font-row__fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wfm-font-row__name {
+  width: 100%;
+  min-width: 0;
+}
+
+.wfm-font-row__options {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wfm-font-row__options .wfm-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.wfm-font-row > .wfm-color-card__action {
+  flex: none;
+}
+
+.wfm-font-row__name:focus-visible,
+.wfm-font-row__options .wfm-select:focus-visible {
+  outline: 1px solid var(--wfm-accent);
+  outline-offset: 1px;
+}
+
+.wfm-assets__empty {
+  margin: 0;
+  color: var(--wfm-text-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
