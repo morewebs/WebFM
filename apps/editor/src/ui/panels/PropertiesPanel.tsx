@@ -1819,6 +1819,20 @@ function TypographySection({ node, breakpointId, breakpoints }: TypographySectio
       </div>
 
       <div className="wfm-row">
+        <span className="wfm-row__label">Paragraph</span>
+        <NumberField
+          value={text.paragraphSpacing ?? 0}
+          min={0}
+          onCommit={(value) =>
+            updateText(node.id, { text: { paragraphSpacing: value }, textStyleId: null })
+          }
+          ariaLabel="Paragraph spacing"
+          className="wfm-row__grow"
+        />
+        <span className="wfm-pp__unit">PX</span>
+      </div>
+
+      <div className="wfm-row">
         <span className="wfm-row__label">Color</span>
         <span className="wfm-style-value">
           <input

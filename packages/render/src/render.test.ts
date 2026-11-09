@@ -118,6 +118,23 @@ describe("PageView markup", () => {
     }
   });
 
+  it("inserts paragraph spacing between blank-line paragraphs", () => {
+    const headline = createText({
+      id: "node_paras",
+      name: "Paragraphs",
+      content: "First\n\nSecond",
+    });
+    headline.responsive.base.text.paragraphSpacing = 8;
+    const { project, page } = projectWith([headline]);
+
+    const html = renderPageToHtml(project, page, PUBLISH);
+
+    expect(html).toContain("First");
+    expect(html).toContain("Second");
+    expect(html).toContain("height:8px");
+    expect(html).not.toMatch(/First<br\s*\/?>Second/);
+  });
+
   it("hides the text layer that is open in the inline editor", () => {
     const headline = createText({ id: "node_hello", name: "Headline", content: "Hello WebFM" });
     const { project, page } = projectWith([headline]);

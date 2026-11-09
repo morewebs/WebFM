@@ -2352,6 +2352,14 @@ describe("text styles", () => {
       ),
     ).toThrow(/line height/i);
     expect(() =>
+      run(base, (draft) =>
+        addTextStyle(draft, {
+          name: "Bad",
+          values: { ...STYLE_VALUES, paragraphSpacing: -1 },
+        }),
+      ),
+    ).toThrow(/paragraph spacing/i);
+    expect(() =>
       run(base, (draft) => addTextStyle(draft, { name: "Bad", values: { ...STYLE_VALUES, color: "" } })),
     ).toThrow(/color cannot be empty/);
     expect(() =>

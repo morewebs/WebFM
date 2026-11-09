@@ -394,6 +394,14 @@ Disallow: /private" persisted through autosave; built-server
   publish injected the head and body HTML and wrote robots.txt. Clearing the
   fields removed them on the next save (version 151).
 
+- Paragraph spacing (2026-11-09): seeded a text layer with "First
+
+Second" and
+  set Paragraph spacing to 8. The canvas rendered a block spacer with height:
+  8px between the paragraphs; autosave persisted 8 and built-server publish
+  emitted the same spacer in index.html. Resetting to 0 restored the two-line
+  break markup, and the layer content/name were restored (version 155).
+
 ## Next
 
 1. More interactions.
@@ -477,3 +485,6 @@ Disallow: /private" persisted through autosave; built-server
 
 - Custom easing is a cubic-bezier field only; there is no visual curve editor or
   spring easing.
+
+- Paragraph spacing splits on blank lines only; rich text spans, lists, links
+  and paragraph-level styles are not built.

@@ -79,6 +79,8 @@ export interface TextStyleValues {
   /** Pixels, or "auto" for the font's natural line height. */
   lineHeight: number | "auto";
   letterSpacing: number;
+  /** Extra space between blank-line paragraphs, in pixels. */
+  paragraphSpacing?: number;
   color: string;
   align: TextAlign;
   textTransform: TextTransform;
@@ -442,6 +444,8 @@ export interface TextContent {
   /** Pixels, or "auto" for the font's natural line height. */
   lineHeight: number | "auto";
   letterSpacing: number;
+  /** Extra space between blank-line paragraphs, in pixels. */
+  paragraphSpacing?: number;
   color: string;
   align: TextAlign;
   verticalAlign: VerticalAlign;

@@ -110,8 +110,8 @@ outside this project's scope.
 | Overflow clip/hidden/visible/scroll + X/Y | Done | Per-axis selects and scroll added. |
 | Typography: family/size/weight/line height/spacing/color/align/italic/underline/case | Done | Static font list. Auto line height resolves to 1.2 x the font size (19.2px at 16px), matching Framer's canvas. |
 | Google Fonts/custom font picker | Done | Curated Google Fonts catalog works; uploaded WOFF2/WOFF/TTF/OTF files register as project families with weight/style, appear in a Custom optgroup in both pickers, and publish with @font-face. |
-| Text styles | Done | Text style control at the top of Typography: "None"/saved styles, linked badge, Detach; style edits propagate across pages and component variants. Detaching at a breakpoint freezes the resolved typography. Paragraph spacing and rich-text spans remain missing. |
-| Paragraph spacing/rich text | Missing | No paragraph spacing, lists, links or rich-text spans. |
+| Text styles | Done | Text style control at the top of Typography: "None"/saved styles, linked badge, Detach; style edits propagate across pages and component variants. Detaching at a breakpoint freezes the resolved typography. Rich-text spans remain missing. |
+| Paragraph spacing/rich text | Partial | Paragraph spacing between blank-line paragraphs in Typography and text styles; no rich-text spans, lists or links. |
 | Image fit/position/alt/replace | Done | Intrinsic size missing. |
 | Cursor | Done | Dedicated Cursor section with a CSS keyword select (Auto, Default, Pointer, Text, Move, Grab, Grabbing, Crosshair, Not allowed); instance overrides and published CSS. |
 | Code overrides | Missing | |

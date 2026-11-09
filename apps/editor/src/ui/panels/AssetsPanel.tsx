@@ -83,6 +83,7 @@ interface TextStyleDraft {
   lineHeightAuto: boolean;
   lineHeight: string;
   letterSpacing: string;
+  paragraphSpacing: string;
   color: string;
   align: TextAlign;
   textTransform: TextTransform;
@@ -100,6 +101,7 @@ function draftFromStyle(style: TextStyle): TextStyleDraft {
     lineHeightAuto: values.lineHeight === "auto",
     lineHeight: values.lineHeight === "auto" ? "" : String(values.lineHeight),
     letterSpacing: String(values.letterSpacing),
+    paragraphSpacing: String(values.paragraphSpacing ?? 0),
     color: colorInputValue(values.color),
     align: values.align,
     textTransform: values.textTransform,
@@ -428,6 +430,15 @@ export function AssetsPanel() {
       setTextError("Letter spacing must be a number.");
       return;
     }
+    const paragraphSpacing = Number(draft.paragraphSpacing.trim());
+    if (
+      draft.paragraphSpacing.trim().length === 0 ||
+      !Number.isFinite(paragraphSpacing) ||
+      paragraphSpacing < 0
+    ) {
+      setTextError("Paragraph spacing must be a non-negative number.");
+      return;
+    }
     if (
       !updateTextStyle(editingTextId, {
         name,
@@ -437,6 +448,7 @@ export function AssetsPanel() {
           fontWeight: draft.fontWeight,
           lineHeight,
           letterSpacing,
+          paragraphSpacing,
           color: draft.color,
           align: draft.align,
           textTransform: draft.textTransform,
@@ -1054,6 +1066,20 @@ export function AssetsPanel() {
                             aria-label="Text style letter spacing"
                             onChange={(event) =>
                               updateDraft({ letterSpacing: event.target.value })
+                            }
+                            onKeyDown={handleEditorKey}
+                          />
+                        </label>
+                        <label className="wfm-text-card__field">
+                          <span>Paragraph spacing</span>
+                          <input
+                            type="number"
+                            className="wfm-field"
+                            value={draft.paragraphSpacing}
+                            min={0}
+                            aria-label="Text style paragraph spacing"
+                            onChange={(event) =>
+                              updateDraft({ paragraphSpacing: event.target.value })
                             }
                             onKeyDown={handleEditorKey}
                           />

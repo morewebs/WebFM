@@ -145,8 +145,22 @@ function renderFrame(
 }
 
 /** Hard line breaks stay visible in both editor and publish markup. */
-function renderTextContent(content: string): ReactNode {
+function renderTextContent(content: string, paragraphSpacing = 0): ReactNode {
   if (!content.includes("\n")) return content;
+  const paragraphs = content.split(/\n{2,}/);
+  if (paragraphSpacing > 0 && paragraphs.length > 1) {
+    return paragraphs.map((paragraph, index) => (
+      <Fragment key={index}>
+        {index > 0 ? (
+          <span
+            aria-hidden="true"
+            style={{ display: "block", height: `${paragraphSpacing}px` }}
+          />
+        ) : null}
+        {renderTextContent(paragraph, 0)}
+      </Fragment>
+    ));
+  }
   return content.split("\n").map((line, index) => (
     <Fragment key={index}>
       {index > 0 ? <br /> : null}
@@ -190,7 +204,7 @@ function renderText(
         className={textClassFor(prefix, node)}
         style={editor ? resolveTextStyles(props.text) : undefined}
       >
-        {renderTextContent(content)}
+        {renderTextContent(content, props.text.paragraphSpacing ?? 0)}
       </div>
     </div>
   );

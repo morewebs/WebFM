@@ -2572,11 +2572,9 @@ function assertUniqueTextStyleName(
 
 /** Validates the typography values a text style would write. */
 function validateTextStyleValues(values: Partial<TextStyleValues>): void {
-  const numbers: Array<"fontSize" | "fontWeight" | "letterSpacing"> = [
-    "fontSize",
-    "fontWeight",
-    "letterSpacing",
-  ];
+  const numbers: Array<
+    "fontSize" | "fontWeight" | "letterSpacing" | "paragraphSpacing"
+  > = ["fontSize", "fontWeight", "letterSpacing", "paragraphSpacing"];
   for (const key of numbers) {
     const value = values[key];
     if (value !== undefined && !Number.isFinite(value)) {
@@ -2590,6 +2588,11 @@ function validateTextStyleValues(values: Partial<TextStyleValues>): void {
         `Text style line height must be "auto" or a non-negative number, received ${String(values.lineHeight)}.`,
       );
     }
+  }
+  if (values.paragraphSpacing !== undefined && values.paragraphSpacing < 0) {
+    throw new Error(
+      `Text style paragraph spacing must be a non-negative number, received ${String(values.paragraphSpacing)}.`,
+    );
   }
 
   if (values.fontFamily !== undefined && values.fontFamily.trim().length === 0) {
