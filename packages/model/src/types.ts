@@ -136,6 +136,12 @@ export interface SiteSettings {
   ogImageAssetId: AssetId | null;
   /** Canonical site URL, used for absolute social image URLs. */
   siteUrl: string;
+  /** Raw HTML appended to every published head. */
+  customHeadCode?: string;
+  /** Raw HTML appended before every published body closes. */
+  customBodyCode?: string;
+  /** Contents of published robots.txt; empty means no file. */
+  robotsTxt?: string;
 }
 
 export interface PublishConfig {

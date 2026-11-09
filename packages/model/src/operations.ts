@@ -2986,6 +2986,9 @@ export function updateSiteSettings(
   if (patch.title !== undefined) settings.title = patch.title.trim();
   if (patch.description !== undefined) settings.description = patch.description;
   if (patch.siteUrl !== undefined) settings.siteUrl = patch.siteUrl.trim();
+  if (patch.customHeadCode !== undefined) settings.customHeadCode = patch.customHeadCode;
+  if (patch.customBodyCode !== undefined) settings.customBodyCode = patch.customBodyCode;
+  if (patch.robotsTxt !== undefined) settings.robotsTxt = patch.robotsTxt;
   for (const key of ["faviconAssetId", "ogImageAssetId"] as const) {
     const id = patch[key];
     if (id === undefined) continue;

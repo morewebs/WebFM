@@ -184,6 +184,8 @@ export const staticAdapter: PublishAdapter = {
           stylesheetHref: relativeStylesheetHref(depth),
           fontLinks,
           description: settings.description,
+          customHeadCode: settings.customHeadCode,
+          customBodyCode: settings.customBodyCode,
           faviconHref: faviconHref ?? undefined,
           ogImageHref: ogImageHref ?? undefined,
           scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,
@@ -201,6 +203,8 @@ export const staticAdapter: PublishAdapter = {
     files["styles.css"] = [fontFaceCss, ...stylesheets]
       .filter((block) => block.length > 0)
       .join("\n\n");
+    const robotsTxt = settings.robotsTxt?.trim();
+    if (robotsTxt) files["robots.txt"] = robotsTxt;
     if (hasScroll) files["webfm-scroll.js"] = SCROLL_RUNTIME_JS;
     if (hasPointer) files["webfm-pointer.js"] = POINTER_RUNTIME_JS;
     if (codeRuntime) files["webfm-code.js"] = codeRuntime;

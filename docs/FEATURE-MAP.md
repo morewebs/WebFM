@@ -154,7 +154,7 @@ outside this project's scope.
 | CMS filters, pagination, rich text, rich-text on-page editing, localization | Missing | |
 | Localization/locales/content panel | Missing | |
 | Analytics view | Missing | |
-| Settings view (site settings, code, fonts, redirects, robots) | Partial | Site title, description, site URL, favicon and social image are editable and published (meta description, favicon, Open Graph tags). Custom site code, redirects and robots are missing. |
+| Settings view (site settings, code, fonts, redirects, robots) | Partial | Site title, description, site URL, favicon and social image are editable and published (meta description, favicon, Open Graph tags). Custom head/body code and robots.txt are editable and published; redirects are missing. |
 | Code overrides/custom code/plugins | Missing | Code components are built; overrides, custom code and plugins are not. |
 | Branching/version history | Missing | |
 | Figma import | Missing | |

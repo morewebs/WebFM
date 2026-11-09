@@ -49,6 +49,10 @@ export interface PageDocumentOptions {
   faviconHref?: string;
   /** Absolute social image URL, when a social image is set. */
   ogImageHref?: string;
+  /** Raw HTML appended to the head. */
+  customHeadCode?: string;
+  /** Raw HTML appended before the body closes. */
+  customBodyCode?: string;
   /**
    * Relative link to the optional dependency-free scroll runtime. Omitted when
    * the project has no scroll effects.
@@ -77,6 +81,8 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     description = "",
     faviconHref,
     ogImageHref,
+    customHeadCode = "",
+    customBodyCode = "",
     scriptHref,
     pointerScriptHref,
     codeScriptHref,
@@ -84,6 +90,8 @@ export function renderPageDocument(options: PageDocumentOptions): string {
   } = options;
   const hasDescription = description.trim().length > 0;
   const hasSocial = hasDescription || ogImageHref !== undefined;
+  const hasHeadCode = customHeadCode.trim().length > 0;
+  const hasBodyCode = customBodyCode.trim().length > 0;
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -111,6 +119,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
           '<script>document.documentElement.classList.add("wfm-js");window.setTimeout(function(){if(!window.__wfmScrollReady){document.documentElement.classList.remove("wfm-js");}},3000);</script>',
         ]
       : []),
+    ...(hasHeadCode ? [customHeadCode] : []),
     "</head>",
     "<body>",
     body,
@@ -121,6 +130,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     ...(codeScriptHref
       ? [`<script defer src="${escapeHtml(codeScriptHref)}"></script>`]
       : []),
+    ...(hasBodyCode ? [customBodyCode] : []),
     "</body>",
     "</html>",
     "",

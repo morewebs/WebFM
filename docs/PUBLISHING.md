@@ -43,6 +43,8 @@ the static exporter has no network dependency.
   generated responsive stylesheet).
 - Emits `index.html` for `/` and `<route>/index.html` for other page paths.
 - Copies referenced assets under `assets/` with stable filenames.
+- Appends Settings custom head/body HTML to every page and writes `robots.txt`
+  when provided.
 - Produces a self-contained output: no runtime fetch, no framework required.
 - Emits `webfm-scroll.js` only when the project has at least one scroll effect.
   It is a dependency-free IntersectionObserver reveal runtime: it adds
@@ -64,6 +66,7 @@ about/index.html
 assets/<hash>-<name>.<ext>
 styles.css
 webfm-scroll.js   # only when the project has scroll effects
+robots.txt        # only when Settings robots.txt is non-empty
 ```
 
 ## Adding an adapter

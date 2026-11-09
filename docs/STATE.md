@@ -45,7 +45,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
-| Settings | done (core) | Site title, description, canonical URL, favicon and social image; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags. Verified. Custom site code, redirects and robots are not built. |
+| Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code and robots.txt; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code and writes robots.txt. Verified. Redirects are not built. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
 | Manual verification | done for core+components | See verified list below. |
 
@@ -387,6 +387,13 @@ remaining backlog is richer interactions and deeper CMS features.
   Switching back to Ease restored preset timing; the custom values remain
   available if Custom is selected again (version 146).
 
+- Settings custom code and robots (2026-11-09): the Settings view gained Head
+  and Body code textareas and a robots.txt editor. A meta tag, a script and
+  "User-agent: *
+Disallow: /private" persisted through autosave; built-server
+  publish injected the head and body HTML and wrote robots.txt. Clearing the
+  fields removed them on the next save (version 151).
+
 ## Next
 
 1. More interactions.
@@ -447,8 +454,8 @@ remaining backlog is richer interactions and deeper CMS features.
 - Press and Drag are visual state effects (`.wfm-pressed` / `.wfm-dragging`);
   they do not move or reorder layers, and the 4px drag threshold is fixed.
 - Settings covers site title, description, canonical URL, favicon and social
-  image. Custom site code, redirects, robots.txt, analytics and localization are
-  not built.
+  image, custom head/body code and robots.txt. Redirects, analytics and
+  localization are not built.
 
 - Visual effects cover one layer blur and one backdrop blur (0-200px) plus CSS
   keyword cursors. Custom cursor images, stacked filters and other CSS filters

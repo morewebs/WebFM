@@ -201,6 +201,9 @@ export function defaultSiteSettings(): SiteSettings {
     faviconAssetId: null,
     ogImageAssetId: null,
     siteUrl: "",
+    customHeadCode: "",
+    customBodyCode: "",
+    robotsTxt: "",
   };
 }
 

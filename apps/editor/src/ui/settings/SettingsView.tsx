@@ -189,6 +189,50 @@ export function SettingsView() {
             images in Assets first.
           </p>
         </section>
+
+        <section className="wfm-settings__section" aria-label="Custom code">
+          <h2>Custom code</h2>
+          <label className="wfm-settings__field">
+            <span>Head</span>
+            <CommitField
+              textarea
+              value={settings.customHeadCode ?? ""}
+              onCommit={(customHeadCode) => updateSiteSettings({ customHeadCode })}
+              ariaLabel="Custom head code"
+              placeholder="<meta name=&quot;theme-color&quot; content=&quot;#111111&quot;>"
+            />
+          </label>
+          <label className="wfm-settings__field">
+            <span>Body</span>
+            <CommitField
+              textarea
+              value={settings.customBodyCode ?? ""}
+              onCommit={(customBodyCode) => updateSiteSettings({ customBodyCode })}
+              ariaLabel="Custom body code"
+              placeholder="<script>...</script>"
+            />
+          </label>
+          <p className="wfm-settings__note">
+            Raw HTML is added to every published page. Only enter code you trust.
+          </p>
+        </section>
+
+        <section className="wfm-settings__section" aria-label="Robots">
+          <h2>Robots</h2>
+          <label className="wfm-settings__field">
+            <span>robots.txt</span>
+            <CommitField
+              textarea
+              value={settings.robotsTxt ?? ""}
+              onCommit={(robotsTxt) => updateSiteSettings({ robotsTxt })}
+              ariaLabel="Robots txt"
+              placeholder={"User-agent: *\nAllow: /"}
+            />
+          </label>
+          <p className="wfm-settings__note">
+            Written to the published site root when non-empty.
+          </p>
+        </section>
       </div>
     </div>
   );

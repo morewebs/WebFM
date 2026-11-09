@@ -702,6 +702,9 @@ describe("static adapter site settings", () => {
       faviconAssetId: logo.id,
       ogImageAssetId: logo.id,
       siteUrl: "https://example.com",
+      customHeadCode: '<meta name="custom" content="yes">',
+      customBodyCode: "<script>window.custom = true;</script>",
+      robotsTxt: "User-agent: *\nAllow: /",
     };
     const iconResolver: AssetResolver = {
       async resolve(assetId) {
@@ -725,6 +728,9 @@ describe("static adapter site settings", () => {
     expect(html).toContain(
       '<meta property="og:image" content="https://example.com/assets/icon.png">',
     );
+    expect(html).toContain('<meta name="custom" content="yes">');
+    expect(html).toContain("<script>window.custom = true;</script>");
+    expect(result.files["robots.txt"]).toBe("User-agent: *\nAllow: /");
   });
 
   it("falls back to the project name and skips empty meta tags", async () => {
