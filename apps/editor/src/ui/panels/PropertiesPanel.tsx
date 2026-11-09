@@ -729,12 +729,14 @@ function QuadFields({ labels, values, onCommit, prefix }: QuadFieldsProps) {
 
 /* --------------------------------------------------------------------- fill */
 
-interface FillRowProps {
+export interface FillRowProps {
   fill: Fill | null;
   onSet: (fill: Fill) => void;
   onClear: () => void;
   resolveAssetUrl?: (assetId: string) => string | null;
   ariaLabel?: string;
+  /** Visible row label; page settings pass "Background". */
+  label?: string;
   assets?: Asset[];
   /** Saved project colors offered inside the solid fill editor. */
   colorStyles?: ColorStyle[];
@@ -821,12 +823,13 @@ function GradientStopsEditor({ stops, ariaLabel, onChange }: GradientStopsEditor
   );
 }
 
-function FillRow({
+export function FillRow({
   fill,
   onSet,
   onClear,
   resolveAssetUrl,
   ariaLabel = "Fill",
+  label = "Fill",
   assets = [],
   colorStyles = [],
   onApplyColorStyle,
@@ -868,16 +871,16 @@ function FillRow({
   if (!fill) {
     return (
       <div className="wfm-row">
-        <span className="wfm-row__label">Fill</span>
+        <span className="wfm-row__label">{label}</span>
         <button
           type="button"
           className="wfm-style-value wfm-pp__fill-summary"
-          title="Add fill"
-          aria-label="Add fill"
+          title={`Add ${label.toLowerCase()}`}
+          aria-label={`Add ${label.toLowerCase()}`}
           onClick={addSolid}
         >
           <span className="wfm-swatch wfm-pp__swatch-empty" />
-          <span className="wfm-pp__value-text">Add fill</span>
+          <span className="wfm-pp__value-text">{`Add ${label.toLowerCase()}`}</span>
           <Icon name="plus" size={12} />
         </button>
       </div>
@@ -900,11 +903,11 @@ function FillRow({
   return (
     <>
       <div className="wfm-row">
-        <span className="wfm-row__label">Fill</span>
+        <span className="wfm-row__label">{label}</span>
         <button
           type="button"
           className="wfm-style-value wfm-pp__fill-summary"
-          title="Edit fill"
+          title={`Edit ${label.toLowerCase()}`}
           aria-expanded={expanded}
           aria-label={`${ariaLabel}: ${summaryText}`}
           onClick={() => setExpanded((current) => !current)}

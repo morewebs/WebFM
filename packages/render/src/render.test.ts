@@ -99,6 +99,23 @@ describe("PageView markup", () => {
     expect(html).toContain("background-color:rgba(17, 34, 51, 0.5)");
   });
 
+  it("inlines gradient page backgrounds in publish mode", () => {
+    const { project, page } = projectWith();
+    page.background = {
+      type: "linear-gradient",
+      angle: 90,
+      stops: [
+        { color: "#000000", position: 0 },
+        { color: "#ffffff", position: 100 },
+      ],
+    };
+
+    const html = renderPageToHtml(project, page, PUBLISH);
+    expect(html).toContain(
+      "background-image:linear-gradient(90deg, #000000 0%, #ffffff 100%)",
+    );
+  });
+
   it("resets a cleared page background in publish mode", () => {
     const { project, page } = projectWith();
     page.background = null;

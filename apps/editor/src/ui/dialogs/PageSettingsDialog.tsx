@@ -1,35 +1,15 @@
 /**
- * Page settings modal, opened from the Pages context menu. Name, path and a
- * solid background are edited locally and committed as one history entry.
- * Non-solid backgrounds are preserved unless the user replaces them.
+ * Page settings modal, opened from the Pages context menu. Name, path, CMS
+ * binding and any background fill are edited locally and committed as one
+ * history entry.
  */
 import { type CollectionId, type Fill, updatePage } from "@webfm/model";
 import { type ReactElement, useEffect, useState } from "react";
 import { useProjectStore } from "../../state/project-store";
 import { Icon } from "../icons";
+import { FillRow } from "../panels/PropertiesPanel";
 import { useUIStore } from "../ui-store";
 import "./PageSettingsDialog.css";
-
-function normalizeHex(value: string): string | null {
-  const raw = value.trim().replace(/^#/, "");
-  if (/^[0-9a-f]{3}$/i.test(raw)) {
-    const expanded = raw
-      .split("")
-      .map((character) => `${character}${character}`)
-      .join("");
-    return `#${expanded.toLowerCase()}`;
-  }
-  if (/^[0-9a-f]{6}$/i.test(raw)) return `#${raw.toLowerCase()}`;
-  return null;
-}
-
-function displayHex(value: string): string {
-  return (normalizeHex(value) ?? value).replace(/^#/, "").toUpperCase();
-}
-
-function colorInputValue(value: string): string {
-  return normalizeHex(value) ?? "#000000";
-}
 
 function pageSlug(value: string): string {
   return (
@@ -57,9 +37,6 @@ export function PageSettingsDialog(): ReactElement | null {
   const [collectionId, setCollectionId] = useState<CollectionId | null>(
     page?.collectionId ?? null,
   );
-  const [hexDraft, setHexDraft] = useState(() =>
-    displayHex(page?.background?.type === "solid" ? page.background.color : "#ffffff"),
-  );
 
   useEffect(() => {
     if (!page) {
@@ -70,9 +47,6 @@ export function PageSettingsDialog(): ReactElement | null {
     setPath(page.path);
     setBackground(page.background);
     setCollectionId(page.collectionId ?? null);
-    setHexDraft(
-      displayHex(page.background?.type === "solid" ? page.background.color : "#ffffff"),
-    );
   }, [page?.id, pageSettingsId, closePageSettings]);
 
   useEffect(() => {
@@ -87,22 +61,11 @@ export function PageSettingsDialog(): ReactElement | null {
 
   if (!page) return null;
 
-  const solid = background?.type === "solid" ? background : null;
   const boundCollection = collectionId
     ? (project?.collections.find((candidate) => candidate.id === collectionId) ?? null)
     : null;
   const needsSlug = collectionId !== null && !path.includes(":slug");
   const canSave = name.trim().length > 0 && path.trim().length > 0 && !needsSlug;
-
-  const updateSolid = (patch: Partial<Extract<Fill, { type: "solid" }>>): void => {
-    if (!solid) return;
-    setBackground({ ...solid, ...patch });
-  };
-
-  const addBackground = (): void => {
-    setBackground({ type: "solid", color: "#ffffff", opacity: 1 });
-    setHexDraft("FFFFFF");
-  };
 
   const handleSave = (): void => {
     if (!canSave) return;
@@ -190,109 +153,17 @@ export function PageSettingsDialog(): ReactElement | null {
             </select>
           </label>
 
-          {background === null ? (
-            <div className="wfm-page-settings__row">
-              <span className="wfm-page-settings__label">Background</span>
-              <button type="button" className="wfm-dialog__button" onClick={addBackground}>
-                Add background
-              </button>
-            </div>
-          ) : solid ? (
-            <>
-              <div className="wfm-page-settings__row">
-                <span className="wfm-page-settings__label">Background</span>
-                <span className="wfm-page-settings__color">
-                  <input
-                    type="color"
-                    className="wfm-page-settings__swatch"
-                    value={colorInputValue(solid.color)}
-                    style={{ opacity: solid.opacity }}
-                    aria-label="Page background color"
-                    onChange={(event) => {
-                      updateSolid({ color: event.target.value });
-                      setHexDraft(displayHex(event.target.value));
-                    }}
-                  />
-                  <input
-                    type="text"
-                    className="wfm-field wfm-page-settings__hex"
-                    value={hexDraft}
-                    aria-label="Page background hex"
-                    spellCheck={false}
-                    onChange={(event) => setHexDraft(event.target.value)}
-                    onBlur={() => {
-                      const next = normalizeHex(hexDraft);
-                      if (next) {
-                        updateSolid({ color: next });
-                        setHexDraft(displayHex(next));
-                      } else {
-                        setHexDraft(displayHex(solid.color));
-                      }
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") event.currentTarget.blur();
-                      else if (event.key === "Escape") {
-                        setHexDraft(displayHex(solid.color));
-                        event.currentTarget.blur();
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="wfm-remove"
-                    title="Remove background"
-                    aria-label="Remove background"
-                    onClick={() => {
-                      setBackground(null);
-                      setHexDraft("FFFFFF");
-                    }}
-                  >
-                    <Icon name="close" size={12} />
-                  </button>
-                </span>
-              </div>
-              <div className="wfm-page-settings__row">
-                <span className="wfm-page-settings__label">Opacity</span>
-                <input
-                  type="range"
-                  className="wfm-page-settings__slider"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={solid.opacity}
-                  aria-label="Page background opacity"
-                  onChange={(event) => updateSolid({ opacity: Number(event.target.value) })}
-                />
-                <input
-                  type="number"
-                  className="wfm-field wfm-page-settings__opacity"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={solid.opacity}
-                  aria-label="Page background opacity value"
-                  onChange={(event) => {
-                    const value = Number(event.target.value);
-                    if (Number.isFinite(value)) {
-                      updateSolid({ opacity: Math.min(1, Math.max(0, value)) });
-                    }
-                  }}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="wfm-page-settings__row">
-              <span className="wfm-page-settings__label">Background</span>
-              <div className="wfm-page-settings__color">
-                <span className="wfm-page-settings__note">
-                  This page uses a {background.type} fill.
-                </span>
-                <button type="button" className="wfm-dialog__button" onClick={addBackground}>
-                  Use solid
-                </button>
-              </div>
-            </div>
-          )}
+          <FillRow
+            fill={background}
+            onSet={setBackground}
+            onClear={() => setBackground(null)}
+            label="Background"
+            ariaLabel="Page background"
+            assets={project?.assets ?? []}
+            resolveAssetUrl={(assetId) =>
+              project?.assets.find((asset) => asset.id === assetId)?.url ?? null
+            }
+          />
 
           {boundCollection ? (
             <p className="wfm-page-settings__note">
