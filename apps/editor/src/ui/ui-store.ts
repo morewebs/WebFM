@@ -1,4 +1,4 @@
-import type { CodeComponentId, NodeId } from "@webfm/model";
+import type { CodeComponentId, CollectionId, NodeId } from "@webfm/model";
 import { create } from "zustand";
 
 export type EditorTool =
@@ -14,6 +14,7 @@ export type EditorTool =
   | "polygon"
   | "star";
 export type LeftTab = "pages" | "layers" | "assets";
+export type MainView = "canvas" | "cms";
 export type RightTab = "agent" | "style";
 
 /** An open context menu, anchored at viewport coordinates. */
@@ -44,6 +45,12 @@ interface UIState {
   selectedSize: { width: number; height: number } | null;
   /** Open code-file editor; the id selects a file, null shows the file list. */
   codeEditor: { codeComponentId: CodeComponentId | null } | null;
+  /** The workspace view: the visual canvas or the CMS. */
+  mainView: MainView;
+  /** Collection selected in the CMS workspace. */
+  activeCollectionId: CollectionId | null;
+  /** Collection item previewed on a dynamic page. */
+  cmsItemId: string | null;
   setTool(tool: EditorTool): void;
   setLeftTab(tab: LeftTab): void;
   setRightTab(tab: RightTab): void;
@@ -59,6 +66,9 @@ interface UIState {
   setSelectedSize(size: { width: number; height: number } | null): void;
   openCodeEditor(codeComponentId?: CodeComponentId | null): void;
   closeCodeEditor(): void;
+  setMainView(view: MainView): void;
+  setActiveCollection(collectionId: CollectionId | null): void;
+  setCmsItemId(itemId: string | null): void;
   toggleRulers(): void;
   toggleGuides(): void;
   openContextMenu(menu: ContextMenuState): void;
@@ -82,6 +92,9 @@ export const useUIStore = create<UIState>()((set) => ({
   guidesVisible: true,
   selectedSize: null,
   codeEditor: null,
+  mainView: "canvas",
+  activeCollectionId: null,
+  cmsItemId: null,
   setTool: (tool) => set({ tool }),
   setLeftTab: (leftTab) => set({ leftTab, insertOpen: false }),
   setRightTab: (rightTab) => set({ rightTab }),
@@ -99,6 +112,9 @@ export const useUIStore = create<UIState>()((set) => ({
   setSelectedSize: (selectedSize) => set({ selectedSize }),
   openCodeEditor: (codeComponentId = null) => set({ codeEditor: { codeComponentId } }),
   closeCodeEditor: () => set({ codeEditor: null }),
+  setMainView: (mainView) => set({ mainView, contextMenu: null }),
+  setActiveCollection: (activeCollectionId) => set({ activeCollectionId }),
+  setCmsItemId: (cmsItemId) => set({ cmsItemId }),
   openContextMenu: (contextMenu) => set({ contextMenu }),
   closeContextMenu: () => set({ contextMenu: null }),
   closeMenus: () =>

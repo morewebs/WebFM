@@ -11,6 +11,10 @@ import type { Asset } from "@webfm/model";
 import {
   addBreakpoint as addBreakpointOperation,
   addCodeComponent as addCodeComponentOperation,
+  addCollection as addCollectionOperation,
+  addCollectionField as addCollectionFieldOperation,
+  addCollectionItem as addCollectionItemOperation,
+  addCollectionPage as addCollectionPageOperation,
   addColorStyle as addColorStyleOperation,
   addComponentVariant as addComponentVariantOperation,
   addGuide as addGuideOperation,
@@ -21,9 +25,14 @@ import {
   type BreakpointId,
   type ColorStyle,
   type ColorStyleId,
+  type CmsBinding,
   type CodeComponentId,
   type CodeComponentPropValue,
   type CodePropertyControl,
+  type CollectionFieldType,
+  type CollectionId,
+  type CollectionItemId,
+  type CollectionValue,
   type ColorStylePatch,
   type ComponentDefinition,
   type ComponentId,
@@ -58,6 +67,10 @@ import {
   removeBreakpoint as removeBreakpointOperation,
   removeCodeComponent as removeCodeComponentOperation,
   removeCodeComponentPropertyValue as removeCodeComponentPropertyValueOperation,
+  removeCollection as removeCollectionOperation,
+  removeCollectionField as removeCollectionFieldOperation,
+  removeCollectionItem as removeCollectionItemOperation,
+  renameCollection as renameCollectionOperation,
   removeColorStyle as removeColorStyleOperation,
   removeGuide as removeGuideOperation,
   removeNode,
@@ -70,7 +83,9 @@ import {
   type SceneTarget,
   type StyleProps,
   setCodeComponentPropertyValue as setCodeComponentPropertyValueOperation,
+  setCollectionItemValue as setCollectionItemValueOperation,
   setInstanceVariant as setInstanceVariantOperation,
+  setNodeCmsBinding as setNodeCmsBindingOperation,
   setNodeLocked,
   setNodeVisible,
   type TextNode,
@@ -84,6 +99,7 @@ import {
   unwrapNode,
   updateBoxProps,
   updateCodeComponent as updateCodeComponentOperation,
+  updateCollectionField as updateCollectionFieldOperation,
   updateColorStyle as updateColorStyleOperation,
   updateGuide as updateGuideOperation,
   updateImageProps,
@@ -239,6 +255,32 @@ export interface ProjectStoreState {
   setCodeComponentProperty(nodeId: NodeId, name: string, value: CodeComponentPropValue): void;
   /** Clears a code component layer override so the default applies again. */
   clearCodeComponentProperty(nodeId: NodeId, name: string): void;
+  /** CMS collections and item CRUD; each edit is one history entry. */
+  addCollection(name: string): CollectionId | null;
+  renameCollection(id: CollectionId, name: string): void;
+  removeCollection(id: CollectionId): boolean;
+  addCollectionField(
+    collectionId: CollectionId,
+    input: { name: string; type: CollectionFieldType; options?: string[] },
+  ): string | null;
+  updateCollectionField(
+    collectionId: CollectionId,
+    fieldId: string,
+    patch: { name?: string; type?: CollectionFieldType; options?: string[] },
+  ): boolean;
+  removeCollectionField(collectionId: CollectionId, fieldId: string): void;
+  addCollectionItem(collectionId: CollectionId): CollectionItemId | null;
+  setCollectionItemValue(
+    collectionId: CollectionId,
+    itemId: CollectionItemId,
+    fieldId: string,
+    value: CollectionValue,
+  ): void;
+  removeCollectionItem(collectionId: CollectionId, itemId: CollectionItemId): void;
+  /** Creates a dynamic page for a collection and activates it. */
+  addCollectionPage(collectionId: CollectionId): PageId | null;
+  /** Binds the selected text or image layer to a collection field. */
+  setNodeCmsBinding(nodeId: NodeId, binding: CmsBinding | null): void;
   addComponentVariant(): VariantId | null;
   setEditingVariant(variantId: VariantId): void;
   setInstanceVariant(nodeId: NodeId, variantId: VariantId): void;
@@ -1308,6 +1350,92 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             withTarget(scene.target, { nodeId }),
             name,
           );
+        });
+      },
+
+      addCollection(name) {
+        return applyRecipeWithResult("Add collection", (draft) =>
+          addCollectionOperation(draft, { name }),
+        );
+      },
+
+      renameCollection(id, name) {
+        applyRecipe("Rename collection", (draft) => {
+          renameCollectionOperation(draft, { collectionId: id, name });
+        });
+      },
+
+      removeCollection(id) {
+        return runRecipe("Remove collection", (draft) => {
+          removeCollectionOperation(draft, id);
+        });
+      },
+
+      addCollectionField(collectionId, input) {
+        return applyRecipeWithResult("Add field", (draft) =>
+          addCollectionFieldOperation(draft, {
+            collectionId,
+            name: input.name,
+            type: input.type,
+            ...(input.options === undefined ? {} : { options: input.options }),
+          }),
+        );
+      },
+
+      updateCollectionField(collectionId, fieldId, patch) {
+        return runRecipe("Update field", (draft) => {
+          updateCollectionFieldOperation(draft, { collectionId, fieldId, ...patch });
+        });
+      },
+
+      removeCollectionField(collectionId, fieldId) {
+        applyRecipe("Remove field", (draft) => {
+          removeCollectionFieldOperation(draft, { collectionId, fieldId });
+        });
+      },
+
+      addCollectionItem(collectionId) {
+        return applyRecipeWithResult("Add item", (draft) =>
+          addCollectionItemOperation(draft, { collectionId }),
+        );
+      },
+
+      setCollectionItemValue(collectionId, itemId, fieldId, value) {
+        applyRecipe(
+          "Set CMS value",
+          (draft) => {
+            setCollectionItemValueOperation(draft, {
+              collectionId,
+              itemId,
+              fieldId,
+              value,
+            });
+          },
+          `cms:${itemId}:${fieldId}`,
+        );
+      },
+
+      removeCollectionItem(collectionId, itemId) {
+        applyRecipe("Remove item", (draft) => {
+          removeCollectionItemOperation(draft, { collectionId, itemId });
+        });
+      },
+
+      addCollectionPage(collectionId) {
+        const pageId = applyRecipeWithResult("Add collection page", (draft) =>
+          addCollectionPageOperation(draft, { collectionId }),
+        );
+        if (pageId !== null) {
+          set({ activePageId: pageId, selection: [], editingComponent: null, hoveredNodeId: null });
+        }
+        return pageId;
+      },
+
+      setNodeCmsBinding(nodeId, binding) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Set CMS binding", (draft) => {
+          setNodeCmsBindingOperation(draft, withTarget(scene.target, { nodeId }), binding);
         });
       },
 

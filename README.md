@@ -34,11 +34,13 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - Code components: Assets -> Code with a live code-file editor, server-side TSX
   compilation with Framer-style property controls, and a self-contained
   published runtime.
+- CMS: collections with typed fields and items, a CMS workspace (Alt+2), text
+  and image bindings on dynamic pages, and per-item routes when publishing.
 - Custom breakpoints (add/remove) and Appear/Hover/Tap effects with
   Fade/Slide/Scale, duration, delay and easing.
 - Preview and a pluggable static publish pipeline with assets and zip download.
 
-Not built yet: CMS, auth/cloud deployment, hosting,
+Not built yet: auth/cloud deployment, hosting,
 multiplayer, comments, scroll/drag interactions and import.
 
 ## What is here

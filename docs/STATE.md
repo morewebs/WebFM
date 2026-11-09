@@ -8,8 +8,9 @@ Living record. Update after every integrated milestone. Dates are absolute.
 
 The core editor, component slice (including instance style overrides),
 interactions (Appear/Hover/Tap/Scroll), guides/snapping and linked color/text
-styles are built. Code components are built and verified end to end; the
-remaining backlog is CMS, per-variant property defaults and richer interactions.
+styles are built. Code components and the CMS core are built and verified; the
+remaining backlog is per-variant property defaults, richer interactions and
+deeper CMS features.
 
 ## Areas
 
@@ -29,6 +30,7 @@ remaining backlog is CMS, per-variant property defaults and richer interactions.
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
 | Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, property controls with defaults/bindings, publish. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
+| CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Verified. No references, filters, pagination, rich-text formatting or on-page editing. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
@@ -246,14 +248,23 @@ remaining backlog is CMS, per-variant property defaults and richer interactions.
   mounted the component from `data-wfm-code` with no console errors. Scripted
   clicks were used because the machine was unattended; blur commits were driven
   with a bubbling focusout.
+- CMS (2026-11-09): seeded an Articles collection with Title, Slug and Summary
+  fields and two items. The canvas dynamic page and Preview showed the first
+  item's title through a bound text layer while the authored fallback stayed
+  hidden; static publish emitted /articles/first/ and /articles/second/ with
+  each item's title and one shared stylesheet. The CMS workspace listed the
+  collection and its items; creating a collection, editing a cell and changing a
+  layer binding were exercised through the UI with no console errors. The
+  dynamic page was created through the same store operation the Create page
+  button calls, from the seed probe. Scripted input was used because the machine
+  was unattended.
 
 ## Next
 
-1. CMS.
-2. Per-variant property defaults; publish class scoping; more interactions.
-4. More interaction triggers (drag/loop) and effect types; multiple effects per
+1. Per-variant property defaults; publish class scoping; more interactions.
+2. More interaction triggers (drag/loop) and effect types; multiple effects per
    trigger; scroll-linked transforms and parallax.
-5. Cloud/auth design discussion (deferred).
+3. Cloud/auth design discussion (deferred).
 
 ## Known limits
 
@@ -294,3 +305,7 @@ remaining backlog is CMS, per-variant property defaults and richer interactions.
 - Code components run with page privileges and are not sandboxed. Imports are
   limited to `react`, `react/jsx-runtime` and `framer`; only the primitive
   property-control subset is exposed. See docs/CODE-COMPONENTS.md.
+- CMS covers collections/fields/items, dynamic pages and text/image bindings.
+  References, collection lists, filters, pagination, conditional visibility,
+  rich-text formatting, localization, import/sync, draft/live workflow and
+  on-page editing are not built; bound content is edited in the CMS table.

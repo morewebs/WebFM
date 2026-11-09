@@ -107,6 +107,7 @@ export function TopBar({ projects, onOpenProject, onNewProject }: TopBarProps) {
   const setProjectMenuOpen = useUIStore((state) => state.setProjectMenuOpen);
   const setPublishOpen = useUIStore((state) => state.setPublishOpen);
   const setPreviewOpen = useUIStore((state) => state.setPreviewOpen);
+  const mainView = useUIStore((state) => state.mainView);
 
   const [layoutAnchor, setLayoutAnchor] = useState<"frame">("frame");
   const [shapeMenuOpen, setShapeMenuOpen] = useState(false);
@@ -124,7 +125,7 @@ export function TopBar({ projects, onOpenProject, onNewProject }: TopBarProps) {
           }}
         >
           <Icon name="framer" size={15} />
-          Canvas
+          {mainView === "cms" ? "CMS" : "Canvas"}
           <Icon name="chevron-down" size={8} />
         </button>
 

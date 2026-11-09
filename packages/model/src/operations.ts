@@ -13,6 +13,7 @@
 import { castDraft, current, type Draft, isDraft } from "immer";
 import {
   createCodeComponentNode,
+  createCollection,
   createComponentDefinition,
   createFrame,
   createPage,
@@ -22,7 +23,12 @@ import {
   resolveResponsive,
 } from "./defaults";
 import { createId } from "./ids";
-import { findCodeComponentNodes, findComponentInstances, walkNode } from "./tree";
+import {
+  findCmsBindingNodes,
+  findCodeComponentNodes,
+  findComponentInstances,
+  walkNode,
+} from "./tree";
 import type {
   BoxProps,
   BreakpointId,
@@ -30,6 +36,15 @@ import type {
   CodeComponentId,
   CodeComponentPropValue,
   CodePropertyControl,
+  CmsBinding,
+  Collection,
+  CollectionField,
+  CollectionFieldId,
+  CollectionFieldType,
+  CollectionId,
+  CollectionItem,
+  CollectionItemId,
+  CollectionValue,
   ColorStyle,
   ColorStyleId,
   ComponentDefinition,
@@ -1511,6 +1526,354 @@ export function removeCodeComponentPropertyValue(
   delete node.propertyValues[name];
 }
 
+/* ---------------------------------------------------------------------- cms */
+
+const COLLECTION_FIELD_TYPES: ReadonlyArray<CollectionFieldType> = [
+  "text",
+  "richText",
+  "image",
+  "number",
+  "boolean",
+  "date",
+  "link",
+  "color",
+  "option",
+];
+
+function collectionOrThrow(
+  project: Draft<Project>,
+  collectionId: CollectionId,
+): Draft<Collection> {
+  const collection = project.collections.find((candidate) => candidate.id === collectionId);
+  if (!collection) throw new Error(`Collection "${collectionId}" was not found.`);
+  return collection;
+}
+
+function collectionFieldOrThrow(
+  collection: Draft<Collection>,
+  fieldId: CollectionFieldId,
+): Draft<CollectionField> {
+  const field = collection.fields.find((candidate) => candidate.id === fieldId);
+  if (!field) {
+    throw new Error(`Field "${fieldId}" was not found in collection "${collection.id}".`);
+  }
+  return field;
+}
+
+function assertCollectionFieldType(type: string): asserts type is CollectionFieldType {
+  if (!COLLECTION_FIELD_TYPES.includes(type as CollectionFieldType)) {
+    throw new Error(`Unknown collection field type "${type}".`);
+  }
+}
+
+function assertUniqueFieldName(
+  collection: Draft<Collection>,
+  name: string,
+  exceptId?: CollectionFieldId,
+): void {
+  if (
+    collection.fields.some(
+      (field) => field.id !== exceptId && field.name.toLowerCase() === name.toLowerCase(),
+    )
+  ) {
+    throw new Error(`A field named "${name}" already exists in collection "${collection.name}".`);
+  }
+}
+
+function assertValueForField(
+  field: Draft<CollectionField>,
+  value: CollectionValue,
+): void {
+  if (value === null) return;
+  if (field.type === "number" && typeof value !== "number") {
+    throw new Error(`Field "${field.name}" expects a number.`);
+  }
+  if (field.type === "boolean" && typeof value !== "boolean") {
+    throw new Error(`Field "${field.name}" expects a boolean.`);
+  }
+  if (field.type !== "number" && field.type !== "boolean" && typeof value !== "string") {
+    throw new Error(`Field "${field.name}" expects text.`);
+  }
+  if (field.type === "option" && field.options && field.options.length > 0) {
+    if (typeof value === "string" && !field.options.includes(value)) {
+      throw new Error(`"${value}" is not an option of field "${field.name}".`);
+    }
+  }
+}
+
+export interface AddCollectionOptions {
+  id?: CollectionId;
+  name?: string;
+  fields?: CollectionField[];
+}
+
+export function addCollection(
+  draft: Draft<Project>,
+  options: AddCollectionOptions = {},
+): CollectionId {
+  const name = (options.name ?? "Collection").trim();
+  if (name.length === 0) throw new Error("Collection name cannot be empty.");
+  if (draft.collections.some((collection) => collection.name.toLowerCase() === name.toLowerCase())) {
+    throw new Error(`A collection named "${name}" already exists.`);
+  }
+  if (options.id !== undefined && draft.collections.some((c) => c.id === options.id)) {
+    throw new Error(`Collection id "${options.id}" is already used.`);
+  }
+  const collection = createCollection({
+    name,
+    ...(options.id === undefined ? {} : { id: options.id }),
+    ...(options.fields === undefined ? {} : { fields: options.fields }),
+  });
+  draft.collections.push(castDraft(collection));
+  return collection.id;
+}
+
+export function renameCollection(
+  draft: Draft<Project>,
+  options: { collectionId: CollectionId; name: string },
+): void {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const name = options.name.trim();
+  if (name.length === 0) throw new Error("Collection name cannot be empty.");
+  if (
+    draft.collections.some(
+      (candidate) => candidate.id !== collection.id && candidate.name.toLowerCase() === name.toLowerCase(),
+    )
+  ) {
+    throw new Error(`A collection named "${name}" already exists.`);
+  }
+  collection.name = name;
+}
+
+export function removeCollection(draft: Draft<Project>, collectionId: CollectionId): void {
+  const index = draft.collections.findIndex((collection) => collection.id === collectionId);
+  if (index === -1) throw new Error(`Collection "${collectionId}" was not found.`);
+  const collection = draft.collections[index]!;
+  const pages = draft.pages.filter((page) => page.collectionId === collectionId);
+  if (pages.length > 0) {
+    throw new Error(
+      `Cannot delete collection "${collection.name}": page "${pages[0]!.name}" uses it.`,
+    );
+  }
+  const bindings = findCmsBindingNodes(draft, collectionId);
+  if (bindings.length > 0) {
+    throw new Error(
+      `Cannot delete collection "${collection.name}": ${bindings.length} layer(s) still bind to it.`,
+    );
+  }
+  draft.collections.splice(index, 1);
+}
+
+export interface AddCollectionFieldOptions {
+  collectionId: CollectionId;
+  name: string;
+  type: CollectionFieldType;
+  options?: string[];
+}
+
+export function addCollectionField(
+  draft: Draft<Project>,
+  options: AddCollectionFieldOptions,
+): CollectionFieldId {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const name = options.name.trim();
+  if (name.length === 0) throw new Error("Field name cannot be empty.");
+  assertCollectionFieldType(options.type);
+  assertUniqueFieldName(collection, name);
+  const id = createId("field");
+  const field: CollectionField = {
+    id,
+    name,
+    type: options.type,
+    ...(options.type === "option" ? { options: options.options ?? [] } : {}),
+  };
+  collection.fields.push(castDraft(field));
+  for (const item of collection.items) item.values[id] = null;
+  if (collection.slugFieldId == null && name.toLowerCase() === "slug" && options.type === "text") {
+    collection.slugFieldId = id;
+  }
+  return id;
+}
+
+export interface UpdateCollectionFieldOptions {
+  collectionId: CollectionId;
+  fieldId: CollectionFieldId;
+  name?: string;
+  type?: CollectionFieldType;
+  options?: string[];
+}
+
+export function updateCollectionField(
+  draft: Draft<Project>,
+  options: UpdateCollectionFieldOptions,
+): void {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const field = collectionFieldOrThrow(collection, options.fieldId);
+  if (options.name !== undefined) {
+    const name = options.name.trim();
+    if (name.length === 0) throw new Error("Field name cannot be empty.");
+    assertUniqueFieldName(collection, name, field.id);
+    field.name = name;
+  }
+  if (options.type !== undefined) {
+    assertCollectionFieldType(options.type);
+    field.type = options.type;
+    if (options.type !== "option") delete field.options;
+  }
+  if (options.options !== undefined && field.type === "option") {
+    field.options = [...options.options];
+  }
+}
+
+export function removeCollectionField(
+  draft: Draft<Project>,
+  options: { collectionId: CollectionId; fieldId: CollectionFieldId },
+): void {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const index = collection.fields.findIndex((field) => field.id === options.fieldId);
+  if (index === -1) {
+    throw new Error(`Field "${options.fieldId}" was not found in collection "${collection.id}".`);
+  }
+  collection.fields.splice(index, 1);
+  for (const item of collection.items) delete item.values[options.fieldId];
+  if (collection.slugFieldId === options.fieldId) collection.slugFieldId = null;
+
+  const clearBinding = (node: Draft<SceneNode>): void => {
+    if (
+      node.cmsBinding?.collectionId === collection.id &&
+      node.cmsBinding.fieldId === options.fieldId
+    ) {
+      delete node.cmsBinding;
+    }
+  };
+  for (const page of draft.pages) walkDraftNode(page.root, clearBinding);
+  for (const component of draft.components) {
+    for (const variant of component.variants) walkDraftNode(variant.root, clearBinding);
+  }
+}
+
+export function addCollectionItem(
+  draft: Draft<Project>,
+  options: { collectionId: CollectionId; values?: Record<CollectionFieldId, CollectionValue> },
+): CollectionItemId {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const values: Record<CollectionFieldId, CollectionValue> = {};
+  for (const field of collection.fields) {
+    const value = options.values?.[field.id] ?? null;
+    assertValueForField(field, value);
+    values[field.id] = value;
+  }
+  const item: CollectionItem = {
+    id: createId("item"),
+    values,
+    status: "live",
+  };
+  collection.items.push(castDraft(item));
+  return item.id;
+}
+
+export function setCollectionItemValue(
+  draft: Draft<Project>,
+  options: {
+    collectionId: CollectionId;
+    itemId: CollectionItemId;
+    fieldId: CollectionFieldId;
+    value: CollectionValue;
+  },
+): void {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const field = collectionFieldOrThrow(collection, options.fieldId);
+  const item = collection.items.find((candidate) => candidate.id === options.itemId);
+  if (!item) {
+    throw new Error(`Item "${options.itemId}" was not found in collection "${collection.id}".`);
+  }
+  assertValueForField(field, options.value);
+  item.values[options.fieldId] = options.value;
+}
+
+export function updateCollectionItem(
+  draft: Draft<Project>,
+  options: {
+    collectionId: CollectionId;
+    itemId: CollectionItemId;
+    values: Record<CollectionFieldId, CollectionValue>;
+  },
+): void {
+  for (const [fieldId, value] of Object.entries(options.values)) {
+    setCollectionItemValue(draft, {
+      collectionId: options.collectionId,
+      itemId: options.itemId,
+      fieldId,
+      value,
+    });
+  }
+}
+
+export function removeCollectionItem(
+  draft: Draft<Project>,
+  options: { collectionId: CollectionId; itemId: CollectionItemId },
+): void {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const index = collection.items.findIndex((item) => item.id === options.itemId);
+  if (index === -1) {
+    throw new Error(`Item "${options.itemId}" was not found in collection "${collection.id}".`);
+  }
+  collection.items.splice(index, 1);
+}
+
+export function setNodeCmsBinding(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  binding: CmsBinding | null,
+): void {
+  const node = getTargetNodeOrThrow(draft, location, location.nodeId);
+  if (binding === null) {
+    delete node.cmsBinding;
+    return;
+  }
+  if (node.type !== "text" && node.type !== "image") {
+    throw new Error(
+      `Node "${location.nodeId}" is a ${node.type}; bindings support text and image layers.`,
+    );
+  }
+  const collection = collectionOrThrow(draft, binding.collectionId);
+  const field = collectionFieldOrThrow(collection, binding.fieldId);
+  if (node.type === "image" && field.type !== "image") {
+    throw new Error(`Image layers bind to image fields; "${field.name}" is ${field.type}.`);
+  }
+  if (node.type === "text" && field.type === "image") {
+    throw new Error(`Text layers cannot bind to the image field "${field.name}".`);
+  }
+  node.cmsBinding = { collectionId: binding.collectionId, fieldId: binding.fieldId };
+}
+
+export interface AddCollectionPageOptions {
+  collectionId: CollectionId;
+  name?: string;
+  path?: string;
+}
+
+/** Adds a dynamic page template bound to a collection; its path uses :slug. */
+export function addCollectionPage(
+  draft: Draft<Project>,
+  options: AddCollectionPageOptions,
+): PageId {
+  const collection = collectionOrThrow(draft, options.collectionId);
+  const segment =
+    collection.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "collection";
+  const pageId = addPage(draft, {
+    name: options.name ?? `${collection.name} Detail`,
+    path: options.path ?? `/${segment}/:slug`,
+  });
+  const page = getPageOrThrow(draft, pageId);
+  page.collectionId = collection.id;
+  return pageId;
+}
+
 /* -------------------------------------------------------------- color styles */
 
 /** Input for `addColorStyle`. The caller normally generates a unique name. */
@@ -2198,11 +2561,13 @@ export function updatePage(
     name,
     path,
     background,
+    collectionId,
   }: {
     pageId: PageId;
     name?: string;
     path?: string;
     background?: Fill | null;
+    collectionId?: CollectionId | null;
   },
 ): void {
   const page = getPageOrThrow(draft, pageId);
@@ -2217,6 +2582,12 @@ export function updatePage(
   }
   if (background !== undefined) {
     page.background = castDraft(background);
+  }
+  if (collectionId !== undefined) {
+    if (collectionId !== null && !draft.collections.some((c) => c.id === collectionId)) {
+      throw new Error(`Collection "${collectionId}" was not found.`);
+    }
+    page.collectionId = collectionId;
   }
 }
 

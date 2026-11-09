@@ -5,6 +5,7 @@ import { installShortcuts } from "./keyboard/registry";
 import { useProjectStore } from "./state/project-store";
 import { Canvas } from "./ui/canvas/Canvas";
 import { CodeEditorDialog } from "./ui/code/CodeEditorDialog";
+import { CmsView } from "./ui/cms/CmsView";
 import { PublishDialog } from "./ui/dialogs/PublishDialog";
 import { ensureProjectFonts } from "./ui/fonts";
 import { ContextMenu } from "./ui/menus/ContextMenu";
@@ -37,6 +38,7 @@ export function App() {
   const publishOpen = useUIStore((state) => state.publishOpen);
   const previewOpen = useUIStore((state) => state.previewOpen);
   const codeEditor = useUIStore((state) => state.codeEditor);
+  const mainView = useUIStore((state) => state.mainView);
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [booting, setBooting] = useState(true);
@@ -91,6 +93,7 @@ export function App() {
         setZoom,
         toggleInsert: () => useUIStore.getState().setInsertOpen(!useUIStore.getState().insertOpen),
         setTool: (tool) => useUIStore.getState().setTool(tool),
+        setMainView: (view) => useUIStore.getState().setMainView(view),
         setLeftTab: (tab) => useUIStore.getState().setLeftTab(tab),
         showStyle: () => useUIStore.getState().setRightTab("style"),
         toggleRulers: () => useUIStore.getState().toggleRulers(),
@@ -157,7 +160,9 @@ export function App() {
               <span>{bootError ?? storeError}</span>
             </div>
           ) : null}
-          {!booting && !showCanvasError && project ? <Canvas /> : null}
+          {!booting && !showCanvasError && project ? (
+            mainView === "cms" ? <CmsView /> : <Canvas />
+          ) : null}
           {!booting && !showCanvasError && !project ? (
             <div className="wfm-canvas-message">No project is open.</div>
           ) : null}

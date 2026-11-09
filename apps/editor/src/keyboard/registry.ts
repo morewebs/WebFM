@@ -24,6 +24,8 @@ export type ShortcutId =
   | "show-layers"
   | "show-assets"
   | "show-style"
+  | "view-canvas"
+  | "view-cms"
   | "toggle-rulers"
   | "toggle-guides"
   | "preview"
@@ -86,6 +88,7 @@ export interface ShortcutActions {
   duplicateSelection?(): void;
   toggleInsert?(): void;
   setTool?(tool: ToolName): void;
+  setMainView?(view: "canvas" | "cms"): void;
   setLeftTab?(tab: LeftPanelName): void;
   showStyle?(): void;
   toggleRulers?(): void;
@@ -131,6 +134,8 @@ export const SHORTCUT_DEFINITIONS: ReadonlyArray<Pick<ShortcutBinding, "id" | "k
   { id: "show-layers", keys: "Alt+Shift+2", label: "Show Layers" },
   { id: "show-assets", keys: "Alt+Shift+3", label: "Show Assets" },
   { id: "show-style", keys: "E", label: "Show Style panel" },
+  { id: "view-canvas", keys: "Alt+1", label: "Canvas view" },
+  { id: "view-cms", keys: "Alt+2", label: "CMS view" },
   { id: "toggle-rulers", keys: "Ctrl+R", label: "Show Rulers" },
   { id: "toggle-guides", keys: "Alt+G", label: "Show Guides" },
   { id: "preview", keys: "Mod+P", label: "Open Preview" },
@@ -396,6 +401,30 @@ export function createShortcutBindings(actions: ShortcutActions): ShortcutBindin
       label: "Rounded tool",
       match: (event) => hasNoModifiers(event) && key(event) === "u",
       run: () => actions.setTool?.("rounded"),
+    },
+    {
+      id: "view-canvas",
+      keys: "Alt+1",
+      label: "Canvas view",
+      match: (event) =>
+        event.altKey === true &&
+        event.ctrlKey !== true &&
+        event.metaKey !== true &&
+        event.shiftKey !== true &&
+        key(event) === "1",
+      run: () => actions.setMainView?.("canvas"),
+    },
+    {
+      id: "view-cms",
+      keys: "Alt+2",
+      label: "CMS view",
+      match: (event) =>
+        event.altKey === true &&
+        event.ctrlKey !== true &&
+        event.metaKey !== true &&
+        event.shiftKey !== true &&
+        key(event) === "2",
+      run: () => actions.setMainView?.("cms"),
     },
     {
       id: "align-left",

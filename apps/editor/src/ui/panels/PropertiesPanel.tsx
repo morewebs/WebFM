@@ -19,6 +19,7 @@ import {
   type CodeComponentNode,
   type CodeComponentPropValue,
   type CodePropertyControl,
+  type Collection,
   type ColorStyle,
   type ComponentDefinition,
   type ComponentInstanceNode,
@@ -3573,6 +3574,63 @@ function CodePropertiesSection({ node, project }: CodePropertiesSectionProps) {
   );
 }
 
+/* ---------------------------------------------------------------------- cms */
+
+interface CmsBindingSectionProps {
+  node: SceneNode;
+  collection: Collection;
+  mode: "text" | "image";
+}
+
+/**
+ * Binds a text or image layer on a dynamic page to a collection field. The
+ * renderer resolves the binding for the previewed item; bound content is edited
+ * in the CMS view, not on the canvas.
+ */
+function CmsBindingSection({ node, collection, mode }: CmsBindingSectionProps) {
+  const setNodeCmsBinding = useProjectStore((state) => state.setNodeCmsBinding);
+  const fields = collection.fields.filter((field) =>
+    mode === "image" ? field.type === "image" : field.type !== "image",
+  );
+  const boundFieldId =
+    node.cmsBinding?.collectionId === collection.id ? node.cmsBinding.fieldId : "";
+
+  return (
+    <Section title="CMS">
+      <div className="wfm-row">
+        <span className="wfm-row__label">CMS {mode}</span>
+        <select
+          className="wfm-select wfm-row__grow"
+          value={boundFieldId}
+          aria-label={`CMS ${mode}`}
+          onChange={(event) => {
+            const fieldId = event.target.value;
+            setNodeCmsBinding(
+              node.id,
+              fieldId.length === 0 ? null : { collectionId: collection.id, fieldId },
+            );
+          }}
+        >
+          <option value="">None</option>
+          {fields.map((field) => (
+            <option key={field.id} value={field.id}>
+              {field.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {fields.length === 0 ? (
+        <p className="wfm-pp__cms-note">This collection has no {mode} fields.</p>
+      ) : null}
+      {boundFieldId.length > 0 ? (
+        <p className="wfm-pp__cms-note">
+          Bound content comes from the collection and is edited in the CMS view.
+        </p>
+      ) : null}
+    </Section>
+  );
+}
+
 /* ------------------------------------------------------------------- panel */
 
 function MultipleSelectionPanel({ count }: { count: number }) {
@@ -3591,9 +3649,17 @@ interface NodeInspectorProps {
   breakpointId: BreakpointId;
   component: ComponentDefinition | null;
   target: SceneTarget;
+  collection: Collection | null;
 }
 
-function NodeInspector({ node, project, breakpointId, component, target }: NodeInspectorProps) {
+function NodeInspector({
+  node,
+  project,
+  breakpointId,
+  component,
+  target,
+  collection,
+}: NodeInspectorProps) {
   const box = resolveNodeProps<BoxProps>(node, breakpointId, project.breakpoints);
 
   return (
@@ -3603,6 +3669,12 @@ function NodeInspector({ node, project, breakpointId, component, target }: NodeI
       ) : null}
       <Section title="Template" placeholder />
       <BreakpointSection nodeId={node.id} box={box} />
+      {collection !== null && node.type === "text" ? (
+        <CmsBindingSection node={node} collection={collection} mode="text" />
+      ) : null}
+      {collection !== null && node.type === "image" ? (
+        <CmsBindingSection node={node} collection={collection} mode="image" />
+      ) : null}
       {node.type === "image" ? (
         <ImageSection node={node} project={project} breakpointId={breakpointId} />
       ) : null}
@@ -3645,6 +3717,12 @@ export function PropertiesPanel() {
 
   const selectedId = selection[0];
   const node = selectedId ? findNode(scene.root, selectedId) : null;
+  const cmsCollection =
+    scene.kind === "page" && scene.page?.collectionId
+      ? (project.collections.find(
+          (candidate) => candidate.id === scene.page?.collectionId,
+        ) ?? null)
+      : null;
 
   if (!node) {
     if (scene.kind === "component" && scene.component && scene.variant) {
@@ -3673,6 +3751,7 @@ export function PropertiesPanel() {
       breakpointId={activeBreakpointId}
       component={scene.kind === "component" ? scene.component : null}
       target={scene.target}
+      collection={cmsCollection}
     />
   );
 }

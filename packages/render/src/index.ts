@@ -1,4 +1,5 @@
 export { createAssetUrlResolver } from "./assets";
+export { resolveCmsImage, resolveCmsItem, resolveCmsText } from "./cms";
 export {
   type ResolvedComponentInstance,
   type ResolvedComponentScene,

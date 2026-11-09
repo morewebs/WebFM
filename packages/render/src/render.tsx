@@ -4,6 +4,7 @@ import type {
   ComponentInstanceNode,
   ImageContent,
   ImageNode,
+  Page,
   Project,
   SceneNode,
   TextNode,
@@ -11,6 +12,7 @@ import type {
 import { resolveNodeProps } from "@webfm/model";
 import { type CSSProperties, Fragment, type ReactElement, type ReactNode } from "react";
 import { createAssetUrlResolver } from "./assets";
+import { resolveCmsImage, resolveCmsText } from "./cms";
 import { resolveComponentInstance, resolveInstanceBox } from "./components";
 import { firstInteraction } from "./interactions";
 import {
@@ -74,6 +76,7 @@ function renderFrame(
   node: Extract<SceneNode, { type: "frame" }>,
   props: BoxProps,
   project: Project,
+  page: Page | null,
   options: RenderOptions,
   context: StyleContext,
   resolveAssetUrl: AssetUrlResolver,
@@ -92,6 +95,7 @@ function renderFrame(
           {renderNodeInternal(
             child,
             project,
+            page,
             options,
             childContext(props, options.mode),
             resolveAssetUrl,
@@ -117,12 +121,16 @@ function renderTextContent(content: string): ReactNode {
 function renderText(
   node: TextNode,
   props: TextNode["responsive"]["base"],
+  project: Project,
+  page: Page | null,
   options: RenderOptions,
   context: StyleContext,
   resolveAssetUrl: AssetUrlResolver,
 ): ReactElement {
   const editor = options.mode === "editor";
   const editing = editor && options.editingNodeId === node.id;
+  const bound = page ? resolveCmsText(project, page, node, options.cmsItemId) : null;
+  const content = bound ?? props.text.content;
   return (
     <div
       className={nodeClassName(node.id)}
@@ -143,7 +151,7 @@ function renderText(
         className={textClassName(node.id)}
         style={editor ? resolveTextStyles(props.text) : undefined}
       >
-        {renderTextContent(props.text.content)}
+        {renderTextContent(content)}
       </div>
     </div>
   );
@@ -152,12 +160,17 @@ function renderText(
 function renderImage(
   node: ImageNode,
   props: ImageNode["responsive"]["base"],
+  project: Project,
+  page: Page | null,
   options: RenderOptions,
   context: StyleContext,
   resolveAssetUrl: AssetUrlResolver,
 ): ReactElement {
   const editor = options.mode === "editor";
-  const src = resolveImageSource(props.image, resolveAssetUrl);
+  // A CMS image replaces the asset source but keeps the authored fit and alt.
+  const cmsImage = page ? resolveCmsImage(project, page, node, options.cmsItemId) : null;
+  const image = cmsImage ? { ...props.image, assetId: cmsImage.assetId, src: "" } : props.image;
+  const src = resolveImageSource(image, resolveAssetUrl);
   return (
     <div
       className={nodeClassName(node.id)}
@@ -222,6 +235,7 @@ function renderComponentInstance(
   node: ComponentInstanceNode,
   props: ComponentInstanceNode["responsive"]["base"],
   project: Project,
+  page: Page | null,
   options: RenderOptions,
   context: StyleContext,
   resolveAssetUrl: AssetUrlResolver,
@@ -277,6 +291,7 @@ function renderComponentInstance(
           {renderNodeInternal(
             child,
             project,
+            page,
             options,
             childContext(mergedProps, options.mode),
             resolveAssetUrl,
@@ -291,6 +306,7 @@ function renderComponentInstance(
 function renderNodeInternal(
   node: SceneNode,
   project: Project,
+  page: Page | null,
   options: RenderOptions,
   context: StyleContext,
   resolveAssetUrl: AssetUrlResolver,
@@ -301,15 +317,15 @@ function renderNodeInternal(
   switch (node.type) {
     case "frame": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderFrame(node, props, project, options, context, resolveAssetUrl, depth);
+      return renderFrame(node, props, project, page, options, context, resolveAssetUrl, depth);
     }
     case "text": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderText(node, props, options, context, resolveAssetUrl);
+      return renderText(node, props, project, page, options, context, resolveAssetUrl);
     }
     case "image": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
-      return renderImage(node, props, options, context, resolveAssetUrl);
+      return renderImage(node, props, project, page, options, context, resolveAssetUrl);
     }
     case "codeComponent": {
       const props = resolveNodeProps(node, options.breakpointId, project.breakpoints);
@@ -321,6 +337,7 @@ function renderNodeInternal(
         node,
         props,
         project,
+        page,
         options,
         context,
         resolveAssetUrl,
@@ -337,6 +354,7 @@ export function renderNode(node: SceneNode, project: Project, options: RenderOpt
   return renderNodeInternal(
     node,
     project,
+    null,
     options,
     { parentLayout: "root", renderMode: options.mode },
     createAssetUrlResolver(project, options),
@@ -361,6 +379,7 @@ export function PageView({ project, page, options }: PageViewProps): ReactElemen
       {renderNodeInternal(
         page.root,
         project,
+        page,
         options,
         { parentLayout: "root", renderMode: options.mode },
         resolveAssetUrl,

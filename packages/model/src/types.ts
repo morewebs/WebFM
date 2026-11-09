@@ -13,6 +13,9 @@ export type ComponentId = string;
 export type VariantId = string;
 export type AssetId = string;
 export type PropertyId = string;
+export type CollectionId = string;
+export type CollectionFieldId = string;
+export type CollectionItemId = string;
 export type ColorStyleId = string;
 export type TextStyleId = string;
 export type CodeComponentId = string;
@@ -50,6 +53,8 @@ export interface Project {
   textStyles: TextStyle[];
   /** Project-wide React components authored in the built-in code editor. */
   codeComponents: CodeComponent[];
+  /** Project-wide CMS collections. */
+  collections: Collection[];
   publish?: PublishConfig;
 }
 
@@ -111,6 +116,11 @@ export interface Page {
   root: FrameNode;
   /** Optional so projects authored before guides existed keep loading. */
   guides?: Guide[];
+  /**
+   * Set when this page is a dynamic template for a collection. Its path uses
+   * `:slug`; publishing renders one route per collection item.
+   */
+  collectionId?: CollectionId | null;
 }
 
 export interface PublishConfig {
@@ -172,6 +182,11 @@ export interface NodeBase<P> {
    * keep loading unchanged.
    */
   interactions?: Interaction[];
+  /**
+   * Links a text or image layer to a collection field on a dynamic page.
+   * Optional so documents authored before the CMS keep loading.
+   */
+  cmsBinding?: CmsBinding | null;
 }
 
 export interface FrameNode extends NodeBase<BoxProps> {
@@ -518,6 +533,51 @@ export interface Asset {
   /** Server-relative URL used by the editor and by published output. */
   url: string;
   createdAt: ISODateString;
+}
+
+/* ---------------------------------------------------------------------- cms */
+
+export type CollectionFieldType =
+  | "text"
+  | "richText"
+  | "image"
+  | "number"
+  | "boolean"
+  | "date"
+  | "link"
+  | "color"
+  | "option";
+
+export interface CollectionField {
+  id: CollectionFieldId;
+  name: string;
+  type: CollectionFieldType;
+  /** Allowed values for an `option` field. */
+  options?: string[];
+}
+
+/** A cell value. Image fields store an asset id; dates store ISO strings. */
+export type CollectionValue = string | number | boolean | null;
+
+export interface CollectionItem {
+  id: CollectionItemId;
+  values: Record<CollectionFieldId, CollectionValue>;
+  status?: "draft" | "live";
+}
+
+export interface Collection {
+  id: CollectionId;
+  name: string;
+  /** Text field whose value becomes the `:slug` route segment. */
+  slugFieldId?: CollectionFieldId | null;
+  fields: CollectionField[];
+  items: CollectionItem[];
+}
+
+/** Links a text or image layer to a collection field on a dynamic page. */
+export interface CmsBinding {
+  collectionId: CollectionId;
+  fieldId: CollectionFieldId;
 }
 
 /* ------------------------------------------------------------------ summaries */

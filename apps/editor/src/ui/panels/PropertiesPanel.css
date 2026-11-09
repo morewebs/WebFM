@@ -842,3 +842,12 @@
   line-height: 1.5;
   resize: vertical;
 }
+
+/* ---------------------------------------------------------------------- cms */
+
+.wfm-pp__cms-note {
+  margin: 0;
+  color: var(--wfm-text-faint);
+  font-size: 11px;
+  line-height: 1.5;
+}

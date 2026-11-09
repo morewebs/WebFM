@@ -16,6 +16,7 @@ outside this project's scope.
   smart-guide snapping, responsive breakpoints,
   components/instances/variants/property controls, instance style overrides,
   code components with a live code editor and publish runtime,
+  CMS collections/fields/items, dynamic pages and text/image bindings,
   Appear/Hover/Tap effects, scroll effects,
   alignment, context menus, preview, static publish.
 - **Partial:** Pages, Layers, Assets, Style, Components, Interactions, menus,
@@ -33,7 +34,7 @@ outside this project's scope.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Canvas view | Done | Framer 3.0 geometry, dark tokens, extracted font/SVGs. |
-| Five-view switcher (Canvas/CMS/Localization/Analytics/Settings) | Partial | Canvas only; the other entries are disabled in the menu. |
+| Five-view switcher (Canvas/CMS/Localization/Analytics/Settings) | Partial | Canvas and CMS are live (Alt+1/Alt+2); Localization, Analytics and Settings are disabled. |
 | Top bar tools (Insert, Layout, Text, Vector) | Partial | Insert menu, layout flyout, text and vector placeholders; the shape flyout has Rectangle (R), Rounded (U), Oval (O), Polygon and Star. Missing pen/link/scale tools. |
 | Project name + branch | Partial | Branch pill is visual only; branching/version history missing. |
 | Preview button | Done | Overlay with breakpoint selector; missing fullscreen/highlights/inspect/responsive toggles. |
@@ -48,7 +49,7 @@ outside this project's scope.
 | --- | --- | --- |
 | Pages: add/switch/rename/search | Done | |
 | Pages: Design Pages | Missing | Disabled + in the Pages panel. |
-| Pages: page settings/templates/CMS pages/duplicate/delete | Missing | |
+| Pages: page settings/templates/CMS pages/duplicate/delete | Partial | CMS detail pages are created from a collection header; page settings, templates, duplicate/delete UI and arbitrary CMS pages are missing. |
 | Layers: tree, expand, rename, hide/lock, drag, context menu | Done | |
 | Layers: grouping/ungrouping, wrap/unwrap frame or stack | Done | Group/ungroup, Add frame/Add stack, Remove wrapper; shortcuts and context menu verified. |
 | Layers: multi-select drag, range select | Done | Shift-click selects a contiguous range, selection auto-expands/scrolls, and dragging any selected row moves the whole top-level selection in order. |
@@ -147,7 +148,8 @@ outside this project's scope.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| CMS collections/fields/items/references/dynamic pages/on-page editing | Missing | |
+| CMS collections/fields/items, dynamic pages | Done | Collections with typed fields and items, an item table with inline editing, dynamic `:slug` pages with per-item publish routes, and text/image bindings on dynamic pages. |
+| CMS references, filters, pagination, rich text, on-page editing, localization | Missing | |
 | Localization/locales/content panel | Missing | |
 | Analytics view | Missing | |
 | Settings view (site settings, code, fonts, redirects, robots) | Missing | |
@@ -177,7 +179,7 @@ outside this project's scope.
   parallax, speed and scroll-linked transforms.
 - Per-variant property defaults, nested components.
 - Code overrides and custom code (code components are done).
-- CMS, localization, analytics, settings.
+- Deeper CMS (references, filters, pagination, rich text, on-page editing), localization, analytics, settings.
 - Versioned publishing/SEO/domains (hosting out).
 
 Every row above is a candidate for a verified slice; this map is the shared

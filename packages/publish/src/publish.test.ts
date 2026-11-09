@@ -1,5 +1,8 @@
 import type { Asset, Interaction, Page, Project, SceneNode } from "@webfm/model";
 import {
+  addCollection,
+  addCollectionItem,
+  addCollectionPage,
   createCodeComponent,
   createCodeComponentNode,
   createFrame,
@@ -7,6 +10,7 @@ import {
   createPage,
   createProject,
   createText,
+  setCollectionItemValue,
 } from "@webfm/model";
 import { unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
@@ -531,5 +535,99 @@ addPropertyControls(Hero, {
     expect(relativeCodeScriptHref(0)).toBe("webfm-code.js");
     expect(relativeCodeScriptHref(1)).toBe("../webfm-code.js");
     expect(relativeCodeScriptHref(2)).toBe("../../webfm-code.js");
+  });
+});
+
+describe("static adapter dynamic pages", () => {
+  interface DynamicProject {
+    project: Project;
+    page: Page;
+    collectionId: string;
+    titleFieldId: string;
+    slugFieldId: string;
+  }
+
+  /** A Home page plus an /articles/:slug template with one item per slug. */
+  function dynamicProject(
+    slugs: string[] = ["first", "second"],
+    titles: string[] = ["First article", "Second article"],
+  ): DynamicProject {
+    const project = createProject({ name: "Acme", now: NOW });
+    const collectionId = addCollection(project, { id: "collection_articles", name: "Articles" });
+    const collection = project.collections.find(
+      (candidate) => candidate.id === collectionId,
+    )!;
+    const titleFieldId = collection.fields.find((field) => field.name === "Title")!.id;
+    const slugFieldId = collection.slugFieldId!;
+
+    for (let index = 0; index < slugs.length; index += 1) {
+      const itemId = addCollectionItem(project, { collectionId });
+      setCollectionItemValue(project, {
+        collectionId,
+        itemId,
+        fieldId: titleFieldId,
+        value: titles[index] ?? "",
+      });
+      setCollectionItemValue(project, {
+        collectionId,
+        itemId,
+        fieldId: slugFieldId,
+        value: slugs[index]!,
+      });
+    }
+
+    const pageId = addCollectionPage(project, { collectionId, path: "/articles/:slug" });
+    const page = project.pages.find((candidate) => candidate.id === pageId)!;
+    const headline = createText({
+      id: "node_cms_title",
+      name: "Title",
+      content: "Authored title",
+    });
+    headline.cmsBinding = { collectionId, fieldId: titleFieldId };
+    page.root.children.push(headline);
+
+    return { project, page, collectionId, titleFieldId, slugFieldId };
+  }
+
+  it("publishes one route per item with that item's bound text", async () => {
+    const { project } = dynamicProject();
+
+    const result = await staticAdapter.publish(request(project));
+    const first = result.files["articles/first/index.html"] as string;
+    const second = result.files["articles/second/index.html"] as string;
+
+    expect(first).toContain("First article");
+    expect(first).not.toContain("Second article");
+    expect(first).not.toContain("Authored title");
+    expect(second).toContain("Second article");
+    expect(second).not.toContain("First article");
+  });
+
+  it("slugifies the slug field value", async () => {
+    const { project } = dynamicProject(["First Article!"], ["First article"]);
+
+    const result = await staticAdapter.publish(request(project));
+
+    expect(result.files["articles/first-article/index.html"]).toContain("First article");
+  });
+
+  it("builds the stylesheet once for the template, not once per item", async () => {
+    const { project } = dynamicProject();
+
+    const result = await staticAdapter.publish(request(project));
+    const css = result.files["styles.css"] as string;
+
+    // One `.wfm-page` rule per page: Home plus one template contribution.
+    expect(css.match(/\.wfm-page \{/g) ?? []).toHaveLength(2);
+    expect(css).toContain(`.wfm-node_cms_title`);
+  });
+
+  it("publishes the template once with a fallback route for an empty collection", async () => {
+    const { project } = dynamicProject([], []);
+
+    const result = await staticAdapter.publish(request(project));
+
+    expect(result.files["articles/item/index.html"]).toContain("Authored title");
+    expect(result.files["articles/first/index.html"]).toBeUndefined();
   });
 });

@@ -15,6 +15,7 @@ export function Preview(): ReactElement {
   const project = useProjectStore((state) => state.project);
   const activePageId = useProjectStore((state) => state.activePageId);
   const activeBreakpointId = useProjectStore((state) => state.activeBreakpointId);
+  const cmsItemId = useUIStore((state) => state.cmsItemId);
   const [breakpointId, setBreakpointId] = useState(activeBreakpointId);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -120,6 +121,7 @@ export function Preview(): ReactElement {
               options={{
                 breakpointId: breakpoint.id,
                 mode: "publish",
+                cmsItemId,
                 renderCodeComponent: (node, renderProject, renderBreakpointId) => (
                   <CodeComponentMount
                     node={node}

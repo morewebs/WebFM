@@ -11,7 +11,8 @@ screenshot at 100% zoom. Anything unverified is marked.
 
 Canvas (`Alt+1`), CMS (`Alt+2`), Localization (`Alt+3`), Analytics (`Alt+4`),
 Settings (`Alt+5`). The view switcher is the "Canvas" dropdown at the top-left.
-Core WebFM implements Canvas only; the other entries exist but are disabled.
+WebFM implements Canvas and CMS; Localization, Analytics and Settings exist
+but are disabled.
 
 ## Top bar
 

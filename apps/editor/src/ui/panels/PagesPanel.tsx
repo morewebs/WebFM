@@ -36,6 +36,7 @@ export function PagesPanel() {
   }, []);
 
   const pages = project?.pages ?? [];
+  const collections = project?.collections ?? [];
   const needle = query.trim().toLowerCase();
   const visiblePages =
     needle.length === 0 ? pages : pages.filter((page) => page.name.toLowerCase().includes(needle));
@@ -124,6 +125,9 @@ export function PagesPanel() {
           {visiblePages.map((page) => {
             const isActive = page.id === activePageId;
             const isEditing = editing?.id === page.id;
+            const collection = page.collectionId
+              ? collections.find((candidate) => candidate.id === page.collectionId)
+              : undefined;
             return (
               <div
                 key={page.id}
@@ -165,7 +169,10 @@ export function PagesPanel() {
                     }}
                   />
                 ) : (
-                  <span className="wfm-list-row__name">{page.name}</span>
+                  <>
+                    <span className="wfm-list-row__name">{collection?.name ?? page.name}</span>
+                    {collection ? <span className="wfm-badge">CMS</span> : null}
+                  </>
                 )}
               </div>
             );

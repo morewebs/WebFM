@@ -23,6 +23,7 @@ const alignButtons: ReadonlyArray<{
 export function RightSidebar() {
   const rightTab = useUIStore((state) => state.rightTab);
   const setRightTab = useUIStore((state) => state.setRightTab);
+  const mainView = useUIStore((state) => state.mainView);
   const { align, canAlign } = useAlignSelection();
 
   useEffect(() => {
@@ -33,6 +34,8 @@ export function RightSidebar() {
     window.addEventListener("wfm:align", handleAlign);
     return () => window.removeEventListener("wfm:align", handleAlign);
   }, [align]);
+
+  if (mainView === "cms") return null;
 
   return (
     <aside className="wfm-rightbar">

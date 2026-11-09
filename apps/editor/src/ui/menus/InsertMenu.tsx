@@ -244,6 +244,28 @@ export function InsertMenu(): ReactElement {
       );
     }
 
+    if (selected === "collections" || selected === "fields") {
+      return (
+        <div className="wfm-insert__list">
+          <p className="wfm-insert__note">
+            {selected === "collections"
+              ? "Collections hold your CMS content and are managed in the CMS view."
+              : "Fields define a collection's content and are managed in the CMS view."}
+          </p>
+          <button
+            type="button"
+            className="wfm-menu__item"
+            onClick={() => {
+              useUIStore.getState().setMainView("cms");
+              setInsertOpen(false);
+            }}
+          >
+            <span className="wfm-menu__label">Open CMS</span>
+          </button>
+        </div>
+      );
+    }
+
     const other = OTHER_NOTES[selected];
     return (
       <div className="wfm-insert__list">

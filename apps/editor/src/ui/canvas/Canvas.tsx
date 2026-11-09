@@ -828,6 +828,7 @@ export function Canvas() {
   const removeGuide = useProjectStore((state) => state.removeGuide);
 
   const tool = useUIStore((state) => state.tool);
+  const cmsItemId = useUIStore((state) => state.cmsItemId);
   const rulersVisible = useUIStore((state) => state.rulersVisible);
   const guidesVisible = useUIStore((state) => state.guidesVisible);
 
@@ -2027,6 +2028,8 @@ export function Canvas() {
     if (!currentProject || !currentScene) return;
     const node = findNode(currentScene.root, nodeId);
     if (node?.type !== "text" || isNodeLocked(currentScene.root, nodeId)) return;
+    // Bound text renders collection content; the CMS table owns editing it.
+    if (node.cmsBinding) return;
     const props = resolveNodeProps(node, state.activeBreakpointId, currentProject.breakpoints);
     const stage = stageRef.current;
     const viewport = viewportRef.current;
@@ -2330,6 +2333,7 @@ export function Canvas() {
               breakpointId: activeBreakpointId,
               mode: "editor",
               editingNodeId: editing?.nodeId,
+              cmsItemId,
               renderCodeComponent: (node, renderProject, breakpointId) => (
                 <CodeComponentMount
                   node={node}
@@ -2345,6 +2349,7 @@ export function Canvas() {
               breakpointId: activeBreakpointId,
               mode: "editor",
               editingNodeId: editing?.nodeId,
+              cmsItemId,
               assetUrl: (asset: Asset) => asset.url,
               renderCodeComponent: (node, renderProject, breakpointId) => (
                 <CodeComponentMount

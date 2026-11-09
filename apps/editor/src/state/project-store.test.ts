@@ -1660,3 +1660,43 @@ describe("code component actions", () => {
     expect(store.getState().project?.codeComponents).toEqual([]);
   });
 });
+
+describe("cms actions", () => {
+  it("creates a collection, item, binding and dynamic page", async () => {
+    const { project } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    const collectionId = store.getState().addCollection("Articles");
+    expect(collectionId).not.toBeNull();
+    const collection = store.getState().project?.collections[0];
+    expect(collection?.fields.map((field) => field.name)).toEqual(["Title", "Slug"]);
+    const titleField = collection!.fields[0]!;
+
+    const itemId = store.getState().addCollectionItem(collectionId!);
+    expect(itemId).not.toBeNull();
+    store.getState().setCollectionItemValue(collectionId!, itemId!, titleField.id, "Hello");
+    expect(
+      store.getState().project?.collections[0]?.items[0]?.values[titleField.id],
+    ).toBe("Hello");
+
+    const textId = store.getState().insertNode(createText({ content: "Fallback" }));
+    expect(textId).not.toBeNull();
+    store.getState().setNodeCmsBinding(textId!, {
+      collectionId: collectionId!,
+      fieldId: titleField.id,
+    });
+    const text = findNode(store.getState().project!.pages[0]!.root, textId!);
+    expect(text?.cmsBinding?.fieldId).toBe(titleField.id);
+
+    const pageId = store.getState().addCollectionPage(collectionId!);
+    expect(pageId).not.toBeNull();
+    expect(store.getState().activePageId).toBe(pageId);
+    const dynamicPage = store.getState().project!.pages.find((page) => page.id === pageId)!;
+    expect(dynamicPage.collectionId).toBe(collectionId);
+    expect(dynamicPage.path).toBe("/articles/:slug");
+
+    expect(store.getState().removeCollection(collectionId!)).toBe(false);
+  });
+});

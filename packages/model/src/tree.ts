@@ -1,6 +1,8 @@
 import type {
   CodeComponentId,
   CodeComponentNode,
+  CollectionId,
+  SceneNode as SceneNodeType,
   ComponentId,
   ComponentInstanceNode,
   FrameNode,
@@ -128,6 +130,35 @@ export function findComponentInstances(
  * Finds every code component layer that references a code component. `source`
  * may be the whole project, one page, or any scene subtree.
  */
+/**
+ * Finds every layer whose CMS binding points at a collection. `source` may be
+ * the whole project, one page, or any scene subtree.
+ */
+export function findCmsBindingNodes(
+  source: Project | Page | SceneNode,
+  collectionId: CollectionId,
+): SceneNodeType[] {
+  const nodes: SceneNodeType[] = [];
+  const scan = (root: SceneNode): void => {
+    walkNode(root, (node) => {
+      if (node.cmsBinding?.collectionId === collectionId) nodes.push(node);
+    });
+  };
+
+  if (isProjectSource(source)) {
+    for (const page of source.pages) scan(page.root);
+    for (const component of source.components) {
+      for (const variant of component.variants) scan(variant.root);
+    }
+  } else if (isPageSource(source)) {
+    scan(source.root);
+  } else {
+    scan(source);
+  }
+
+  return nodes;
+}
+
 export function findCodeComponentNodes(
   source: Project | Page | SceneNode,
   codeComponentId: CodeComponentId,

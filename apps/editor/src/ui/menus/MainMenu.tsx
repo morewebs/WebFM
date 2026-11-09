@@ -37,7 +37,7 @@ interface MenuSubmenu {
 
 type TopItem = { kind: "entry"; entry: MenuEntry } | { kind: "submenu"; submenu: MenuSubmenu };
 
-const VIEW_DISABLED = "Only the Canvas view is in this build";
+const VIEW_DISABLED = "Only the Canvas and CMS views are in this build";
 
 /**
  * The Framer-logo main menu. Two levels: top-level rows and hover flyouts.
@@ -57,6 +57,8 @@ export function MainMenu({ style, onClose }: MainMenuProps): ReactElement {
   const guidesVisible = useUIStore((state) => state.guidesVisible);
   const toggleRulers = useUIStore((state) => state.toggleRulers);
   const toggleGuides = useUIStore((state) => state.toggleGuides);
+  const mainView = useUIStore((state) => state.mainView);
+  const setMainView = useUIStore((state) => state.setMainView);
   const setZoom = useProjectStore((state) => state.setZoom);
   const setPan = useProjectStore((state) => state.setPan);
 
@@ -171,8 +173,8 @@ export function MainMenu({ style, onClose }: MainMenuProps): ReactElement {
           id: "canvas",
           label: "Canvas",
           shortcut: "Alt+1",
-          active: true,
-          action: () => undefined,
+          active: mainView === "canvas",
+          action: () => setMainView("canvas"),
         },
       },
       {
@@ -181,8 +183,8 @@ export function MainMenu({ style, onClose }: MainMenuProps): ReactElement {
           id: "cms",
           label: "CMS",
           shortcut: "Alt+2",
-          disabled: true,
-          reason: VIEW_DISABLED,
+          active: mainView === "cms",
+          action: () => setMainView("cms"),
         },
       },
       {

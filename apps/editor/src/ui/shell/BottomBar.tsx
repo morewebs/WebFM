@@ -10,6 +10,9 @@ export function BottomBar() {
   const zoom = useProjectStore((state) => state.zoom);
   const setZoom = useProjectStore((state) => state.setZoom);
   const setPan = useProjectStore((state) => state.setPan);
+  const mainView = useUIStore((state) => state.mainView);
+
+  if (mainView === "cms") return null;
 
   return (
     <div className="wfm-bottombar">

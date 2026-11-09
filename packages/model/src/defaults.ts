@@ -1,6 +1,8 @@
 import { createId } from "./ids";
 import type {
   BoxProps,
+  Collection,
+  CollectionField,
   Breakpoint,
   BreakpointId,
   CodeComponent,
@@ -486,6 +488,30 @@ export function createCodeComponentNode(
   };
 }
 
+export interface CreateCollectionOptions {
+  id?: string;
+  name?: string;
+  fields?: CollectionField[];
+}
+
+/** A collection starts with Framer's Title and Slug fields. */
+export function createCollection(options: CreateCollectionOptions = {}): Collection {
+  const fields =
+    options.fields ??
+    ([
+      { id: createId("field"), name: "Title", type: "text" },
+      { id: createId("field"), name: "Slug", type: "text" },
+    ] as CollectionField[]);
+  const slug = fields.find((field) => field.name === "Slug");
+  return {
+    id: options.id ?? createId("collection"),
+    name: options.name ?? "Collection",
+    slugFieldId: slug?.id ?? null,
+    fields,
+    items: [],
+  };
+}
+
 export interface CreatePageOptions {
   id?: string;
   name?: string;
@@ -553,6 +579,7 @@ export function createProject(options: CreateProjectOptions = {}): Project {
     colorStyles: [],
     textStyles: [],
     codeComponents: [],
+    collections: [],
   };
 }
 
@@ -565,12 +592,14 @@ export function normalizeProject(project: Project): Project {
   const colorStyles = Array.isArray(project.colorStyles) ? project.colorStyles : [];
   const textStyles = Array.isArray(project.textStyles) ? project.textStyles : [];
   const codeComponents = Array.isArray(project.codeComponents) ? project.codeComponents : [];
+  const collections = Array.isArray(project.collections) ? project.collections : [];
   if (
     colorStyles === project.colorStyles &&
     textStyles === project.textStyles &&
-    codeComponents === project.codeComponents
+    codeComponents === project.codeComponents &&
+    collections === project.collections
   ) {
     return project;
   }
-  return { ...project, colorStyles, textStyles, codeComponents };
+  return { ...project, colorStyles, textStyles, codeComponents, collections };
 }

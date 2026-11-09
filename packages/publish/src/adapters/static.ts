@@ -1,4 +1,4 @@
-import type { Asset, Page, Project } from "@webfm/model";
+import type { Asset, CollectionValue, Page, Project } from "@webfm/model";
 import { projectFontHrefs, type RenderOptions } from "@webfm/render";
 import { buildPageCss, renderPageToHtml } from "@webfm/render/server";
 import { defaultAssetPath, normalizeAssetPath, publishAssetUrl } from "../asset-paths";
@@ -58,6 +58,54 @@ async function resolveAssets(
   return { urls, count };
 }
 
+interface PageTarget {
+  /** Route to publish, with any dynamic `:slug` segment resolved. */
+  path: string;
+  /** CMS item rendered into this route, when the page is a dynamic template. */
+  cmsItemId?: string;
+}
+
+/** Lowercase, collapsible-to-dashes slug; empty when the value has no usable characters. */
+function slugify(value: CollectionValue | undefined): string {
+  if (value === null || value === undefined) return "";
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Replaces the dynamic `:slug` segment in a page route. */
+function routeWithSlug(path: string, slug: string): string {
+  return path
+    .split("/")
+    .map((segment) => (segment === ":slug" ? slug : segment))
+    .join("/");
+}
+
+/**
+ * The routes one page publishes. A dynamic template expands to one route per
+ * collection item; an empty collection still publishes the template once so a
+ * page being authored never disappears from the output.
+ */
+function pageTargets(page: Page, project: Project): PageTarget[] {
+  if (!page.collectionId) return [{ path: page.path }];
+  const collection = project.collections.find(
+    (candidate) => candidate.id === page.collectionId,
+  );
+  if (!collection) return [{ path: page.path }];
+
+  if (collection.items.length === 0) {
+    return [{ path: routeWithSlug(page.path, "item") }];
+  }
+
+  return collection.items.map((item) => {
+    const slugValue = collection.slugFieldId ? item.values[collection.slugFieldId] : undefined;
+    const slug = slugify(slugValue) || item.id;
+    return { path: routeWithSlug(page.path, slug), cmsItemId: item.id };
+  });
+}
+
 /** A page path that does not collide with an earlier page. */
 function uniquePagePath(route: string, used: Set<string>): string {
   const base = routeToFilePath(route);
@@ -103,17 +151,26 @@ export const staticAdapter: PublishAdapter = {
     const hasCodeComponents = projectHasCodeComponents(project);
     const codeRuntime = hasCodeComponents ? await buildCodeRuntime(project) : null;
 
+    let documentCount = 0;
     for (const page of project.pages) {
-      const filePath = uniquePagePath(page.path, usedPaths);
-      const depth = routeDepth(page.path);
-      files[filePath] = renderPageDocument({
-        title: pageTitle(page, project),
-        stylesheetHref: relativeStylesheetHref(depth),
-        fontLinks,
-        scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,
-        codeScriptHref: codeRuntime ? relativeCodeScriptHref(depth) : undefined,
-        body: renderPageToHtml(project, page, options),
-      });
+      for (const target of pageTargets(page, project)) {
+        const filePath = uniquePagePath(target.path, usedPaths);
+        const depth = routeDepth(target.path);
+        const pageOptions: RenderOptions = target.cmsItemId
+          ? { ...options, cmsItemId: target.cmsItemId }
+          : options;
+        files[filePath] = renderPageDocument({
+          title: pageTitle(page, project),
+          stylesheetHref: relativeStylesheetHref(depth),
+          fontLinks,
+          scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,
+          codeScriptHref: codeRuntime ? relativeCodeScriptHref(depth) : undefined,
+          body: renderPageToHtml(project, page, pageOptions),
+        });
+        documentCount += 1;
+      }
+      // CMS content bindings never change CSS, so a dynamic template adds its
+      // stylesheet once regardless of how many items it expands to.
       stylesheets.push(buildPageCss(project, page, options));
     }
 
@@ -124,7 +181,7 @@ export const staticAdapter: PublishAdapter = {
     return {
       files,
       entry: "index.html",
-      summary: `${project.pages.length} pages, ${resolved.count} assets`,
+      summary: `${documentCount} pages, ${resolved.count} assets`,
     };
   },
 };

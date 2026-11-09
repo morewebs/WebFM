@@ -2,6 +2,7 @@ import type {
   Asset,
   BreakpointId,
   CodeComponentNode,
+  CollectionItemId,
   LayoutAxis,
   Page,
   Project,
@@ -21,6 +22,11 @@ export interface RenderOptions {
    * renderer hides it so the editor overlay is the only visible copy.
    */
   editingNodeId?: string;
+  /**
+   * The CMS item a dynamic page renders. Publish sets it for every expanded
+   * route; the editor omits it and shows the collection's first item.
+   */
+  cmsItemId?: CollectionItemId | null;
   /**
    * Editor/Preview only: renders the live React instance of a code component.
    * The shared renderer supplies the wrapper and its styles; this callback only
