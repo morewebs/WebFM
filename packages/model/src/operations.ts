@@ -834,6 +834,45 @@ export function clearInstanceStyleOverrides(
   if (baseEmpty && layersEmpty) delete node.styleOverrides;
 }
 
+export function clearInstanceStyleProperty(
+  draft: Draft<Project>,
+  options: SceneTarget & {
+    nodeId: NodeId;
+    breakpointId: BreakpointId;
+    property: keyof StyleProps;
+  },
+): void {
+  const node = getTargetNodeOrThrow(draft, options, options.nodeId);
+  if (node.type !== "componentInstance") {
+    throw new Error(`Node "${options.nodeId}" is a ${node.type}; expected a component instance.`);
+  }
+  const primary = draft.breakpoints[0];
+  if (!primary) {
+    throw new Error("Project has no breakpoints; cannot clear style overrides.");
+  }
+  if (!draft.breakpoints.some((breakpoint) => breakpoint.id === options.breakpointId)) {
+    throw new Error(`Breakpoint "${options.breakpointId}" was not found.`);
+  }
+
+  const overrides = node.styleOverrides;
+  if (!overrides) return;
+  const layer =
+    options.breakpointId === primary.id
+      ? overrides.base
+      : overrides.overrides[options.breakpointId];
+  if (!layer) return;
+  delete layer[options.property];
+
+  if (options.breakpointId !== primary.id && Object.keys(layer).length === 0) {
+    delete overrides.overrides[options.breakpointId];
+  }
+  const baseEmpty = Object.keys(overrides.base).length === 0;
+  const layersEmpty = Object.values(overrides.overrides).every(
+    (entry) => entry === undefined || Object.keys(entry).length === 0,
+  );
+  if (baseEmpty && layersEmpty) delete node.styleOverrides;
+}
+
 export function updateTextProps(
   draft: Draft<Project>,
   options: NodeLocation & { breakpointId: BreakpointId; patch: DeepPartial<TextProps> },

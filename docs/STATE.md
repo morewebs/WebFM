@@ -31,7 +31,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. Detach from component replaces an instance with a frame containing its resolved variant and fresh child ids. Instances track a master signature and show a Master updated badge with Update. Verified. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
 | CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text and image bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
-| Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
+| Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge, per-breakpoint Reset and an Overrides selector for one property; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Visual effects, cursor, user select | done | Blur and Backdrop blur (0-200px) from the Styles + menu, a dedicated Cursor section with CSS keyword select, and User Select in Styles. The shared resolver emits filter, backdrop-filter, cursor and user-select for inline editor styles and publish CSS; instance overrides carry them. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; scroll containers consume the wheel on canvas. Verified. |
 | Constraints | partial (verified) | Horizontal Left/Right/Left & Right/Center/Scale and vertical Top/Bottom/Top & Bottom/Center/Scale for direct children of free-layout frames; resizing the frame updates children in the same history entry. Verified. Group resize and stack/grid reflow are not covered. |
@@ -541,6 +541,11 @@ Second" and
   Home and the two article routes, with no design files. The project was
   restored (version 213).
 
+- Instance per-property reset (2026-11-09): with Fill and Border overrides, the
+  Styles Overrides selector listed both. Resetting Fill left only Border
+  (version 215); resetting Border removed the override container (version 216).
+  The project was restored (version 217).
+
 ## Next
 
 1. More interactions: show overlay/set variant actions and trigger
@@ -558,8 +563,8 @@ Second" and
 - Instance style overrides cover fill, border, radius, shadows, opacity/blend,
   overflow and effects. Typography is not part of an instance override (an
   instance has no text of its own), and layout stays owned by the master.
-- Instance Reset clears the whole active-breakpoint style layer; there is no
-  per-property reset yet.
+- Instance Reset clears the whole active-breakpoint style layer; the Overrides
+  selector removes one style property at a time.
 - Text styles cover typography only: no paragraph spacing, lists, links or
   rich-text spans. Applying a text style requires an all-text selection.
 - A text style and a color style can be linked together; the color style always

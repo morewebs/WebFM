@@ -46,6 +46,7 @@ import {
   canRedo,
   canUndo,
   clearInstanceStyleOverrides as clearInstanceStyleOverridesOperation,
+  clearInstanceStyleProperty as clearInstanceStylePropertyOperation,
   createComponentFromNode,
   createHistory,
   createPageTemplate as createPageTemplateOperation,
@@ -57,6 +58,7 @@ import {
   findParent,
   type Guide,
   getPage,
+  getInstanceStyleOverrideLayer,
   type HistoryState,
   hasInstanceStyleOverride,
   type ImageProps,
@@ -238,6 +240,8 @@ export interface ProjectStoreState {
   updateInstanceStyle(nodeId: NodeId, patch: DeepPartial<StyleProps>): void;
   /** Removes the selected instance's style overrides at the active breakpoint. */
   resetInstanceStyle(nodeId: NodeId): void;
+  /** Removes one style property from the active breakpoint's override layer. */
+  resetInstanceStyleProperty(nodeId: NodeId, property: keyof StyleProps): void;
   setNodePositions(updates: Array<{ nodeId: NodeId; x: number; y: number }>, label?: string): void;
   updateText(nodeId: NodeId, patch: DeepPartial<TextProps>): void;
   updateImage(nodeId: NodeId, patch: DeepPartial<ImageProps>): void;
@@ -802,6 +806,29 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       });
     };
 
+    const resetInstanceStyleProperty = (
+      nodeId: NodeId,
+      property: keyof StyleProps,
+    ): void => {
+      const state = get();
+      const scene = currentScene();
+      const project = state.project;
+      if (!scene || !project) return;
+      const node = findNode(scene.root, nodeId);
+      if (node?.type !== "componentInstance") return;
+
+      const breakpointId = state.activeBreakpointId;
+      const layer = getInstanceStyleOverrideLayer(node, breakpointId, project.breakpoints);
+      if (!layer || !(property in layer)) return;
+
+      applyRecipe("Reset instance style property", (draft) => {
+        clearInstanceStylePropertyOperation(
+          draft,
+          withTarget(scene.target, { nodeId, breakpointId, property }),
+        );
+      });
+    };
+
     const setNodePositions = (
       updates: Array<{ nodeId: NodeId; x: number; y: number }>,
       label = "Set positions",
@@ -1183,6 +1210,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       updateInstanceStyle,
 
       resetInstanceStyle,
+      resetInstanceStyleProperty,
 
       setNodePositions,
 

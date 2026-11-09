@@ -37,6 +37,7 @@ import {
   findNode,
   findParent,
   type GradientStop,
+  getInstanceStyleOverrideLayer,
   hasInstanceStyleOverride,
   type ImageFit,
   type ImageNode,
@@ -2517,6 +2518,24 @@ function ShadowControl({ shadows, onAdd, onRemove }: ShadowControlProps) {
   );
 }
 
+const STYLE_OVERRIDE_LABELS: Partial<Record<keyof StyleProps, string>> = {
+  fill: "Fill",
+  border: "Border",
+  radius: "Radius",
+  shadows: "Shadow",
+  opacity: "Opacity",
+  overflow: "Overflow",
+  overflowX: "Overflow X",
+  overflowY: "Overflow Y",
+  blendMode: "Blend mode",
+  rotate: "Rotate",
+  clip: "Clip",
+  blur: "Blur",
+  backdropBlur: "Backdrop blur",
+  cursor: "Cursor",
+  userSelect: "User select",
+};
+
 interface StylesSectionProps {
   nodeId: NodeId;
   style: StyleProps;
@@ -2525,8 +2544,12 @@ interface StylesSectionProps {
   writeStyle?: (patch: DeepPartial<StyleProps>) => void;
   /** True when the layer has style overrides at the active breakpoint. */
   overridden?: boolean;
+  /** Top-level properties overridden at the active breakpoint. */
+  overriddenKeys?: Array<keyof StyleProps>;
   /** Clears the active breakpoint's overrides; omitted for regular layers. */
   onReset?: () => void;
+  /** Removes one style property from the active override layer. */
+  onResetProperty?: (property: keyof StyleProps) => void;
 }
 
 function StylesSection({
@@ -2535,7 +2558,9 @@ function StylesSection({
   project,
   writeStyle,
   overridden = false,
+  overriddenKeys = [],
   onReset,
+  onResetProperty,
 }: StylesSectionProps) {
   const updateBox = useProjectStore((state) => state.updateBox);
   const [visibility, setVisibility] = useState<Record<string, StyleProperty[]>>({});
@@ -2582,6 +2607,28 @@ function StylesSection({
         </span>
       }
     >
+      {onResetProperty && overriddenKeys.length > 0 ? (
+        <div className="wfm-row">
+          <span className="wfm-row__label">Overrides</span>
+          <select
+            className="wfm-select wfm-row__grow"
+            value=""
+            aria-label="Reset style property"
+            onChange={(event) => {
+              const property = event.target.value as keyof StyleProps;
+              if (property) onResetProperty(property);
+            }}
+          >
+            <option value="">Reset property…</option>
+            {overriddenKeys.map((property) => (
+              <option key={property} value={property}>
+                {STYLE_OVERRIDE_LABELS[property] ?? property}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
       {visible.includes("fill") ? (
         <FillRow
           fill={style.fill}
@@ -3304,6 +3351,9 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
   const enterComponent = useProjectStore((state) => state.enterComponent);
   const updateInstanceStyle = useProjectStore((state) => state.updateInstanceStyle);
   const resetInstanceStyle = useProjectStore((state) => state.resetInstanceStyle);
+  const resetInstanceStyleProperty = useProjectStore(
+    (state) => state.resetInstanceStyleProperty,
+  );
 
   const component =
     project.components.find((candidate) => candidate.id === node.componentId) ?? null;
@@ -3321,6 +3371,10 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
   const effectiveBox = resolveInstanceBox(project, node, breakpointId);
   const effectiveStyle = (effectiveBox ?? box).style;
   const overridden = hasInstanceStyleOverride(node, breakpointId, project.breakpoints);
+  const overrideLayer = getInstanceStyleOverrideLayer(node, breakpointId, project.breakpoints);
+  const overriddenKeys = overrideLayer
+    ? (Object.keys(overrideLayer) as Array<keyof StyleProps>)
+    : [];
   const outdated =
     component !== null &&
     node.componentSignature !== undefined &&
@@ -3436,7 +3490,9 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
         project={project}
         writeStyle={(patch) => updateInstanceStyle(node.id, patch)}
         overridden={overridden}
+        overriddenKeys={overriddenKeys}
         onReset={() => resetInstanceStyle(node.id)}
+        onResetProperty={(property) => resetInstanceStyleProperty(node.id, property)}
       />
     </>
   );

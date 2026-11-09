@@ -18,6 +18,7 @@ import {
   addPage,
   addTextStyle,
   clearInstanceStyleOverrides,
+  clearInstanceStyleProperty,
   countColorStyleUsages,
   countTextStyleUsages,
   createComponentFromNode,
@@ -1790,6 +1791,61 @@ describe("instance style overrides", () => {
       }),
     );
     expect(instanceOf(clearedTablet.project, fixture.instanceId).styleOverrides).toBeUndefined();
+  });
+
+  it("clears one style property at a time", () => {
+    const fixture = componentFixture();
+    const target = { pageId: fixture.pageId };
+    const seeded = run(fixture.project, (draft) => {
+      updateInstanceStyle(draft, {
+        ...target,
+        nodeId: fixture.instanceId,
+        breakpointId: "bp_desktop",
+        patch: { opacity: 0.5, rotate: 15 },
+      });
+      updateInstanceStyle(draft, {
+        ...target,
+        nodeId: fixture.instanceId,
+        breakpointId: "bp_tablet",
+        patch: { border: { width: 1, color: "#000000", style: "solid" } },
+      });
+    });
+
+    const clearedOpacity = run(seeded.project, (draft) =>
+      clearInstanceStyleProperty(draft, {
+        ...target,
+        nodeId: fixture.instanceId,
+        breakpointId: "bp_desktop",
+        property: "opacity",
+      }),
+    );
+    expect(instanceOf(clearedOpacity.project, fixture.instanceId).styleOverrides?.base).toEqual({
+      rotate: 15,
+    });
+
+    const clearedRotate = run(clearedOpacity.project, (draft) =>
+      clearInstanceStyleProperty(draft, {
+        ...target,
+        nodeId: fixture.instanceId,
+        breakpointId: "bp_desktop",
+        property: "rotate",
+      }),
+    );
+    const afterBase = instanceOf(clearedRotate.project, fixture.instanceId);
+    expect(afterBase.styleOverrides?.base).toEqual({});
+    expect(afterBase.styleOverrides?.overrides.bp_tablet).toMatchObject({
+      border: { width: 1, color: "#000000", style: "solid" },
+    });
+
+    const clearedBorder = run(clearedRotate.project, (draft) =>
+      clearInstanceStyleProperty(draft, {
+        ...target,
+        nodeId: fixture.instanceId,
+        breakpointId: "bp_tablet",
+        property: "border",
+      }),
+    );
+    expect(instanceOf(clearedBorder.project, fixture.instanceId).styleOverrides).toBeUndefined();
   });
 
   it("requires a component instance and a known breakpoint", () => {
