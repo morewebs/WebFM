@@ -69,6 +69,21 @@ export function sanitizeFilename(filename: string): string {
   return cleaned;
 }
 
+/** Windows briefly locks the target while antivirus or an indexer opens it. */
+async function renameWithRetry(temporary: string, filePath: string): Promise<void> {
+  const retryable = new Set(["EPERM", "EACCES", "EBUSY"]);
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await rename(temporary, filePath);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= 5 || !retryable.has(code ?? "")) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 20 * 2 ** attempt));
+    }
+  }
+}
+
 /** Write to a sibling temp file, fsync it, then rename over the target. */
 export async function atomicWriteFile(filePath: string, data: string | Uint8Array): Promise<void> {
   const directory = path.dirname(filePath);
@@ -84,7 +99,7 @@ export async function atomicWriteFile(filePath: string, data: string | Uint8Arra
     } finally {
       await handle.close();
     }
-    await rename(temporary, filePath);
+    await renameWithRetry(temporary, filePath);
   } catch (error) {
     if (created) {
       await rm(temporary, { force: true }).catch(() => undefined);
