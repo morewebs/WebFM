@@ -24,6 +24,7 @@ import {
   setComponentDefaultVariant,
   setInstancePropertyValue,
   setInstanceVariant,
+  setVariantPropertyDefault,
   setNodeLocked,
   setNodeVisible,
   updateBoxProps,
@@ -998,5 +999,70 @@ describe("component history", () => {
       mode: "fixed",
       value: 500,
     });
+  });
+});
+
+describe("per-variant property defaults", () => {
+  it("layers variant defaults between instances and component defaults", () => {
+    const base = createProject();
+    const page = base.pages[0]!;
+    page.root.children.push(
+      createFrame({
+        id: "node_card",
+        name: "Card",
+        children: [createText({ id: "node_label", content: "Master" })],
+      }),
+    );
+    const created = run(base, (draft) =>
+      createComponentFromNode(draft, { pageId: page.id, nodeId: "node_card", name: "Card" }),
+    );
+    const componentId = created.result.componentId;
+    const property = run(created.project, (draft) =>
+      addComponentProperty(draft, {
+        componentId,
+        property: { name: "Label", type: "text", defaultValue: "Default", control: "text" },
+      }),
+    );
+    const propertyId = property.result;
+    const variantId = created.project.components[0]!.variants[0]!.id;
+
+    const withDefault = run(property.project, (draft) =>
+      setVariantPropertyDefault(draft, {
+        componentId,
+        variantId,
+        propertyId,
+        value: "Variant",
+      }),
+    );
+    expect(
+      withDefault.project.components[0]!.variants[0]!.propertyDefaults?.[propertyId],
+    ).toBe("Variant");
+
+    const second = run(withDefault.project, (draft) =>
+      addComponentVariant(draft, { componentId }),
+    );
+    const secondVariant = second.project.components[0]!.variants.find(
+      (variant) => variant.id === second.result,
+    );
+    expect(secondVariant?.propertyDefaults?.[propertyId]).toBe("Variant");
+
+    const cleared = run(withDefault.project, (draft) =>
+      setVariantPropertyDefault(draft, {
+        componentId,
+        variantId,
+        propertyId,
+        value: null,
+      }),
+    );
+    expect(
+      cleared.project.components[0]!.variants[0]!.propertyDefaults,
+    ).toBeUndefined();
+
+    const removed = run(withDefault.project, (draft) =>
+      removeComponentProperty(draft, { componentId, propertyId }),
+    );
+    expect(
+      removed.project.components[0]!.variants[0]!.propertyDefaults,
+    ).toBeUndefined();
   });
 });

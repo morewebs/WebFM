@@ -44,16 +44,20 @@ function pickVariant(
 }
 
 /**
- * The value a binding should use: the instance's own value when it has one,
- * otherwise the property's declared default.
+ * The value a binding should use: the instance's own value, then the active
+ * variant's sparse default, then the component-wide property default.
  */
 function propertyValueFor(
   component: ComponentDefinition,
+  variant: ComponentVariant,
   instance: ComponentInstanceNode,
   propertyId: PropertyId,
 ): ComponentPropertyValue | undefined {
   const instanceValue = instance.propertyValues[propertyId];
   if (instanceValue !== undefined) return instanceValue;
+
+  const variantValue = variant.propertyDefaults?.[propertyId];
+  if (variantValue !== undefined) return variantValue;
 
   const property = component.properties.find((entry) => entry.id === propertyId);
   return property?.defaultValue;
@@ -94,7 +98,7 @@ export function resolveComponentInstance(
   const root = structuredClone(variant.root);
 
   for (const binding of component.bindings) {
-    const value = propertyValueFor(component, instance, binding.propertyId);
+    const value = propertyValueFor(component, variant, instance, binding.propertyId);
     if (value === undefined) continue;
 
     const node = findNode(root, binding.nodeId);

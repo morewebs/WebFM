@@ -62,6 +62,7 @@ import {
   setComponentBinding,
   setComponentDefaultVariant,
   setInstancePropertyValue,
+  setVariantPropertyDefault,
   type TextAlign,
   type TextProps,
   textStyleValuesFromText,
@@ -2619,6 +2620,7 @@ interface ComponentPropertiesSectionProps {
   node: SceneNode;
   project: Project;
   breakpointId: BreakpointId;
+  variantId: VariantId | null;
 }
 
 /**
@@ -2630,8 +2632,11 @@ function ComponentPropertiesSection({
   node,
   project,
   breakpointId,
+  variantId,
 }: ComponentPropertiesSectionProps) {
   const applyRecipe = useProjectStore((state) => state.applyRecipe);
+  const variant =
+    component.variants.find((candidate) => candidate.id === variantId) ?? null;
 
   const box = resolveNodeProps<BoxProps>(node, breakpointId, project.breakpoints);
   const text =
@@ -2687,25 +2692,81 @@ function ComponentPropertiesSection({
         <p className="wfm-pp__note">No properties bound to this layer.</p>
       ) : (
         <div className="wfm-pp__property-list">
-          {rows.map(({ binding, property }) => (
-            <div key={property.id} className="wfm-pp__property-row">
-              <span className="wfm-pp__property-name" title={property.name}>
-                {property.name}
-              </span>
-              <span className="wfm-pp__property-hint">
-                {property.type} · {binding.path}
-              </span>
-              <button
-                type="button"
-                className="wfm-remove wfm-pp__property-remove"
-                title="Remove property"
-                aria-label={`Remove ${property.name}`}
-                onClick={() => removeProperty(property.id)}
-              >
-                <Icon name="close" size={12} />
-              </button>
-            </div>
-          ))}
+          {rows.map(({ binding, property }) => {
+            const variantDefault = variant?.propertyDefaults?.[property.id];
+            const hasVariantDefault = variantDefault !== undefined;
+            const coalesceKey = `wfm-variant-default:${variantId ?? "none"}:${property.id}`;
+            const writeDefault = (next: ComponentPropertyValue, coalesce = false): void => {
+              if (variantId === null) return;
+              applyRecipe(
+                "Set variant property default",
+                (draft) => {
+                  setVariantPropertyDefault(draft, {
+                    componentId: component.id,
+                    variantId,
+                    propertyId: property.id,
+                    value: next,
+                  });
+                },
+                coalesce ? coalesceKey : undefined,
+              );
+            };
+            const clearDefault = (): void => {
+              if (variantId === null) return;
+              applyRecipe("Reset variant property default", (draft) => {
+                setVariantPropertyDefault(draft, {
+                  componentId: component.id,
+                  variantId,
+                  propertyId: property.id,
+                  value: null,
+                });
+              });
+            };
+            return (
+              <div key={property.id} className="wfm-pp__property-row">
+                <div className="wfm-pp__property-head">
+                  <span className="wfm-pp__property-name" title={property.name}>
+                    {property.name}
+                  </span>
+                  <span className="wfm-pp__property-hint">
+                    {property.type} · {binding.path}
+                  </span>
+                  {hasVariantDefault ? (
+                    <span className="wfm-pp__override-badge">Variant</span>
+                  ) : null}
+                  {hasVariantDefault ? (
+                    <button
+                      type="button"
+                      className="wfm-remove wfm-pp__property-reset"
+                      title="Reset to component default"
+                      aria-label={`Reset ${property.name} to the component default`}
+                      onClick={clearDefault}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="wfm-remove wfm-pp__property-remove"
+                    title="Remove property"
+                    aria-label={`Remove ${property.name}`}
+                    onClick={() => removeProperty(property.id)}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                </div>
+                <div className="wfm-row wfm-pp__variant-default">
+                  <span className="wfm-row__label">Default</span>
+                  <PropertyValueControl
+                    component={component}
+                    property={property}
+                    value={variantDefault ?? property.defaultValue}
+                    write={writeDefault}
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </Section>
@@ -2765,10 +2826,108 @@ function InstanceNumberField({
   );
 }
 
+interface PropertyValueControlProps {
+  component: ComponentDefinition;
+  property: ComponentProperty;
+  value: ComponentPropertyValue;
+  write: (value: ComponentPropertyValue, coalesce?: boolean) => void;
+}
+
+/** Shared value editor for component-wide defaults, variant defaults and instances. */
+function PropertyValueControl({
+  component,
+  property,
+  value,
+  write,
+}: PropertyValueControlProps) {
+  switch (property.type) {
+    case "text":
+      return (
+        <input
+          type="text"
+          className="wfm-field wfm-row__grow"
+          value={String(value)}
+          aria-label={property.name}
+          onChange={(event) => write(event.target.value, true)}
+        />
+      );
+    case "number":
+      return (
+        <InstanceNumberField
+          value={Number(value)}
+          min={property.min}
+          max={property.max}
+          step={property.step}
+          ariaLabel={property.name}
+          onChange={(next) => write(next, true)}
+        />
+      );
+    case "boolean":
+      return (
+        <button
+          type="button"
+          className={`wfm-pp__switch${value ? " is-on" : ""}`}
+          aria-pressed={Boolean(value)}
+          aria-label={property.name}
+          title={property.name}
+          onClick={() => write(!value)}
+        />
+      );
+    case "color":
+      return (
+        <span className="wfm-style-value">
+          <input
+            type="color"
+            className="wfm-pp__swatch"
+            value={colorInputValue(String(value))}
+            aria-label={`${property.name} color`}
+            onChange={(event) => write(event.target.value, true)}
+          />
+          <HexField
+            color={String(value)}
+            onCommit={(color) => write(color)}
+            ariaLabel={`${property.name} hex`}
+          />
+        </span>
+      );
+    case "enum":
+      return (
+        <select
+          className="wfm-select wfm-row__grow"
+          value={String(value)}
+          aria-label={property.name}
+          onChange={(event) => write(event.target.value)}
+        >
+          {withCurrent(property.options, String(value)).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      );
+    case "variant":
+      return (
+        <select
+          className="wfm-select wfm-row__grow"
+          value={String(value)}
+          aria-label={property.name}
+          onChange={(event) => write(event.target.value)}
+        >
+          {component.variants.map((variant) => (
+            <option key={variant.id} value={variant.id}>
+              {variant.name}
+            </option>
+          ))}
+        </select>
+      );
+  }
+}
+
 interface InstancePropertyRowProps {
   component: ComponentDefinition;
   node: ComponentInstanceNode;
   property: ComponentProperty;
+  variant: ComponentVariant | null;
   target: SceneTarget;
 }
 
@@ -2777,10 +2936,19 @@ interface InstancePropertyRowProps {
  * pass through applyRecipe against the active scene target, and text/number
  * keystrokes coalesce into a single undo entry per instance/property.
  */
-function InstancePropertyRow({ component, node, property, target }: InstancePropertyRowProps) {
+function InstancePropertyRow({
+  component,
+  node,
+  property,
+  variant,
+  target,
+}: InstancePropertyRowProps) {
   const applyRecipe = useProjectStore((state) => state.applyRecipe);
   const overridden = Object.hasOwn(node.propertyValues, property.id);
-  const value = node.propertyValues[property.id] ?? property.defaultValue;
+  const value =
+    node.propertyValues[property.id] ??
+    variant?.propertyDefaults?.[property.id] ??
+    property.defaultValue;
   const coalesceKey = `wfm-instance-property:${node.id}:${property.id}`;
 
   const write = (next: ComponentPropertyValue, coalesce = false) => {
@@ -2799,94 +2967,14 @@ function InstancePropertyRow({ component, node, property, target }: InstanceProp
     });
   };
 
-  let control: ReactNode;
-  switch (property.type) {
-    case "text":
-      control = (
-        <input
-          type="text"
-          className="wfm-field wfm-row__grow"
-          value={String(value)}
-          aria-label={property.name}
-          onChange={(event) => write(event.target.value, true)}
-        />
-      );
-      break;
-    case "number":
-      control = (
-        <InstanceNumberField
-          value={Number(value)}
-          min={property.min}
-          max={property.max}
-          step={property.step}
-          ariaLabel={property.name}
-          onChange={(next) => write(next, true)}
-        />
-      );
-      break;
-    case "boolean":
-      control = (
-        <button
-          type="button"
-          className={`wfm-pp__switch${value ? " is-on" : ""}`}
-          aria-pressed={Boolean(value)}
-          aria-label={property.name}
-          title={property.name}
-          onClick={() => write(!value)}
-        />
-      );
-      break;
-    case "color":
-      control = (
-        <span className="wfm-style-value">
-          <input
-            type="color"
-            className="wfm-pp__swatch"
-            value={colorInputValue(String(value))}
-            aria-label={`${property.name} color`}
-            onChange={(event) => write(event.target.value, true)}
-          />
-          <HexField
-            color={String(value)}
-            onCommit={(color) => write(color)}
-            ariaLabel={`${property.name} hex`}
-          />
-        </span>
-      );
-      break;
-    case "enum":
-      control = (
-        <select
-          className="wfm-select wfm-row__grow"
-          value={String(value)}
-          aria-label={property.name}
-          onChange={(event) => write(event.target.value)}
-        >
-          {withCurrent(property.options, String(value)).map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      );
-      break;
-    case "variant":
-      control = (
-        <select
-          className="wfm-select wfm-row__grow"
-          value={String(value)}
-          aria-label={property.name}
-          onChange={(event) => write(event.target.value)}
-        >
-          {component.variants.map((variant) => (
-            <option key={variant.id} value={variant.id}>
-              {variant.name}
-            </option>
-          ))}
-        </select>
-      );
-      break;
-  }
+  const control = (
+    <PropertyValueControl
+      component={component}
+      property={property}
+      value={value}
+      write={write}
+    />
+  );
 
   return (
     <div className={`wfm-row wfm-pp__instance-property${overridden ? " is-overridden" : ""}`}>
@@ -2987,6 +3075,9 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
               component={component}
               node={node}
               property={property}
+              variant={
+                component.variants.find((candidate) => candidate.id === variantId) ?? null
+              }
               target={target}
             />
           ))}
@@ -3694,6 +3785,7 @@ function NodeInspector({
           node={node}
           project={project}
           breakpointId={breakpointId}
+          variantId={target.variantId ?? component.defaultVariantId}
         />
       ) : null}
       <Section title="Code overrides" placeholder />

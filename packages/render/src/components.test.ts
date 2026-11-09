@@ -624,3 +624,29 @@ describe("instance style overrides", () => {
     expect(ruleFor(css, nodeClassName("node_alt"))).toContain("background-color: #abcdef");
   });
 });
+
+describe("per-variant property defaults", () => {
+  it("uses the variant default before the component default", () => {
+    const { project, page } = createTestProject();
+    const component = cardComponent();
+    component.variants[0]!.propertyDefaults = { prop_label: "Variant label" };
+    project.components = [component];
+    const instance = createComponentInstance({
+      id: "node_instance",
+      componentId: "component_card",
+    });
+    page.root.children.push(instance);
+
+    let resolved = resolveComponentInstance(project, instance)!;
+    expect(textContentOf(resolved.root, "node_label")).toBe("Variant label");
+
+    instance.propertyValues.prop_label = "Instance label";
+    resolved = resolveComponentInstance(project, instance)!;
+    expect(textContentOf(resolved.root, "node_label")).toBe("Instance label");
+
+    delete component.variants[0]!.propertyDefaults;
+    delete instance.propertyValues.prop_label;
+    resolved = resolveComponentInstance(project, instance)!;
+    expect(textContentOf(resolved.root, "node_label")).toBe("Default label");
+  });
+});

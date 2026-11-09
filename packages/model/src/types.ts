@@ -437,6 +437,11 @@ export interface ComponentVariant {
   id: VariantId;
   name: string;
   root: FrameNode;
+  /**
+   * Sparse property defaults for this variant. Instances use their own value,
+   * then this layer, then the component-wide property default.
+   */
+  propertyDefaults?: Record<PropertyId, ComponentPropertyValue>;
 }
 
 export type ComponentProperty =

@@ -126,7 +126,7 @@ outside this project's scope.
 | Property controls (text/color/number/boolean/visible/opacity) | Done | |
 | Instance overrides for those properties | Done | Purple override state + reset. |
 | Style overrides on instances | Done | Fill (including color-style links/swatches), border, radius, shadow, opacity/blend, overflow and effects in the instance Styles section; sparse per-breakpoint layers merge over the master; Overridden badge and active-breakpoint Reset. Color styles can be created/applied from an instance selection. Verified; published CSS uses disjoint breakpoint blocks. |
-| Per-variant property defaults | Missing | Component-wide defaults. |
+| Per-variant property defaults | Done | Sparse per-variant values resolve after instance overrides and before component-wide defaults; the component Properties section edits the active variant's default with a Variant badge and reset. |
 | Nested components/slots | Missing | Page-only model create/insert. |
 | Replace with / unlink / update badges | Missing | |
 | Code components | Done | Assets -> Code section and code-file editor with live preview; server-side TSX compile; the primitive `addPropertyControls` subset in the inspector with override/reset; editor and Preview mounts; a self-contained `webfm-code.js` for static publish. Code overrides and arbitrary npm imports remain missing. |
@@ -177,7 +177,7 @@ outside this project's scope.
 
 - Press/drag interactions, overlays, set-variant actions; scroll variants,
   parallax, speed and scroll-linked transforms.
-- Per-variant property defaults, nested components.
+- Nested components.
 - Code overrides and custom code (code components are done).
 - Deeper CMS (references, filters, pagination, rich text, on-page editing), localization, analytics, settings.
 - Versioned publishing/SEO/domains (hosting out).

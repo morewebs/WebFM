@@ -1146,6 +1146,9 @@ export function addComponentVariant(
     // their identity across variants so component-wide bindings resolve in all
     // of them. The variant itself gets a fresh id.
     root: structuredClone(detachNode(source.root) as FrameNode),
+    ...(source.propertyDefaults
+      ? { propertyDefaults: { ...source.propertyDefaults } }
+      : {}),
   };
   component.variants.push(castDraft(variant));
   return variant.id;
@@ -1295,6 +1298,40 @@ export function removeInstancePropertyValue(
   delete node.propertyValues[propertyId];
 }
 
+/** Sets or clears one variant's sparse default for a component property. */
+export function setVariantPropertyDefault(
+  draft: Draft<Project>,
+  options: {
+    componentId: ComponentId;
+    variantId: VariantId;
+    propertyId: PropertyId;
+    value: ComponentPropertyValue | null;
+  },
+): void {
+  const component = getComponentOrThrow(draft, options.componentId);
+  if (!component.properties.some((property) => property.id === options.propertyId)) {
+    throw new Error(
+      `Property "${options.propertyId}" was not found on component "${options.componentId}".`,
+    );
+  }
+  const variant = component.variants.find((candidate) => candidate.id === options.variantId);
+  if (!variant) {
+    throw new Error(
+      `Variant "${options.variantId}" was not found in component "${options.componentId}".`,
+    );
+  }
+  if (options.value === null) {
+    if (variant.propertyDefaults === undefined) return;
+    delete variant.propertyDefaults[options.propertyId];
+    if (Object.keys(variant.propertyDefaults).length === 0) delete variant.propertyDefaults;
+    return;
+  }
+  variant.propertyDefaults = {
+    ...(variant.propertyDefaults ?? {}),
+    [options.propertyId]: options.value,
+  };
+}
+
 export function addComponentProperty(
   draft: Draft<Project>,
   options: { componentId: ComponentId; property: ComponentPropertyInput },
@@ -1336,6 +1373,15 @@ export function removeComponentProperty(
   for (let i = component.bindings.length - 1; i >= 0; i -= 1) {
     if (component.bindings[i]!.propertyId === options.propertyId) {
       component.bindings.splice(i, 1);
+    }
+  }
+
+  // Per-variant defaults for a removed property disappear with it.
+  for (const variant of component.variants) {
+    if (variant.propertyDefaults === undefined) continue;
+    delete variant.propertyDefaults[options.propertyId];
+    if (Object.keys(variant.propertyDefaults).length === 0) {
+      delete variant.propertyDefaults;
     }
   }
 

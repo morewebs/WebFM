@@ -851,3 +851,16 @@
   font-size: 11px;
   line-height: 1.5;
 }
+
+/* ------------------------------------------------- variant property defaults */
+
+.wfm-pp__property-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wfm-pp__variant-default {
+  padding-left: 0;
+}

@@ -9,8 +9,8 @@ Living record. Update after every integrated milestone. Dates are absolute.
 The core editor, component slice (including instance style overrides),
 interactions (Appear/Hover/Tap/Scroll), guides/snapping and linked color/text
 styles are built. Code components and the CMS core are built and verified; the
-remaining backlog is per-variant property defaults, richer interactions and
-deeper CMS features.
+remaining backlog is richer interactions, publish class scoping and deeper CMS
+features.
 
 ## Areas
 
@@ -28,7 +28,7 @@ deeper CMS features.
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
-| Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, property controls with defaults/bindings, publish. |
+| Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
 | CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Verified. No references, filters, pagination, rich-text formatting or on-page editing. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
@@ -258,10 +258,17 @@ deeper CMS features.
   dynamic page was created through the same store operation the Create page
   button calls, from the seed probe. Scripted input was used because the machine
   was unattended.
+- Variant property defaults (2026-11-09): a probe component with one Text
+  property and two variants rendered "Variant A" and "Variant B" on its two
+  instances. In component edit mode the variant default showed "Variant A" with
+  a Variant badge; changing it to "Variant A2" updated only the A instance, and
+  resetting fell back to "Component default". Model and renderer tests cover
+  the instance > variant > component cascade, variant cloning and property
+  removal.
 
 ## Next
 
-1. Per-variant property defaults; publish class scoping; more interactions.
+1. Publish class scoping; more interactions.
 2. More interaction triggers (drag/loop) and effect types; multiple effects per
    trigger; scroll-linked transforms and parallax.
 3. Cloud/auth design discussion (deferred).
@@ -288,7 +295,9 @@ deeper CMS features.
   disabled.
 - Instances own position, size, component property values and style overrides;
   layout and typography come from the master.
-- Component property defaults are component-wide; per-variant defaults are next.
+- Variant defaults are edited one active variant at a time; there is no grid
+  across variants, and adding a property still captures the active variant's
+  value as the component-wide default.
 - Page background editing is not exposed in the no-selection panel (matches
   Framer's Typography/Template panel).
 - Text layers auto-rename from their content when an edit commits.

@@ -66,16 +66,18 @@ type NodeLocation = SceneTarget & { nodeId: NodeId };
 - **Add variant** clones the current variant with a fresh variant id, **the same
   node ids** and a unique name (`Variant 2`, `Variant 3`, …). Shared node ids
   keep layer identity and component-wide bindings working across variants.
-- Instances choose a variant in the Style panel; the master can set a default
-  variant (model supports it; the UI action lands with property controls).
+- Instances choose a variant in the Style panel; the component panel can set a
+  default variant.
+- Each variant can override component property defaults. A binding resolves the
+  instance's value, then the instance variant's default, then the component-wide
+  default. New variants copy the source variant's defaults.
 - Deleting the last variant is forbidden; deleting the default reassigns it.
 
 ## Rendering and publishing
 
 - The instance's variant (or component default) resolves to a cloned root.
-- Component bindings apply instance property values onto the variant's node
-  props. Property-control UI is not built yet, but the model/renderer path is
-  tested.
+- Component bindings apply resolved property values (instance overrides,
+  variant defaults, component defaults) onto the variant's node props.
 - Instance placement (position/size) overrides the variant root; master style
   and inner layout remain authoritative.
 - Nested components render recursively with a depth/cycle guard.
@@ -94,9 +96,9 @@ type NodeLocation = SceneTarget & { nodeId: NodeId };
 - Instances inherit the master's layout, typography and style; only position and
   size are instance-owned. Content overrides work through property controls;
   style overrides (fill, border, radius, …) are the next slice.
-- Component property defaults are component-wide. A property added while
-  editing a variant captures that variant's value and applies it to every
-  variant unless an instance overrides it. Per-variant defaults are a follow-up.
+- Adding a property still captures the active variant's value as the
+  component-wide default; set other variants' defaults explicitly. Variant
+  defaults are edited one active variant at a time (no cross-variant grid).
 
 ## Property controls (built)
 
@@ -111,7 +113,10 @@ type NodeLocation = SceneTarget & { nodeId: NodeId };
   property: text field, color picker + hex, number field, switch, or select for
   enum/variant properties.
 - Overridden values are purple and carry a reset ×; reset removes the override
-  so the component default applies again.
+  so the variant default (or component default) applies again.
+- In component edit mode each property row shows a **Default** editor for the
+  active variant, a **Variant** badge when it differs from the component-wide
+  default, and a reset that restores the component default.
 - The component panel marks the default variant and offers **Set default** on the
   others.
 - The renderer applies defaults and bindings, including top-level
@@ -120,8 +125,7 @@ type NodeLocation = SceneTarget & { nodeId: NodeId };
 ## Out of scope for this slice
 
 - Enum property creation UI (the model and instance select support enums).
-- Per-variant property defaults and component variables beyond text/boolean/
-  color/number/enum.
+- Component variables beyond text/boolean/color/number/enum.
 - Instance style overrides (fill, border, radius, shadow).
 - Creating a component from an instance of another component (nested master).
 - Deleting components that have instances (the model refuses).
