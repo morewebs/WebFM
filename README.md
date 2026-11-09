@@ -35,8 +35,8 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
   compilation with Framer-style property controls, and a self-contained
   published runtime.
 - CMS: collections with typed fields, items and reference fields, a CMS
-  workspace (Alt+2), text and image bindings on dynamic pages, plain-text
-  editing on the dynamic page, and per-item routes when publishing.
+  workspace (Alt+2), text and image bindings on dynamic pages, plain-text and
+  image editing on the dynamic page, and per-item routes when publishing.
 - Custom fonts: upload WOFF2/WOFF/TTF/OTF files in Assets, register families
   with weight and style, and use them from the Typography and text-style
   pickers. Published sites get @font-face and the font files.

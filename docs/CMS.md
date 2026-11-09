@@ -59,8 +59,9 @@ layer to a field on a dynamic page.
 - Bound plain text can be edited on its dynamic page: double-clicking the layer
   opens the inline editor with the current item value, and committing writes the
   value back to the collection item (number and boolean fields coerce their
-  text). Image and rich-text fields are edited in the CMS item table. Edits go
-  through the project store, so undo and autosave cover them.
+  text). A bound image layer shows an image picker in the CMS section that
+  writes the item's image field; rich-text fields are edited in the CMS item
+  table. Edits go through the project store, so undo and autosave cover them.
 
 ## References
 
@@ -95,7 +96,8 @@ layer to a field on a dynamic page.
 
 - No collection lists, filters, pagination, conditional visibility, rich-text
   formatting, localization, CSV/Sheets sync, or drafts/publishing status
-  workflow. On-page editing covers plain text only.
+  workflow. On-page editing covers plain text and images; rich text is
+  table-only.
 - One template page per collection is assumed; duplicate templates are not
   guarded.
 - Slug collisions fall back to unique output paths; no canonical slug registry

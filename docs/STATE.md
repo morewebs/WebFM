@@ -29,7 +29,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
 | Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
-| CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
+| CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text and image bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
 | Layout modes | done | Relative/Absolute/Fixed/Sticky, overflow X/Y/scroll, viewport sizing, min/max with clear; verified. |
 | Shape tools | done | Rectangle (R), Rounded (U), Oval (O), Polygon and Star; clipped frames with Sides or Points/Ratio controls. |
@@ -316,6 +316,11 @@ remaining backlog is richer interactions and deeper CMS features.
   and selected News and Events for the first article. The CMS cell was a
   multi-select with both values; the dynamic page and published article rendered
   "News, Events" and the fallback stayed absent.
+- CMS image on-page editing (2026-11-09): an image layer bound to the Articles
+  Cover field showed the item's cover asset and exposed an image select in the
+  CMS section. Choosing None cleared the item and fell back to the authored
+  icon; choosing site-cover.png restored it. The published article used the
+  cover asset, and the changes persisted through autosave.
 
 ## Next
 
@@ -370,7 +375,7 @@ remaining backlog is richer interactions and deeper CMS features.
 - CMS covers collections/fields/items, single and multiple reference fields,
   dynamic pages and text/image bindings. Collection lists, filters, pagination, conditional
   visibility, rich-text formatting, localization and import/sync are not built.
-  Plain-text bindings can be edited on the dynamic page; image and rich-text
+  Plain-text and image bindings can be edited on the dynamic page; rich-text
   fields are edited in the CMS table.
 - Custom fonts are uploaded per weight/style file. There is no subsetting,
   variable-font axis UI, family-rename propagation or fallback registration.

@@ -72,6 +72,7 @@ import {
 import {
   customFontOptions,
   FONT_OPTIONS,
+  resolveCmsItem,
   resolveFillStyles,
   resolveInstanceBox,
 } from "@webfm/render";
@@ -3705,11 +3706,34 @@ interface CmsBindingSectionProps {
  */
 function CmsBindingSection({ node, collection, mode }: CmsBindingSectionProps) {
   const setNodeCmsBinding = useProjectStore((state) => state.setNodeCmsBinding);
+  const setCollectionItemValue = useProjectStore((state) => state.setCollectionItemValue);
+  const project = useProjectStore((state) => state.project);
+  const activePageId = useProjectStore((state) => state.activePageId);
+  const editingComponent = useProjectStore((state) => state.editingComponent);
+  const cmsItemId = useUIStore((state) => state.cmsItemId);
   const fields = collection.fields.filter((field) =>
     mode === "image" ? field.type === "image" : field.type !== "image",
   );
   const boundFieldId =
     node.cmsBinding?.collectionId === collection.id ? node.cmsBinding.fieldId : "";
+  const boundField = fields.find((field) => field.id === boundFieldId) ?? null;
+  const page = project
+    ? (activeSceneOf(project, activePageId, editingComponent)?.page ?? null)
+    : null;
+  const item =
+    project &&
+    page &&
+    node.cmsBinding &&
+    page.collectionId === node.cmsBinding.collectionId
+      ? resolveCmsItem(project, page, cmsItemId)
+      : null;
+  const images =
+    project?.assets.filter((asset) => asset.mimeType.startsWith("image/")) ?? [];
+  const currentImageId =
+    item && boundField && typeof item.values[boundField.id] === "string"
+      ? String(item.values[boundField.id])
+      : "";
+  const currentImage = images.find((asset) => asset.id === currentImageId) ?? null;
 
   return (
     <Section title="CMS">
@@ -3735,12 +3759,44 @@ function CmsBindingSection({ node, collection, mode }: CmsBindingSectionProps) {
           ))}
         </select>
       </div>
+      {mode === "image" && boundField && item ? (
+        <div className="wfm-row">
+          <span className="wfm-row__label">Image</span>
+          <span className="wfm-style-value">
+            {currentImage ? (
+              <img className="wfm-pp__cms-thumb" src={currentImage.url} alt="" />
+            ) : null}
+            <select
+              className="wfm-select wfm-row__grow"
+              value={currentImageId}
+              aria-label="CMS image value"
+              onChange={(event) =>
+                setCollectionItemValue(
+                  collection.id,
+                  item.id,
+                  boundField.id,
+                  event.target.value.length === 0 ? null : event.target.value,
+                )
+              }
+            >
+              <option value="">None</option>
+              {images.map((asset) => (
+                <option key={asset.id} value={asset.id}>
+                  {asset.name}
+                </option>
+              ))}
+            </select>
+          </span>
+        </div>
+      ) : null}
       {fields.length === 0 ? (
         <p className="wfm-pp__cms-note">This collection has no {mode} fields.</p>
       ) : null}
       {boundFieldId.length > 0 ? (
         <p className="wfm-pp__cms-note">
-          Bound content comes from the collection and is edited in the CMS view.
+          {mode === "image"
+            ? "Choose an image to update this item; the CMS table also edits it."
+            : "Double-click the text on the canvas to edit this item, or use the CMS view."}
         </p>
       ) : null}
     </Section>
