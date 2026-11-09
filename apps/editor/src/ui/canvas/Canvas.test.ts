@@ -7,6 +7,7 @@ import {
   constrainDelta,
   isDrawTool,
   nudgeDelta,
+  GROUP_RESIZE_HANDLES,
   groupResizeValues,
   resizeRect,
   resizeSizePatch,
@@ -125,6 +126,16 @@ describe("resize sizing modes", () => {
 });
 
 describe("group resize", () => {
+  it("offers four corner handles for a multi-selection", () => {
+    expect(GROUP_RESIZE_HANDLES.map((entry) => entry.handle)).toEqual([
+      "nw",
+      "ne",
+      "se",
+      "sw",
+    ]);
+  });
+
+
   it("scales every selected rect from the group origin", () => {
     const start = { left: 100, top: 100, width: 200, height: 100 };
     const next = resizeRect(start, "se", 100, 50, false);

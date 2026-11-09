@@ -107,6 +107,10 @@ export const RESIZE_HANDLES: ReadonlyArray<{ handle: ResizeHandle; x: number; y:
   { handle: "w", x: 0, y: 0.5 },
 ];
 
+export const GROUP_RESIZE_HANDLES = RESIZE_HANDLES.filter((entry) =>
+  ["nw", "ne", "se", "sw"].includes(entry.handle),
+);
+
 export function clampZoom(value: number): number {
   if (!Number.isFinite(value)) return 1;
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
@@ -2617,13 +2621,16 @@ export function Canvas() {
               height: selectionBounds.height,
             }}
           >
-            {groupResizable ? (
-              <div
-                className="wfm-selection__handle"
-                data-handle="se"
-                style={{ left: "100%", top: "100%" }}
-              />
-            ) : null}
+            {groupResizable
+              ? GROUP_RESIZE_HANDLES.map((entry) => (
+                  <div
+                    key={entry.handle}
+                    className="wfm-selection__handle"
+                    data-handle={entry.handle}
+                    style={{ left: `${entry.x * 100}%`, top: `${entry.y * 100}%` }}
+                  />
+                ))
+              : null}
           </div>
         ) : (
           selection.map((nodeId) => {

@@ -430,6 +430,11 @@ Second" and
   then deleted the folder. Assets returned to Unfiled and the project ended with
   no folders (version 165).
 
+- Group corner handles (2026-11-09): the Frame + Polygon multi-selection
+  exposed four corner handles. Dragging NW by -90/-60 grew Frame to 171 x 45 and
+  Polygon to 262 x 180 while moving them; Ctrl+Z restored 143.48 x 40 and
+  220 x 160 (version 167).
+
 ## Next
 
 1. More interactions.
@@ -526,8 +531,9 @@ Second" and
 - Replacing a component preserves the instance box and style overrides and
   clears property values; unlink-to-frame and update badges are not built.
 
-- Group resize uses one bottom-right handle; edge/aspect handles, group
-  snapping and resizing stack/grid children are not built.
+- Group resize uses four corner handles with Shift aspect preservation; group
+  snapping, non-corner edge handles and resizing stack/grid children are not
+  built.
 
 - Asset folders are one flat level with a prompt rename; nested folders,
   drag/drop moves, folder templates and bulk moves are not built.
