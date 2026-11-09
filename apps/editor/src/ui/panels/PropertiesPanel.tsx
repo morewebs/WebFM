@@ -29,6 +29,7 @@ import {
   type ComponentPropertyInput,
   type ComponentPropertyValue,
   type ComponentVariant,
+  componentSignature,
   DEFAULT_CONSTRAINTS,
   type DeepPartial,
   type Fill,
@@ -3299,6 +3300,7 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
   const setInstanceVariant = useProjectStore((state) => state.setInstanceVariant);
   const replaceComponentInstance = useProjectStore((state) => state.replaceComponentInstance);
   const unlinkComponentInstance = useProjectStore((state) => state.unlinkComponentInstance);
+  const syncComponentInstance = useProjectStore((state) => state.syncComponentInstance);
   const enterComponent = useProjectStore((state) => state.enterComponent);
   const updateInstanceStyle = useProjectStore((state) => state.updateInstanceStyle);
   const resetInstanceStyle = useProjectStore((state) => state.resetInstanceStyle);
@@ -3319,6 +3321,10 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
   const effectiveBox = resolveInstanceBox(project, node, breakpointId);
   const effectiveStyle = (effectiveBox ?? box).style;
   const overridden = hasInstanceStyleOverride(node, breakpointId, project.breakpoints);
+  const outdated =
+    component !== null &&
+    node.componentSignature !== undefined &&
+    node.componentSignature !== componentSignature(component);
 
   const editMain = () => {
     if (!component) return;
@@ -3374,6 +3380,19 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
             ))}
           </select>
         </div>
+        {outdated ? (
+          <div className="wfm-row">
+            <span className="wfm-pp__override-badge">Master updated</span>
+            <span className="wfm-row__grow" />
+            <button
+              type="button"
+              className="wfm-pp__detach"
+              onClick={() => syncComponentInstance(node.id)}
+            >
+              Update
+            </button>
+          </div>
+        ) : null}
         <button
           type="button"
           className="wfm-pp__add-button"

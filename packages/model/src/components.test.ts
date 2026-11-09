@@ -25,12 +25,14 @@ import {
   setInstancePropertyValue,
   setInstanceVariant,
   setVariantPropertyDefault,
+  syncComponentInstance,
   setNodeLocked,
   setNodeVisible,
   updateBoxProps,
   updateNode,
   updateTextProps,
 } from "./operations";
+import { componentSignature } from "./signature";
 import { collectNodes, findComponentInstances, findNode } from "./tree";
 import type {
   ComponentDefinition,
@@ -377,6 +379,39 @@ describe("insertComponentInstance", () => {
     expect(instance.responsive.base.position).toEqual({ x: 0, y: 0 });
     expect(instance.responsive.base.size.width).toEqual({ mode: "fixed", value: 200 });
     expect(instance.responsive.base.size.height).toEqual({ mode: "fixed", value: 100 });
+    const component = project.components.find((entry) => entry.id === created.componentId)!;
+    expect(instance.componentSignature).toBe(componentSignature(component));
+  });
+
+  it("tracks master changes and syncs an instance", () => {
+    const created = createFrom(seeded(), "card");
+    const inserted = run(created.project, (draft) =>
+      insertComponentInstance(draft, {
+        target: { pageId: created.pageId },
+        parentId: draft.pages[0]!.root.id,
+        componentId: created.componentId,
+      }),
+    );
+    const component = inserted.project.components.find(
+      (entry) => entry.id === created.componentId,
+    )!;
+    const originalSignature = componentSignature(component);
+
+    const changed = run(inserted.project, (draft) => {
+      const master = draft.components.find((entry) => entry.id === created.componentId)!;
+      master.name = "Renamed card";
+    }).project;
+    const changedSignature = componentSignature(
+      changed.components.find((entry) => entry.id === created.componentId)!,
+    );
+    expect(changedSignature).not.toBe(originalSignature);
+
+    const synced = run(changed, (draft) =>
+      syncComponentInstance(draft, { pageId: created.pageId, nodeId: inserted.result }),
+    ).project;
+    expect(
+      asInstance(findNode(synced.pages[0]!.root, inserted.result)).componentSignature,
+    ).toBe(changedSignature);
   });
 
   it("inserts nested with a position and index", () => {

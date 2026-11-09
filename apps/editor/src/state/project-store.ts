@@ -102,6 +102,7 @@ import {
   setCollectionItemValue as setCollectionItemValueOperation,
   replaceComponentInstance as replaceComponentInstanceOperation,
   setInstanceVariant as setInstanceVariantOperation,
+  syncComponentInstance as syncComponentInstanceOperation,
   setNodeCmsBinding as setNodeCmsBindingOperation,
   setNodeLocked,
   setNodeVisible,
@@ -343,6 +344,8 @@ export interface ProjectStoreState {
   ): void;
   /** Detaches an instance into a normal frame with fresh child ids. */
   unlinkComponentInstance(nodeId: NodeId): boolean;
+  /** Marks an instance as synced with its component master. */
+  syncComponentInstance(nodeId: NodeId): void;
   renameComponentVariant(variantId: VariantId, name: string): void;
   renameComponent(componentId: ComponentId, name: string): void;
   /**
@@ -1664,6 +1667,14 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             componentId,
             variantId,
           );
+        });
+      },
+
+      syncComponentInstance(nodeId) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Update component instance", (draft) => {
+          syncComponentInstanceOperation(draft, withTarget(scene.target, { nodeId }));
         });
       },
 

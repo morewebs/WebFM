@@ -278,6 +278,8 @@ export interface ComponentInstanceNode extends NodeBase<BoxProps> {
   type: "componentInstance";
   componentId: ComponentId;
   variantId: VariantId | null;
+  /** Signature of the master this instance was last synced to. */
+  componentSignature?: string | null;
   propertyValues: Record<PropertyId, ComponentPropertyValue>;
   /**
    * Sparse style overrides layered over the variant root's resolved style.

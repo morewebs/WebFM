@@ -25,6 +25,7 @@ import {
   resolveResponsive,
 } from "./defaults";
 import { createId } from "./ids";
+import { componentSignature } from "./signature";
 import {
   findCmsBindingNodes,
   findCodeComponentNodes,
@@ -1159,6 +1160,7 @@ export function createComponentFromNode(
     responsive: boxOnlyResponsive(original.responsive),
     componentId: component.id,
     variantId: component.defaultVariantId,
+    componentSignature: componentSignature(component),
     propertyValues: {},
   };
   parent.children[index] = castDraft(instance);
@@ -1203,6 +1205,7 @@ export function insertComponentInstance(
     }),
     componentId: component.id,
     variantId: variant.id,
+    componentSignature: componentSignature(component),
     propertyValues: {},
   };
 
@@ -1385,8 +1388,19 @@ export function replaceComponentInstance(
   }
   node.componentId = component.id;
   node.variantId = variant.id;
+  node.componentSignature = componentSignature(component);
   node.propertyValues = {};
   node.name = component.name;
+}
+
+/** Marks an instance as synced with its component master. */
+export function syncComponentInstance(draft: Draft<Project>, location: NodeLocation): void {
+  const node = getTargetNodeOrThrow(draft, location, location.nodeId);
+  if (node.type !== "componentInstance") {
+    throw new Error(`Node "${location.nodeId}" is a ${node.type}; expected a component instance.`);
+  }
+  const component = getComponentOrThrow(draft, node.componentId);
+  node.componentSignature = componentSignature(component);
 }
 
 export function setInstancePropertyValue(
