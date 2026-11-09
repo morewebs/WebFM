@@ -795,12 +795,16 @@ describe("pages", () => {
         name: "Contact",
         path: "contact",
         background: null,
+        customHeadCode: '<meta name="page" content="yes">',
+        customBodyCode: "<script>window.page = true;</script>",
       }),
     );
     const page = project.pages[1]!;
     expect(page.name).toBe("Contact");
     expect(page.path).toBe("/contact");
     expect(page.background).toBeNull();
+    expect(page.customHeadCode).toBe('<meta name="page" content="yes">');
+    expect(page.customBodyCode).toBe("<script>window.page = true;</script>");
 
     const { project: deduped } = run(project, (draft) =>
       updatePage(draft, { pageId: added.id, path: "/" }),
@@ -837,6 +841,8 @@ describe("pages", () => {
     ];
     original.root.children.push(card);
     original.guides = [{ id: "guide_original", axis: "x", position: 120 }];
+    original.customHeadCode = '<meta name="page" content="yes">';
+    original.customBodyCode = "<script>window.page = true;</script>";
 
     const { project, result } = run(base, (draft) => duplicatePage(draft, original.id));
     expect(result).not.toBe(original.id);
@@ -850,6 +856,8 @@ describe("pages", () => {
     expect(copy.root.children[0]!.interactions?.[0]?.id).not.toBe("interaction_original");
     expect(copy.guides?.[0]?.id).not.toBe("guide_original");
     expect(copy.guides?.[0]?.position).toBe(120);
+    expect(copy.customHeadCode).toBe('<meta name="page" content="yes">');
+    expect(copy.customBodyCode).toBe("<script>window.page = true;</script>");
     expect(base.pages[0]!.root.children[0]!.id).toBe("card");
     expect(base.pages[0]!.guides?.[0]?.id).toBe("guide_original");
 

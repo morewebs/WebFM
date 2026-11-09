@@ -24,7 +24,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Editor shell | done | Exact Framer 3.0 geometry (51px top bar, 260px panels), extracted Inter UI font and chrome SVGs. |
 | Canvas | done | Select, move, resize, text edit, draw tools, zoom/pan, breakpoint bar states, component stage and bar. |
 | Panels | done | Layers (component breadcrumb, instance purple accent, Create/Edit component), Pages, Assets (Components, Colors, Text styles, Images), Properties (instance inspector), Insert, menus, Publish dialog, Preview. |
-| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, any background fill (solid, gradient or image) and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Page templates are saved and applied from Assets. Verified. |
+| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, any background fill (solid, gradient or image), page head/body code and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Page templates are saved and applied from Assets. Verified. |
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
@@ -495,6 +495,14 @@ Second" and
   background.type linear-gradient. Restoring the backup returned the solid
   white background (version 195).
 
+- Page head/body code (2026-11-09): set Home's head code to
+  `<meta name="page" content="yes">` and body code to
+  `<script>window.page = true;</script>` in Page settings. The first save hit a
+  Windows EPERM while replacing project.json; the store now retries the rename.
+  The retry persisted version 196, and a static publish placed both snippets in
+  index.html and kept them out of about/index.html. The project was restored
+  (version 197).
+
 ## Next
 
 1. More interactions: show overlay/set variant actions, trigger conditions and
@@ -566,8 +574,8 @@ Second" and
 - Page templates capture a page root and its background only. Guides, CMS
   bindings, page settings and multi-page flows are not captured.
 
-- Page settings edits name, path, any background fill and the CMS collection
-  binding. Page-level code and a collection template picker are not exposed.
+- Page settings edits name, path, any background fill, page head/body code and
+  the CMS collection binding. A collection template picker is not exposed.
 
 - Rotation is a numeric Styles field only; there is no canvas rotate handle,
   scale tool, link tool or sample-color tool.

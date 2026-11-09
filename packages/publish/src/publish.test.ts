@@ -690,8 +690,11 @@ describe("static adapter pointer runtime", () => {
 
 describe("static adapter site settings", () => {
   it("publishes the title, description, favicon and social image", async () => {
+    const home = page("Home", "/", [textNode("node_home", "Home")], "home");
+    home.customHeadCode = '<meta name="page" content="yes">';
+    home.customBodyCode = "<script>window.page = true;</script>";
     const project = projectWithPages(
-      [page("Home", "/", [textNode("node_home", "Home")], "home")],
+      [home, page("About", "/about", [textNode("node_about", "About")], "about")],
       "Acme",
     );
     const logo: Asset = { ...LOGO, id: "asset_site_icon", name: "icon.png" };
@@ -730,6 +733,14 @@ describe("static adapter site settings", () => {
     );
     expect(html).toContain('<meta name="custom" content="yes">');
     expect(html).toContain("<script>window.custom = true;</script>");
+    expect(html).toContain('<meta name="page" content="yes">');
+    expect(html).toContain("<script>window.page = true;</script>");
+    expect(html.indexOf('<meta name="custom"')).toBeLessThan(
+      html.indexOf('<meta name="page"'),
+    );
+    const aboutHtml = result.files["about/index.html"] as string;
+    expect(aboutHtml).not.toContain('<meta name="page" content="yes">');
+    expect(aboutHtml).not.toContain("<script>window.page = true;</script>");
     expect(result.files["robots.txt"]).toBe("User-agent: *\nAllow: /");
   });
 

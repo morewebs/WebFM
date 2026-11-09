@@ -28,6 +28,13 @@ function pageTitle(page: Page, project: Project): string {
   return projectName ? `${name} — ${projectName}` : name;
 }
 
+/** Site-wide code first, then the page's own code. Empty parts are skipped. */
+function combinedCode(siteCode: string | undefined, pageCode: string | undefined): string {
+  return [siteCode, pageCode]
+    .filter((code): code is string => typeof code === "string" && code.trim().length > 0)
+    .join("\n");
+}
+
 /** Resolves every project asset before the synchronous render pass. */
 async function resolveAssets(
   project: Project,
@@ -184,8 +191,8 @@ export const staticAdapter: PublishAdapter = {
           stylesheetHref: relativeStylesheetHref(depth),
           fontLinks,
           description: settings.description,
-          customHeadCode: settings.customHeadCode,
-          customBodyCode: settings.customBodyCode,
+          customHeadCode: combinedCode(settings.customHeadCode, page.customHeadCode),
+          customBodyCode: combinedCode(settings.customBodyCode, page.customBodyCode),
           faviconHref: faviconHref ?? undefined,
           ogImageHref: ogImageHref ?? undefined,
           scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,

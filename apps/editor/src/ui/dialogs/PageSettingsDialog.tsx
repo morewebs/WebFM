@@ -37,6 +37,8 @@ export function PageSettingsDialog(): ReactElement | null {
   const [collectionId, setCollectionId] = useState<CollectionId | null>(
     page?.collectionId ?? null,
   );
+  const [headCode, setHeadCode] = useState(page?.customHeadCode ?? "");
+  const [bodyCode, setBodyCode] = useState(page?.customBodyCode ?? "");
 
   useEffect(() => {
     if (!page) {
@@ -47,6 +49,8 @@ export function PageSettingsDialog(): ReactElement | null {
     setPath(page.path);
     setBackground(page.background);
     setCollectionId(page.collectionId ?? null);
+    setHeadCode(page.customHeadCode ?? "");
+    setBodyCode(page.customBodyCode ?? "");
   }, [page?.id, pageSettingsId, closePageSettings]);
 
   useEffect(() => {
@@ -76,6 +80,8 @@ export function PageSettingsDialog(): ReactElement | null {
         path: path.trim(),
         background,
         collectionId,
+        customHeadCode: headCode,
+        customBodyCode: bodyCode,
       });
     });
     closePageSettings();
@@ -164,6 +170,30 @@ export function PageSettingsDialog(): ReactElement | null {
               project?.assets.find((asset) => asset.id === assetId)?.url ?? null
             }
           />
+
+          <label className="wfm-page-settings__row wfm-page-settings__row--stack">
+            <span className="wfm-page-settings__label">Head code</span>
+            <textarea
+              className="wfm-page-settings__textarea"
+              value={headCode}
+              aria-label="Page head code"
+              placeholder="HTML added to the page head"
+              spellCheck={false}
+              onChange={(event) => setHeadCode(event.target.value)}
+            />
+          </label>
+
+          <label className="wfm-page-settings__row wfm-page-settings__row--stack">
+            <span className="wfm-page-settings__label">Body code</span>
+            <textarea
+              className="wfm-page-settings__textarea"
+              value={bodyCode}
+              aria-label="Page body code"
+              placeholder="HTML added before the page body closes"
+              spellCheck={false}
+              onChange={(event) => setBodyCode(event.target.value)}
+            />
+          </label>
 
           {boundCollection ? (
             <p className="wfm-page-settings__note">

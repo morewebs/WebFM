@@ -2939,12 +2939,16 @@ export function updatePage(
     path,
     background,
     collectionId,
+    customHeadCode,
+    customBodyCode,
   }: {
     pageId: PageId;
     name?: string;
     path?: string;
     background?: Fill | null;
     collectionId?: CollectionId | null;
+    customHeadCode?: string;
+    customBodyCode?: string;
   },
 ): void {
   const page = getPageOrThrow(draft, pageId);
@@ -2966,6 +2970,8 @@ export function updatePage(
     }
     page.collectionId = collectionId;
   }
+  if (customHeadCode !== undefined) page.customHeadCode = customHeadCode;
+  if (customBodyCode !== undefined) page.customBodyCode = customBodyCode;
 }
 
 export function removePage(draft: Draft<Project>, pageId: PageId): void {
@@ -3012,6 +3018,8 @@ export function duplicatePage(draft: Draft<Project>, pageId: PageId): PageId {
     id: createId("guide"),
   }));
   if (page.collectionId !== undefined) copy.collectionId = page.collectionId;
+  if (page.customHeadCode !== undefined) copy.customHeadCode = page.customHeadCode;
+  if (page.customBodyCode !== undefined) copy.customBodyCode = page.customBodyCode;
   draft.pages.push(castDraft(copy));
   return copy.id;
 }

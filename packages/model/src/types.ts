@@ -132,6 +132,10 @@ export interface Page {
    * `:slug`; publishing renders one route per collection item.
    */
   collectionId?: CollectionId | null;
+  /** Raw HTML appended to this page's head when published. */
+  customHeadCode?: string;
+  /** Raw HTML appended before this page's body closes when published. */
+  customBodyCode?: string;
 }
 
 /**
