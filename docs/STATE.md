@@ -475,11 +475,18 @@ Second" and
   Renderer tests cover appear, scroll and loop composition. The project was
   restored (version 181).
 
+- Per-side borders (2026-11-09): gave the scratch Frame a 2px solid #111111
+  border with a 4px dashed #ff0000 top and a 0px right. Canvas computed
+  top/right/bottom/left widths 4/0/2/2, the Sides selector showed the inherited
+  and overridden values, and Preview CSS emitted `border: 2px solid #111111;
+  border-top: 4px dashed #ff0000; border-right: 0px solid #111111;`. The
+  project was restored (version 183).
+
 ## Next
 
-1. More interactions.
-2. More interaction effect types; multiple effects per trigger; scroll-linked
-   transforms and parallax.
+1. More interactions: show overlay/set variant actions, trigger conditions and
+   page transitions.
+2. Scroll-linked transforms and parallax; scroll variants.
 3. Cloud/auth design discussion (deferred).
 
 ## Known limits

@@ -389,10 +389,17 @@ export type Fill =
       positionY: number;
     };
 
-export interface Border {
+export type BorderSide = "top" | "right" | "bottom" | "left";
+
+export interface BorderSideValues {
   width: number;
   color: string;
   style: BorderStyle;
+}
+
+export interface Border extends BorderSideValues {
+  /** Sparse per-side overrides; unset fields inherit the base border. */
+  sides?: Partial<Record<BorderSide, Partial<BorderSideValues>>>;
 }
 
 export interface CornerRadius {

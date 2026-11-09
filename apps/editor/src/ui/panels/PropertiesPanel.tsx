@@ -13,6 +13,8 @@ import {
   addComponentProperty,
   addInteraction,
   type Border,
+  type BorderSide,
+  type BorderSideValues,
   type BoxProps,
   type Breakpoint,
   type BreakpointId,
@@ -213,6 +215,13 @@ type StyleProperty = (typeof STYLE_PROPERTIES)[number]["id"];
 const DEFAULT_STYLE_PROPERTIES: StyleProperty[] = ["fill", "overflow"];
 
 const DEFAULT_BORDER: Border = { width: 1, color: "#ffffff", style: "solid" };
+const BORDER_SIDE_OPTIONS: Array<{ value: BorderSide | "all"; label: string }> = [
+  { value: "all", label: "All sides" },
+  { value: "top", label: "Top" },
+  { value: "right", label: "Right" },
+  { value: "bottom", label: "Bottom" },
+  { value: "left", label: "Left" },
+];
 const DEFAULT_SHADOW: Shadow = { x: 0, y: 4, blur: 12, spread: 0, color: "#000000", inset: false };
 
 function clampNumber(value: number, min?: number, max?: number): number {
@@ -2272,23 +2281,54 @@ interface BorderControlProps {
 
 function BorderControl({ border, onChange }: BorderControlProps) {
   const value = border ?? DEFAULT_BORDER;
+  const [side, setSide] = useState<BorderSide | "all">("all");
+  const override = side === "all" ? undefined : value.sides?.[side];
+  const effective: BorderSideValues = {
+    width: override?.width ?? value.width,
+    color: override?.color ?? value.color,
+    style: override?.style ?? value.style,
+  };
+
+  const write = (patch: Partial<BorderSideValues>) => {
+    if (side === "all") {
+      onChange({ ...value, ...patch });
+      return;
+    }
+    onChange({
+      ...value,
+      sides: {
+        ...value.sides,
+        [side]: { ...(value.sides?.[side] ?? {}), ...patch },
+      },
+    });
+  };
+
+  const resetSide = () => {
+    if (side === "all" || !value.sides?.[side]) return;
+    const sides = { ...value.sides };
+    delete sides[side];
+    const next: Border = { ...value };
+    if (Object.keys(sides).length > 0) next.sides = sides;
+    else delete next.sides;
+    onChange(next);
+  };
 
   return (
     <>
       <div className="wfm-row">
         <span className="wfm-row__label">Border</span>
         <NumberField
-          value={value.width}
+          value={effective.width}
           min={0}
-          onCommit={(width) => onChange({ ...value, width })}
+          onCommit={(width) => write({ width })}
           ariaLabel="Border width"
           className="wfm-row__grow"
         />
         <select
           className="wfm-select wfm-pp__unit-select"
-          value={value.style}
+          value={effective.style}
           aria-label="Border style"
-          onChange={(event) => onChange({ ...value, style: event.target.value as Border["style"] })}
+          onChange={(event) => write({ style: event.target.value as Border["style"] })}
         >
           {BORDER_STYLE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -2304,16 +2344,42 @@ function BorderControl({ border, onChange }: BorderControlProps) {
           <input
             type="color"
             className="wfm-pp__swatch"
-            value={colorInputValue(value.color)}
+            value={colorInputValue(effective.color)}
             aria-label="Border color"
-            onChange={(event) => onChange({ ...value, color: event.target.value })}
+            onChange={(event) => write({ color: event.target.value })}
           />
           <HexField
-            color={value.color}
-            onCommit={(color) => onChange({ ...value, color })}
+            color={effective.color}
+            onCommit={(color) => write({ color })}
             ariaLabel="Border color hex"
           />
         </span>
+      </div>
+
+      <div className="wfm-row">
+        <span className="wfm-row__label">Sides</span>
+        <select
+          className="wfm-select wfm-row__grow"
+          value={side}
+          aria-label="Border side"
+          onChange={(event) => setSide(event.target.value as BorderSide | "all")}
+        >
+          {BORDER_SIDE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className="wfm-remove"
+          disabled={side === "all" || !override}
+          title="Reset side border"
+          aria-label="Reset side border"
+          onClick={resetSide}
+        >
+          <Icon name="close" size={12} />
+        </button>
       </div>
     </>
   );

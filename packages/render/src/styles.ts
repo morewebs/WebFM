@@ -302,6 +302,13 @@ export function clipPathFor(clip: ShapeClip): string {
 /* ---------------------------------------------------------------------- box */
 
 /** Resolves box, layout and fill props into CSS. Shared by editor and publish. */
+function borderSideCss(
+  border: { width: number; color: string; style: string },
+  override: { width?: number; color?: string; style?: string } | undefined,
+): string {
+  return `${override?.width ?? border.width}px ${override?.style ?? border.style} ${override?.color ?? border.color}`;
+}
+
 export function resolveBoxStyles(
   props: BoxProps,
   context: StyleContext,
@@ -345,7 +352,14 @@ export function resolveBoxStyles(
   Object.assign(style, resolveFillStyles(props.style.fill, resolveAssetUrl));
 
   const border = props.style.border;
-  if (border) style.border = `${border.width}px ${border.style} ${border.color}`;
+  if (border) {
+    style.border = borderSideCss(border, undefined);
+    const sides = border.sides;
+    if (sides?.top) style.borderTop = borderSideCss(border, sides.top);
+    if (sides?.right) style.borderRight = borderSideCss(border, sides.right);
+    if (sides?.bottom) style.borderBottom = borderSideCss(border, sides.bottom);
+    if (sides?.left) style.borderLeft = borderSideCss(border, sides.left);
+  }
 
   const radius = props.style.radius;
   if (

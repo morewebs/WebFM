@@ -515,6 +515,31 @@ describe("resolveBoxStyles", () => {
     expect(styles.transform).toBe("rotate(15deg)");
   });
 
+  it("overrides individual border sides", () => {
+    const styles = resolveBoxStyles(
+      box({
+        style: {
+          border: {
+            width: 2,
+            color: "#111111",
+            style: "solid",
+            sides: {
+              top: { width: 4, color: "#ff0000", style: "dashed" },
+              right: { width: 0 },
+            },
+          },
+        },
+      }),
+      { parentLayout: "root" },
+    );
+
+    expect(styles.border).toBe("2px solid #111111");
+    expect(styles.borderTop).toBe("4px dashed #ff0000");
+    expect(styles.borderRight).toBe("0px solid #111111");
+    expect(styles.borderBottom).toBeUndefined();
+    expect(styles.borderLeft).toBeUndefined();
+  });
+
   it("publishes rotation in the node rule", () => {
     const card = createFrame({
       id: "node_rotated",

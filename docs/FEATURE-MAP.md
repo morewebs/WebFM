@@ -102,7 +102,7 @@ outside this project's scope.
 | Fill gradient / image | Done | Fill type selector, gradient stops, image asset upload/select, fit and focal position. |
 | Color picker opacity/gradients/stops | Partial | Native color + hex for solid only. |
 | Color styles (saved swatches) | Done | Project color styles link solid fills and text colors. Style edits propagate to every usage across pages and component variants along the breakpoint cascade; manual color edits detach. Values stay denormalized so publish CSS needs no lookup. No-op apply/edit adds no history. Verified. |
-| Border width/color/style | Done | Per-side borders missing. |
+| Border width/color/style | Done | Per-side overrides from the Border Sides selector; unset sides inherit the base border. Instance overrides carry them. Verified. |
 | Radius corners | Done | |
 | Shadow list | Done | Add/remove basic. |
 | Opacity/blend modes | Done | Opacity control and 16 CSS blend modes are selectable from the Styles + menu; the shared renderer emits mix-blend-mode in inline editor styles and publish CSS. |
