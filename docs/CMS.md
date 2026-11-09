@@ -91,6 +91,10 @@ layer to a field on a dynamic page.
   edits like any other operation.
 - Pages shows a CMS badge for dynamic pages; the inspector exposes "CMS text"
   and "CMS image" selects on a dynamic page.
+- Page settings can bind any page to a collection. Selecting a collection
+  suggests `/<collection>/:slug` when the path has no `:slug`; Save is disabled
+  until a dynamic page's path contains it. Clearing the collection leaves the
+  route for the author to edit.
 
 ## Limits in this slice
 
@@ -98,8 +102,8 @@ layer to a field on a dynamic page.
   formatting, localization, CSV/Sheets sync, or drafts/publishing status
   workflow. On-page editing covers plain text and images; rich text is
   table-only.
-- One template page per collection is assumed; duplicate templates are not
-  guarded.
+- Multiple template pages can bind the same collection; duplicate-template
+  guards and a canonical template picker are not built.
 - Slug collisions fall back to unique output paths; no canonical slug registry
   is stored.
 - Images bind by asset id; external URLs in image fields are not fetched.
@@ -108,6 +112,9 @@ layer to a field on a dynamic page.
 
 - Model: collection/field/item/dynamic-page/binding operations and legacy
   document normalization covered by unit tests.
+- Page binding: selecting Articles in Page settings auto-filled
+  /articles/:slug; a /cms-probe/:slug page published first/second routes;
+  removing :slug disabled Save.
 - Store: creating a collection, item value, layer binding and dynamic page is
   covered by an editor store test.
 - Renderer: on the seeded dynamic page the canvas and Preview showed the first

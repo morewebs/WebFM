@@ -3,7 +3,7 @@
  * solid background are edited locally and committed as one history entry.
  * Non-solid backgrounds are preserved unless the user replaces them.
  */
-import { type Fill, updatePage } from "@webfm/model";
+import { type CollectionId, type Fill, updatePage } from "@webfm/model";
 import { type ReactElement, useEffect, useState } from "react";
 import { useProjectStore } from "../../state/project-store";
 import { Icon } from "../icons";
@@ -31,6 +31,16 @@ function colorInputValue(value: string): string {
   return normalizeHex(value) ?? "#000000";
 }
 
+function pageSlug(value: string): string {
+  return (
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "page"
+  );
+}
+
 export function PageSettingsDialog(): ReactElement | null {
   const pageSettingsId = useUIStore((state) => state.pageSettingsId);
   const closePageSettings = useUIStore((state) => state.closePageSettings);
@@ -44,6 +54,9 @@ export function PageSettingsDialog(): ReactElement | null {
   const [name, setName] = useState(page?.name ?? "");
   const [path, setPath] = useState(page?.path ?? "");
   const [background, setBackground] = useState<Fill | null>(page?.background ?? null);
+  const [collectionId, setCollectionId] = useState<CollectionId | null>(
+    page?.collectionId ?? null,
+  );
   const [hexDraft, setHexDraft] = useState(() =>
     displayHex(page?.background?.type === "solid" ? page.background.color : "#ffffff"),
   );
@@ -56,6 +69,7 @@ export function PageSettingsDialog(): ReactElement | null {
     setName(page.name);
     setPath(page.path);
     setBackground(page.background);
+    setCollectionId(page.collectionId ?? null);
     setHexDraft(
       displayHex(page.background?.type === "solid" ? page.background.color : "#ffffff"),
     );
@@ -74,10 +88,11 @@ export function PageSettingsDialog(): ReactElement | null {
   if (!page) return null;
 
   const solid = background?.type === "solid" ? background : null;
-  const collection = page.collectionId
-    ? (project?.collections.find((candidate) => candidate.id === page.collectionId) ?? null)
+  const boundCollection = collectionId
+    ? (project?.collections.find((candidate) => candidate.id === collectionId) ?? null)
     : null;
-  const canSave = name.trim().length > 0 && path.trim().length > 0;
+  const needsSlug = collectionId !== null && !path.includes(":slug");
+  const canSave = name.trim().length > 0 && path.trim().length > 0 && !needsSlug;
 
   const updateSolid = (patch: Partial<Extract<Fill, { type: "solid" }>>): void => {
     if (!solid) return;
@@ -97,6 +112,7 @@ export function PageSettingsDialog(): ReactElement | null {
         name: name.trim(),
         path: path.trim(),
         background,
+        collectionId,
       });
     });
     closePageSettings();
@@ -145,6 +161,33 @@ export function PageSettingsDialog(): ReactElement | null {
               spellCheck={false}
               onChange={(event) => setPath(event.target.value)}
             />
+          </label>
+
+          <label className="wfm-page-settings__row">
+            <span className="wfm-page-settings__label">Collection</span>
+            <select
+              className="wfm-select wfm-page-settings__input"
+              value={collectionId ?? ""}
+              aria-label="Page collection"
+              onChange={(event) => {
+                const value = event.target.value;
+                const next = value ? (value as CollectionId) : null;
+                setCollectionId(next);
+                if (next && !path.includes(":slug")) {
+                  const target = project?.collections.find(
+                    (candidate) => candidate.id === next,
+                  );
+                  if (target) setPath(`/${pageSlug(target.name)}/:slug`);
+                }
+              }}
+            >
+              <option value="">None</option>
+              {(project?.collections ?? []).map((candidate) => (
+                <option key={candidate.id} value={candidate.id}>
+                  {candidate.name}
+                </option>
+              ))}
+            </select>
           </label>
 
           {background === null ? (
@@ -251,12 +294,14 @@ export function PageSettingsDialog(): ReactElement | null {
             </div>
           )}
 
-          {collection ? (
+          {boundCollection ? (
             <p className="wfm-page-settings__note">
-              Dynamic page for the {collection.name} collection. Its path should include :slug.
+              Dynamic template for the {boundCollection.name} collection.
             </p>
           ) : null}
-          {!canSave ? (
+          {needsSlug ? (
+            <p className="wfm-page-settings__error">Dynamic pages need a :slug path.</p>
+          ) : !canSave ? (
             <p className="wfm-page-settings__error">Name and path are required.</p>
           ) : null}
         </div>

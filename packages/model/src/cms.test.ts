@@ -95,6 +95,19 @@ describe("cms model", () => {
     expect(draft.collections[0]!.slugFieldId).toBeNull();
   });
 
+  it("binds an existing page to a collection through updatePage", () => {
+    const draft = project();
+    const collectionId = addCollection(draft, { name: "Articles" });
+    const pageId = draft.pages[0]!.id;
+
+    updatePage(draft, { pageId, path: "/articles/:slug", collectionId });
+    expect(draft.pages[0]!.collectionId).toBe(collectionId);
+    expect(draft.pages[0]!.path).toBe("/articles/:slug");
+
+    updatePage(draft, { pageId, collectionId: null });
+    expect(draft.pages[0]!.collectionId).toBeNull();
+  });
+
   it("guards collection deletion until pages and bindings are gone", () => {
     const draft = project();
     const collectionId = addCollection(draft, { name: "Articles" });
