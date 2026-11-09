@@ -11,6 +11,11 @@ import {
   type Asset,
   type BoxProps,
   type Breakpoint,
+  type CollectionFieldId,
+  type CollectionFieldType,
+  type CollectionId,
+  type CollectionItemId,
+  type CollectionValue,
   createFrame,
   createImage,
   createText,
@@ -27,7 +32,12 @@ import {
   type TextContent,
   updateBoxProps,
 } from "@webfm/model";
-import { PageView, renderNode } from "@webfm/render";
+import {
+  PageView,
+  renderNode,
+  resolveCmsItem,
+  resolveCmsText,
+} from "@webfm/render";
 import { CodeComponentMount } from "../code/code-registry";
 import {
   type CSSProperties,
@@ -318,6 +328,22 @@ export function wordRangeAt(text: string, offset: number): { start: number; end:
  * instance renders its master's internal nodes with their master ids, so a
  * click inside an instance resolves upward to the instance itself.
  */
+/** A bound text edit's string value coerced to its CMS field type. */
+export function coerceCmsTextValue(
+  fieldType: CollectionFieldType,
+  text: string,
+): CollectionValue | null {
+  if (fieldType === "number") {
+    const value = Number(text);
+    return Number.isFinite(value) ? value : null;
+  }
+  if (fieldType === "boolean") {
+    const normalized = text.trim().toLowerCase();
+    return normalized === "true" ? true : normalized === "false" ? false : null;
+  }
+  return text;
+}
+
 function closestSceneNode(
   root: SceneNode,
   element: HTMLElement | null,
@@ -806,6 +832,12 @@ interface EditingState {
   /** Word range selected by a double-click, like a native text field. */
   selectionStart?: number;
   selectionEnd?: number;
+  /** The CMS item value this edit writes back, for bound text on a dynamic page. */
+  cms?: {
+    collectionId: CollectionId;
+    itemId: CollectionItemId;
+    fieldId: CollectionFieldId;
+  };
 }
 
 /* ---------------------------------------------------------------- component */
@@ -1269,7 +1301,21 @@ export function Canvas() {
     editorClosedRef.current = true;
     const current = editing;
     if (current && commit) {
-      if (current.value.trim() === "") {
+      const cms = current.cms;
+      if (cms) {
+        if (current.value !== current.original) {
+          const projectNow = useProjectStore.getState().project;
+          const field = projectNow?.collections
+            .find((collection) => collection.id === cms.collectionId)
+            ?.fields.find((candidate) => candidate.id === cms.fieldId);
+          const value = field ? coerceCmsTextValue(field.type, current.value) : null;
+          if (value !== null) {
+            useProjectStore
+              .getState()
+              .setCollectionItemValue(cms.collectionId, cms.itemId, cms.fieldId, value);
+          }
+        }
+      } else if (current.value.trim() === "") {
         // Framer never keeps an empty text layer: leaving the editor with no
         // content removes it, whether it was just created or emptied.
         useProjectStore.getState().removeNodeById(current.nodeId);
@@ -2028,9 +2074,25 @@ export function Canvas() {
     if (!currentProject || !currentScene) return;
     const node = findNode(currentScene.root, nodeId);
     if (node?.type !== "text" || isNodeLocked(currentScene.root, nodeId)) return;
-    // Bound text renders collection content; the CMS table owns editing it.
-    if (node.cmsBinding) return;
     const props = resolveNodeProps(node, state.activeBreakpointId, currentProject.breakpoints);
+    const page = currentScene.kind === "page" ? currentScene.page : null;
+    const cmsItemId = useUIStore.getState().cmsItemId;
+    const cmsItem =
+      page && node.cmsBinding && page.collectionId === node.cmsBinding.collectionId
+        ? resolveCmsItem(currentProject, page, cmsItemId)
+        : null;
+    const cmsText =
+      page && cmsItem ? resolveCmsText(currentProject, page, node, cmsItemId) : null;
+    const cms =
+      node.cmsBinding && cmsItem && cmsText !== null
+        ? {
+            collectionId: node.cmsBinding.collectionId,
+            itemId: cmsItem.id,
+            fieldId: node.cmsBinding.fieldId,
+          }
+        : undefined;
+    if (node.cmsBinding && !cms) return;
+    const content = cms ? (cmsText ?? "") : props.text.content;
     const stage = stageRef.current;
     const viewport = viewportRef.current;
     const element = stage ? findNodeElement(stage, nodeId) : null;
@@ -2045,8 +2107,9 @@ export function Canvas() {
     editorOpenedAtRef.current = Date.now();
     setEditing({
       nodeId,
-      value: props.text.content,
-      original: props.text.content,
+      value: content,
+      original: content,
+      ...(cms ? { cms } : {}),
       ...(options.caret !== undefined ? { caret: options.caret } : {}),
       ...(options.start !== undefined && options.end !== undefined
         ? { selectionStart: options.start, selectionEnd: options.end }
@@ -2084,7 +2147,12 @@ export function Canvas() {
       beginTextEditing(nodeId);
     } else {
       const props = resolveNodeProps(node, state.activeBreakpointId, currentProject.breakpoints);
-      const word = wordRangeAt(props.text.content, caret);
+      const page = currentScene.kind === "page" ? currentScene.page : null;
+      const cmsItemId = useUIStore.getState().cmsItemId;
+      const cmsText =
+        page && node.cmsBinding ? resolveCmsText(currentProject, page, node, cmsItemId) : null;
+      const content = cmsText ?? props.text.content;
+      const word = wordRangeAt(content, caret);
       beginTextEditing(nodeId, { start: word.start, end: word.end });
     }
   };

@@ -56,14 +56,16 @@ layer to a field on a dynamic page.
 - Image layers bind to `image` fields only; the field value is an asset id.
 - A binding only resolves when the page's `collectionId` matches the binding's
   collection; otherwise the authored content is shown.
-- Bound text is not edited inline in this slice: the canvas guard refuses to
-  open the text editor, and the CMS item table owns content editing. Framer's
-  on-page editing is a later slice.
+- Bound plain text can be edited on its dynamic page: double-clicking the layer
+  opens the inline editor with the current item value, and committing writes the
+  value back to the collection item (number and boolean fields coerce their
+  text). Image and rich-text fields are edited in the CMS item table. Edits go
+  through the project store, so undo and autosave cover them.
 
 ## Editor workspace
 
-- The five-view switcher (top-left pill / main menu) switches Canvas and CMS;
-  Localization, Analytics and Settings remain disabled.
+- The five-view switcher (top-left pill / main menu) switches Canvas, CMS and
+  Settings; Localization and Analytics remain disabled.
 - CMS view: the left sidebar lists collections with item counts; the main area
   shows the selected collection's fields and item table; the right sidebar and
   bottom bar are hidden.
@@ -78,7 +80,8 @@ layer to a field on a dynamic page.
 
 - No references or multi-references, collection lists, filters, pagination,
   conditional visibility, rich-text formatting, localization, CSV/Sheets sync,
-  drafts/publishing status workflow, or on-page editing.
+  or drafts/publishing status workflow. On-page editing covers plain text
+  only.
 - One template page per collection is assumed; duplicate templates are not
   guarded.
 - Slug collisions fall back to unique output paths; no canonical slug registry

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   centeredStageOffset,
   clampZoom,
+  coerceCmsTextValue,
   fitZoom,
   constrainDelta,
   isDrawTool,
@@ -153,5 +154,16 @@ describe("shape tools", () => {
     expect(isDrawTool("polygon")).toBe(true);
     expect(isDrawTool("star")).toBe(true);
     expect(isDrawTool("select")).toBe(false);
+  });
+});
+
+describe("cms text editing values", () => {
+  it("coerces bound text to the field type", () => {
+    expect(coerceCmsTextValue("text", " Hello ")).toBe(" Hello ");
+    expect(coerceCmsTextValue("number", "42")).toBe(42);
+    expect(coerceCmsTextValue("number", "not a number")).toBeNull();
+    expect(coerceCmsTextValue("boolean", "true")).toBe(true);
+    expect(coerceCmsTextValue("boolean", "false")).toBe(false);
+    expect(coerceCmsTextValue("boolean", "yes")).toBeNull();
   });
 });
