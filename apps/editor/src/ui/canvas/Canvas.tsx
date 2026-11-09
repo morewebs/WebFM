@@ -2026,7 +2026,13 @@ export function Canvas() {
     const currentScene = activeSceneOf(currentProject, state.activePageId, state.editingComponent);
     if (!currentProject || !currentScene) return;
     const target = event.target as HTMLElement | null;
-    const hit = closestSceneNode(currentScene.root, target);
+    let hit = closestSceneNode(currentScene.root, target);
+    if (!hit) {
+      // Pointer capture can retarget a trusted double-click to the viewport.
+      // Fall back to the element under the pointer so the text still resolves.
+      const at = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
+      hit = closestSceneNode(currentScene.root, at);
+    }
     if (!hit) return;
     const nodeElement = hit.element;
     const node = hit.node;
