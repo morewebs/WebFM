@@ -48,6 +48,7 @@ import {
   createHistory,
   type DeepPartial,
   defaultTextProps,
+  duplicatePage as duplicatePageOperation,
   duplicateNode,
   findNode,
   findParent,
@@ -79,6 +80,7 @@ import {
   removeColorStyle as removeColorStyleOperation,
   removeGuide as removeGuideOperation,
   removeNode,
+  removePage as removePageOperation,
   removeTextStyle as removeTextStyleOperation,
   renameComponent as renameComponentOperation,
   renameComponentVariant as renameComponentVariantOperation,
@@ -178,6 +180,10 @@ export interface ProjectStoreState {
   createProject(name: string): Promise<void>;
   closeProject(): void;
   setActivePage(pageId: PageId): void;
+  /** Duplicates a page and activates the copy; node and effect ids are fresh. */
+  duplicatePage(pageId: PageId): PageId | null;
+  /** Deletes a page; the last page cannot be deleted and a neighbour is activated. */
+  removePage(pageId: PageId): void;
   setActiveBreakpoint(breakpointId: BreakpointId): void;
   addBreakpoint(name: string, width: number): BreakpointId | null;
   removeBreakpoint(breakpointId: BreakpointId): void;
@@ -878,6 +884,40 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
           selection: [],
           hoveredNodeId: null,
         });
+      },
+
+      duplicatePage(pageId) {
+        const copyId = applyRecipeWithResult("Duplicate page", (draft) =>
+          duplicatePageOperation(draft, pageId),
+        );
+        if (copyId === null) return null;
+        set({
+          activePageId: copyId,
+          editingComponent: null,
+          selection: [],
+          hoveredNodeId: null,
+        });
+        return copyId;
+      },
+
+      removePage(pageId) {
+        const state = get();
+        const project = state.project;
+        if (!project || project.pages.length <= 1) return;
+        const index = project.pages.findIndex((page) => page.id === pageId);
+        if (index === -1) return;
+        const fallback = project.pages[index + 1] ?? project.pages[index - 1];
+        applyRecipe("Delete page", (draft) => {
+          removePageOperation(draft, pageId);
+        });
+        if (state.activePageId === pageId && fallback) {
+          set({
+            activePageId: fallback.id,
+            editingComponent: null,
+            selection: [],
+            hoveredNodeId: null,
+          });
+        }
       },
 
       setActiveBreakpoint(breakpointId) {

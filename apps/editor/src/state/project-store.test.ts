@@ -762,6 +762,27 @@ describe("project store", () => {
     expect(store.getState().selection).toEqual([rootId]);
   });
 
+  it("duplicates and deletes pages with neighbour activation", async () => {
+    const { project, pageId } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    const copyId = store.getState().duplicatePage(pageId);
+    expect(copyId).not.toBeNull();
+    expect(store.getState().project?.pages).toHaveLength(2);
+    expect(store.getState().activePageId).toBe(copyId);
+    expect(store.getState().selection).toEqual([]);
+
+    store.getState().removePage(copyId!);
+    expect(store.getState().project?.pages).toHaveLength(1);
+    expect(store.getState().activePageId).toBe(pageId);
+
+    store.getState().removePage(pageId);
+    expect(store.getState().project?.pages).toHaveLength(1);
+    expect(store.getState().activePageId).toBe(pageId);
+  });
+
   it("wraps two siblings into one frame in one history entry and undoes it", async () => {
     const { project, childId, rootId } = fixture();
     const page = project.pages[0];

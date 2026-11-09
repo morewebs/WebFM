@@ -22,6 +22,7 @@ import {
   countTextStyleUsages,
   createComponentFromNode,
   duplicateNode,
+  duplicatePage,
   type InteractionInput,
   insertNode,
   moveNode,
@@ -816,6 +817,47 @@ describe("pages", () => {
     const { project } = run(withTwo, (draft) => removePage(draft, withTwo.pages[1]!.id));
     expect(project.pages).toHaveLength(1);
     expect(project.pages[0]!.path).toBe("/");
+  });
+
+  it("duplicates a page with fresh node, effect and guide ids", () => {
+    const base = createProject();
+    const original = base.pages[0]!;
+    const card = createFrame({ id: "card", name: "Card" });
+    card.interactions = [
+      {
+        id: "interaction_original",
+        trigger: "appear",
+        effect: "fade",
+        direction: "up",
+        duration: 300,
+        delay: 0,
+        easing: "ease",
+      },
+    ];
+    original.root.children.push(card);
+    original.guides = [{ id: "guide_original", axis: "x", position: 120 }];
+
+    const { project, result } = run(base, (draft) => duplicatePage(draft, original.id));
+    expect(result).not.toBe(original.id);
+    expect(project.pages).toHaveLength(2);
+    const copy = project.pages.find((page) => page.id === result)!;
+    expect(copy.name).toBe("Home copy");
+    expect(copy.path).toBe("/home");
+    expect(copy.root.id).not.toBe(original.root.id);
+    expect(copy.root.children).toHaveLength(1);
+    expect(copy.root.children[0]!.id).not.toBe("card");
+    expect(copy.root.children[0]!.interactions?.[0]?.id).not.toBe("interaction_original");
+    expect(copy.guides?.[0]?.id).not.toBe("guide_original");
+    expect(copy.guides?.[0]?.position).toBe(120);
+    expect(base.pages[0]!.root.children[0]!.id).toBe("card");
+    expect(base.pages[0]!.guides?.[0]?.id).toBe("guide_original");
+
+    const dynamic = run(base, (draft) =>
+      updatePage(draft, { pageId: original.id, path: "/articles/:slug" }),
+    ).project;
+    const dynamicCopy = run(dynamic, (draft) => duplicatePage(draft, original.id)).project
+      .pages[1]!;
+    expect(dynamicCopy.path).toBe("/articles-copy/:slug");
   });
 });
 

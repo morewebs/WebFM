@@ -11,6 +11,7 @@
 import {
   findNode,
   type Overflow,
+  type Page,
   type Project,
   resolveNodeProps,
   type SceneNode,
@@ -129,6 +130,9 @@ export function ContextMenu() {
 
   const scene = activeSceneOf(project, activePageId, editingComponent);
   const node = menu?.nodeId && scene ? findNode(scene.root, menu.nodeId) : null;
+  const page = menu?.pageId
+    ? (project?.pages.find((candidate) => candidate.id === menu.pageId) ?? null)
+    : null;
 
   const [query, setQuery] = useState("");
   const [submenu, setSubmenu] = useState<SubmenuState | null>(null);
@@ -197,6 +201,7 @@ export function ContextMenu() {
   // The scene can change while the menu is open (page switch, undo); a node
   // menu whose node disappeared is stale rather than the canvas menu.
   if (menu.nodeId && !node) return null;
+  if (menu.pageId && !page) return null;
 
   const run = (action: () => void) => (): void => {
     try {
@@ -365,6 +370,26 @@ export function ContextMenu() {
     ];
   };
 
+  const buildPageEntries = (target: Page): MenuEntry[] => {
+    const lastPage = (project?.pages.length ?? 0) <= 1;
+    return [
+      menuItem("Rename", {
+        shortcut: "Ctrl+R",
+        run: run(() => useUIStore.getState().requestPageRename(target.id)),
+      }),
+      menuItem("Duplicate", {
+        shortcut: "Ctrl+D",
+        run: run(() => useProjectStore.getState().duplicatePage(target.id)),
+      }),
+      menuItem("Delete", {
+        shortcut: "Del",
+        disabled: lastPage,
+        note: lastPage ? "Cannot delete the last page" : undefined,
+        run: run(() => useProjectStore.getState().removePage(target.id)),
+      }),
+    ];
+  };
+
   const buildNodeEntries = (
     target: SceneNode,
     activeScene: ActiveScene,
@@ -518,7 +543,15 @@ export function ContextMenu() {
   ];
 
   const entries: MenuEntry[] =
-    !scene || !project ? [] : node ? buildNodeEntries(node, scene, project) : buildCanvasEntries();
+    !project
+      ? []
+      : page
+        ? buildPageEntries(page)
+        : !scene
+          ? []
+          : node
+            ? buildNodeEntries(node, scene, project)
+            : buildCanvasEntries();
 
   const filtered = filterMenuEntries(entries, query);
   const activeSubmenu =
@@ -617,7 +650,7 @@ export function ContextMenu() {
         className="wfm-ctx wfm-ctx-panel"
         style={{ left: panelPosition.x, top: panelPosition.y }}
         role="menu"
-        aria-label={node ? `${node.name} menu` : "Canvas menu"}
+        aria-label={page ? `${page.name} page menu` : node ? `${node.name} menu` : "Canvas menu"}
         onContextMenu={(event) => event.preventDefault()}
       >
         <div className="wfm-ctx__search">

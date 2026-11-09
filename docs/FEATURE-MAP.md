@@ -51,7 +51,7 @@ outside this project's scope.
 | --- | --- | --- |
 | Pages: add/switch/rename/search | Done | |
 | Pages: Design Pages | Missing | Disabled + in the Pages panel. |
-| Pages: page settings/templates/CMS pages/duplicate/delete | Partial | CMS detail pages are created from a collection header; page settings, templates, duplicate/delete UI and arbitrary CMS pages are missing. |
+| Pages: page settings/templates/CMS pages/duplicate/delete | Partial | Right-click a page for Rename, Duplicate and Delete; duplicates deep-copy content with fresh node, effect and guide ids and unique names/paths, including dynamic CMS pages. The last page cannot be deleted. Page settings, templates and arbitrary CMS pages are missing. |
 | Layers: tree, expand, rename, hide/lock, drag, context menu | Done | |
 | Layers: grouping/ungrouping, wrap/unwrap frame or stack | Done | Group/ungroup, Add frame/Add stack, Remove wrapper; shortcuts and context menu verified. |
 | Layers: multi-select drag, range select | Done | Shift-click selects a contiguous range, selection auto-expands/scrolls, and dragging any selected row moves the whole top-level selection in order. |

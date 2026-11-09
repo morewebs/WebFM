@@ -238,6 +238,9 @@ function detachNode(node: SceneNode): SceneNode {
 
 function assignFreshIds(node: SceneNode): void {
   node.id = createId("node");
+  if (node.interactions) {
+    for (const interaction of node.interactions) interaction.id = createId("interaction");
+  }
   if (node.type === "frame") {
     for (const child of node.children) assignFreshIds(child);
   }
@@ -2837,6 +2840,47 @@ export function removePage(draft: Draft<Project>, pageId: PageId): void {
   if (index === -1) throw new Error(`Page "${pageId}" was not found.`);
   if (draft.pages.length === 1) throw new Error("Cannot remove the last page.");
   draft.pages.splice(index, 1);
+}
+
+/** A copied page keeps a resting route: /about -> /about-copy, /articles/:slug -> /articles-copy/:slug. */
+function duplicatePagePath(path: string): string {
+  if (path === "/") return "/home";
+  const segments = path.split("/").filter((segment) => segment.length > 0);
+  const last = segments[segments.length - 1];
+  if (!last) return "/home";
+  if (last.startsWith(":")) {
+    const parent = segments[segments.length - 2];
+    if (parent) segments[segments.length - 2] = `${parent}-copy`;
+    else segments.unshift("page");
+  } else {
+    segments[segments.length - 1] = `${last}-copy`;
+  }
+  return `/${segments.join("/")}`;
+}
+
+/**
+ * Deep-copies a page and returns its new id. Node, effect and guide ids are
+ * fresh; the copy keeps the original background, collection binding and
+ * breakpoint overrides. Name and path are made unique.
+ */
+export function duplicatePage(draft: Draft<Project>, pageId: PageId): PageId {
+  const page = getPageOrThrow(draft, pageId);
+  const name = uniquePageName(draft, `${page.name} copy`);
+  const path = uniquePagePath(draft, duplicatePagePath(page.path));
+  const root = cloneWithFreshIds(detachNode(page.root)) as FrameNode;
+  const copy = createPage({
+    name,
+    path,
+    root,
+    background: toPlain(page.background),
+  });
+  copy.guides = toPlain(page.guides ?? []).map((guide) => ({
+    ...guide,
+    id: createId("guide"),
+  }));
+  if (page.collectionId !== undefined) copy.collectionId = page.collectionId;
+  draft.pages.push(castDraft(copy));
+  return copy.id;
 }
 
 /* ------------------------------------------------------------------ guides */

@@ -1,4 +1,4 @@
-import type { CodeComponentId, CollectionId, NodeId } from "@webfm/model";
+import type { CodeComponentId, CollectionId, NodeId, PageId } from "@webfm/model";
 import { create } from "zustand";
 
 export type EditorTool =
@@ -21,8 +21,10 @@ export type RightTab = "agent" | "style";
 export interface ContextMenuState {
   x: number;
   y: number;
-  /** The node the menu was opened on; absent for the empty-canvas menu. */
+  /** The node the menu was opened on; absent for page and empty-canvas menus. */
   nodeId?: NodeId;
+  /** The page the menu was opened on; absent for node and empty-canvas menus. */
+  pageId?: PageId;
 }
 
 interface UIState {
@@ -37,6 +39,8 @@ interface UIState {
   previewOpen: boolean;
   zoomMenuOpen: boolean;
   contextMenu: ContextMenuState | null;
+  /** Page whose inline rename should open; consumed by the Pages panel. */
+  pageRenameId: PageId | null;
   /** Editor rulers around the canvas. Off by default, like Framer. */
   rulersVisible: boolean;
   /** Page guides drawn on the canvas. On by default, like Framer. */
@@ -73,6 +77,8 @@ interface UIState {
   toggleGuides(): void;
   openContextMenu(menu: ContextMenuState): void;
   closeContextMenu(): void;
+  requestPageRename(pageId: PageId): void;
+  clearPageRename(): void;
   closeMenus(): void;
 }
 
@@ -88,6 +94,7 @@ export const useUIStore = create<UIState>()((set) => ({
   previewOpen: false,
   zoomMenuOpen: false,
   contextMenu: null,
+  pageRenameId: null,
   rulersVisible: false,
   guidesVisible: true,
   selectedSize: null,
@@ -117,6 +124,8 @@ export const useUIStore = create<UIState>()((set) => ({
   setCmsItemId: (cmsItemId) => set({ cmsItemId }),
   openContextMenu: (contextMenu) => set({ contextMenu }),
   closeContextMenu: () => set({ contextMenu: null }),
+  requestPageRename: (pageRenameId) => set({ pageRenameId }),
+  clearPageRename: () => set({ pageRenameId: null }),
   closeMenus: () =>
     set({
       mainMenuOpen: false,

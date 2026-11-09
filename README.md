@@ -25,8 +25,9 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - The Framer 3.0-shaped editor: top bar, Pages/Layers/Assets, Agent/Style,
   canvas, breakpoint bar, floating toolbar, extracted Inter UI font and chrome
   SVGs.
-- Pages with Frame, Stack, Text and Image; select, move, resize, text editing,
-  layers with rename/hide/lock/drag, align/distribute, undo/redo and nudges.
+- Pages with Frame, Stack, Text and Image; add/switch/rename/search, duplicate
+  and delete from the page menu; select, move, resize, text editing, layers with
+  rename/hide/lock/drag, align/distribute, undo/redo and nudges.
 - A Style panel for breakpoint position/size, layout, typography, fill, border,
   radius, shadow, blur, backdrop blur, opacity, overflow, cursor and user
   select, with responsive overrides.

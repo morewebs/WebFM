@@ -24,6 +24,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Editor shell | done | Exact Framer 3.0 geometry (51px top bar, 260px panels), extracted Inter UI font and chrome SVGs. |
 | Canvas | done | Select, move, resize, text edit, draw tools, zoom/pan, breakpoint bar states, component stage and bar. |
 | Panels | done | Layers (component breadcrumb, instance purple accent, Create/Edit component), Pages, Assets (Components, Colors, Text styles, Images), Properties (instance inspector), Insert, menus, Publish dialog, Preview. |
+| Pages | done (core) | Add/switch/rename/search, right-click Rename/Duplicate/Delete; duplicate deep-copies with fresh node, effect and guide ids and unique name/path, including dynamic CMS pages; the last page cannot be deleted and deleting the active page activates a neighbour. Page settings/templates/arbitrary CMS pages remain missing. Verified. |
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
@@ -331,6 +332,15 @@ remaining backlog is richer interactions and deeper CMS features.
   Static publish (`pub_j8sgp111flpv`) emitted the same declarations for
   `.wfm-node_4d0j145te2ft` in the Desktop, Tablet and Phone media blocks.
 
+- Page duplicate and delete (2026-11-09): right-clicking the Home row opened a
+  page menu with Rename, Duplicate and Delete. Rename opened the inline name
+  input with "Home"; Duplicate created "Home copy" at /home with a fresh root id
+  and all 27 children, then a second copy became "Home copy copy" at /home-copy.
+  Duplicating Articles Detail produced /articles-copy/:slug with its collection
+  binding intact. Deleting active copies activated the previous page each time;
+  the final project returned to Home and Articles Detail (version 133), and the
+  model cannot delete the last page.
+
 ## Next
 
 1. More interactions.
@@ -397,3 +407,7 @@ remaining backlog is richer interactions and deeper CMS features.
 - Visual effects cover one layer blur and one backdrop blur (0-200px) plus CSS
   keyword cursors. Custom cursor images, stacked filters and other CSS filters
   are not built.
+
+- Pages support add/switch/rename/search, duplicate and delete. Design Pages,
+  page settings, templates, arbitrary CMS pages and multi-page operations are
+  not built; duplicated dynamic pages keep the same collection binding.

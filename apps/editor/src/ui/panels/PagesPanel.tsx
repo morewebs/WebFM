@@ -3,13 +3,14 @@
  *
  * The Framer pages list: a search field, a Design section whose + is out of
  * scope in this build, and the Pages section that switches the active page or
- * adds one. Page rows rename inline; there is no page-delete UI because the
- * document store exposes no page-delete action.
+ * adds one. Page rows rename inline; right-click opens Rename, Duplicate and
+ * Delete, and the last page cannot be deleted.
  */
 
 import { addPage, type PageId, updatePage } from "@webfm/model";
-import { useCallback, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useProjectStore } from "../../state/project-store";
+import { useUIStore } from "../ui-store";
 import { Icon } from "../icons";
 import "./PagesPanel.css";
 
@@ -27,6 +28,20 @@ export function PagesPanel() {
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<EditingName | null>(null);
   const cancelRenameRef = useRef<PageId | null>(null);
+  const pageRenameId = useUIStore((state) => state.pageRenameId);
+  const clearPageRename = useUIStore((state) => state.clearPageRename);
+
+  useEffect(() => {
+    if (!pageRenameId) return;
+    const page = useProjectStore
+      .getState()
+      .project?.pages.find((candidate) => candidate.id === pageRenameId);
+    if (page) {
+      cancelRenameRef.current = null;
+      setEditing({ id: page.id, value: page.name });
+    }
+    clearPageRename();
+  }, [pageRenameId, clearPageRename]);
 
   // Stable ref callback: focus and select the text the moment rename mounts.
   const focusRename = useCallback((element: HTMLInputElement | null) => {
@@ -44,6 +59,17 @@ export function PagesPanel() {
   const startRename = (pageId: PageId, name: string): void => {
     cancelRenameRef.current = null;
     setEditing({ id: pageId, value: name });
+  };
+
+  const openPageMenu = (event: MouseEvent<HTMLDivElement>, pageId: PageId): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    setActivePage(pageId);
+    useUIStore.getState().openContextMenu({
+      x: event.clientX,
+      y: event.clientY,
+      pageId,
+    });
   };
 
   const commitRename = (pageId: PageId, rawValue: string): void => {
@@ -137,6 +163,7 @@ export function PagesPanel() {
                 className={`wfm-list-row wfm-page-row${isActive ? " is-active" : ""}`}
                 onClick={() => setActivePage(page.id)}
                 onDoubleClick={() => startRename(page.id, page.name)}
+                onContextMenu={(event) => openPageMenu(event, page.id)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
