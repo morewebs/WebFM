@@ -169,9 +169,23 @@ export function constrainDelta(dx: number, dy: number, shift: boolean): CanvasPo
   return Math.abs(dx) >= Math.abs(dy) ? { x: dx, y: 0 } : { x: 0, y: dy };
 }
 
+/** Whether a resize keeps the layer aspect, from Shift or the stored lock. */
+export function keepAspectOnResize(
+  shiftKey: boolean,
+  aspectRatio: number | null | undefined,
+): boolean {
+  return (
+    shiftKey ||
+    (typeof aspectRatio === "number" &&
+      Number.isFinite(aspectRatio) &&
+      aspectRatio > 0)
+  );
+}
+
 /**
  * Resizes a rect from one of the eight handles. Coordinates are in the node's
- * parent space; `keepAspect` preserves the starting width/height ratio.
+ * parent space; `keepAspect` preserves the width/height ratio, using the
+ * explicit `lockAspect` value when supplied.
  */
 export function resizeRect(
   start: CanvasRect,
@@ -179,6 +193,7 @@ export function resizeRect(
   dx: number,
   dy: number,
   keepAspect: boolean,
+  lockAspect?: number | null,
 ): CanvasRect {
   const west = handle.includes("w");
   const east = handle.includes("e");
@@ -193,13 +208,18 @@ export function resizeRect(
   let height = bottom - top;
 
   if (keepAspect && start.width > 0 && start.height > 0) {
-    const aspect = start.width / start.height;
+    const aspect =
+      typeof lockAspect === "number" &&
+      Number.isFinite(lockAspect) &&
+      lockAspect > 0
+        ? lockAspect
+        : start.width / start.height;
     if ((west || east) && (north || south)) {
       const scaleX = width / start.width;
       const scaleY = height / start.height;
       const scale = Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY;
       width = start.width * scale;
-      height = start.height * scale;
+      height = width / aspect;
       if (west) left = right - width;
       else right = left + width;
       if (north) top = bottom - height;
@@ -865,6 +885,8 @@ interface ResizeSession {
   target: SceneTarget;
   breakpointId: string;
   nodeId: NodeId;
+  /** Aspect lock stored on the node when the gesture starts. */
+  aspectRatio: number | null;
   handle: ResizeHandle;
   startClient: CanvasPoint;
   startRect: CanvasRect;
@@ -1769,6 +1791,12 @@ export function Canvas() {
         target: currentScene.target,
         breakpointId: state.activeBreakpointId,
         nodeId,
+        aspectRatio:
+          typeof props.size.aspectRatio === "number" &&
+          Number.isFinite(props.size.aspectRatio) &&
+          props.size.aspectRatio > 0
+            ? props.size.aspectRatio
+            : null,
         handle,
         startClient: { x: event.clientX, y: event.clientY },
         startRect: {
@@ -2167,17 +2195,19 @@ export function Canvas() {
 
     if (!session.moved && distance < DRAG_THRESHOLD) return;
     session.moved = true;
+    const keepAspect = keepAspectOnResize(event.shiftKey, session.aspectRatio);
     const next = resizeRect(
       session.startRect,
       session.handle,
       clientDx / state.zoom,
       clientDy / state.zoom,
-      event.shiftKey,
+      keepAspect,
+      keepAspect ? session.aspectRatio : null,
     );
     let adjusted = next;
     let lines: SnapLine[] = [];
-    // Shift keeps the aspect ratio, so snapping is skipped for that gesture.
-    if (!event.altKey && !event.shiftKey && session.snapRect) {
+    // A locked or Shift-held aspect keeps the ratio, so snapping is skipped.
+    if (!event.altKey && !keepAspect && session.snapRect) {
       const movedLeft = next.left - session.startRect.left;
       const movedTop = next.top - session.startRect.top;
       const candidate: SnapRect = {

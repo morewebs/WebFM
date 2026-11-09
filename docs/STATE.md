@@ -455,6 +455,12 @@ Second" and
   40), and at the frame's scroll limit the wheel panned again (40 to -80).
   Probe removed and project restored (version 171).
 
+- Aspect lock on canvas (2026-11-09): set the scratch Frame to 200x100 with
+  Aspect 2, selected it and dragged the SE handle 100px on x; the frame became
+  300x150, CSS aspect-ratio stayed 2/1, and autosave persisted 300x150 with
+  aspectRatio 2 (version 173). Restoring the backup returned 143.48x40 with no
+  lock (version 174).
+
 ## Next
 
 1. More interactions.
@@ -542,8 +548,8 @@ Second" and
 - Paragraph spacing splits on blank lines only; rich text spans, lists, links
   and paragraph-level styles are not built.
 
-- Aspect ratio is edited in the Breakpoint section; canvas resize handles do not
-  yet enforce the lock.
+- Aspect ratio is edited in the Breakpoint section and enforced by canvas
+  resize handles. Auto-pin/constraints remain missing.
 
 - Preview inspect shows outlines and layer names only; it does not expose
   spacing measurements or a full developer-inspect panel.

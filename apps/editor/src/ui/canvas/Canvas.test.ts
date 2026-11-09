@@ -6,6 +6,7 @@ import {
   fitZoom,
   constrainDelta,
   isDrawTool,
+  keepAspectOnResize,
   nudgeDelta,
   GROUP_RESIZE_HANDLES,
   groupResizeValues,
@@ -87,12 +88,29 @@ describe("canvas geometry", () => {
     expect(rect.left).toBe(100);
   });
 
+  it("honors a stored aspect ratio over the start rect", () => {
+    const start = { left: 100, top: 100, width: 200, height: 50 };
+    const rect = resizeRect(start, "se", 100, 0, true, 2);
+    expect(rect.width).toBe(300);
+    expect(rect.height).toBe(150);
+    expect(rect.width / rect.height).toBeCloseTo(2);
+  });
+
   it("preserves the aspect ratio with shift", () => {
     const start = { left: 100, top: 100, width: 200, height: 100 };
     const rect = resizeRect(start, "se", 100, 0, true);
     expect(rect.width).toBe(300);
     expect(rect.height).toBe(150);
     expect(rect.width / rect.height).toBeCloseTo(2);
+  });
+
+  it("keeps the aspect with Shift or a stored ratio lock", () => {
+    expect(keepAspectOnResize(true, null)).toBe(true);
+    expect(keepAspectOnResize(false, 1.5)).toBe(true);
+    expect(keepAspectOnResize(false, null)).toBe(false);
+    expect(keepAspectOnResize(false, undefined)).toBe(false);
+    expect(keepAspectOnResize(false, 0)).toBe(false);
+    expect(keepAspectOnResize(false, Number.NaN)).toBe(false);
   });
 
   it("maps arrow keys to pixel deltas", () => {

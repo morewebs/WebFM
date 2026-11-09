@@ -95,7 +95,7 @@ outside this project's scope.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Size fixed/relative/fill/fit content/viewport | Done | Viewport emits vw/vh; min/max fields added. Fit/Fill fields show the resolved rendered size, and typing a number fixes that axis. Edge resize handles fix only the axis they move. |
-| Min/max sizing/constraints/aspect ratio | Partial | Min/max fields with clear; an Aspect field persists the width/height link, and inspector size edits keep the ratio. Auto-pin/constraints remain missing. |
+| Min/max sizing/constraints/aspect ratio | Partial | Min/max fields with clear; an Aspect field persists the width/height link, and inspector size edits and canvas resize handles keep the ratio. Auto-pin/constraints remain missing. |
 | Layout none/stack/grid; direction/gap/padding/align/justify/wrap | Done | |
 | Grid columns/rows/gaps | Done | |
 | Fill solid | Done | |
