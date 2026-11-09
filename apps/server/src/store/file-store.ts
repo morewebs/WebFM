@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { imageSize } from "image-size";
 import {
   createId,
   createProject,
@@ -26,6 +27,25 @@ import {
 
 function assertSafeId(id: string): void {
   if (!isSafeId(id)) throw new InvalidIdError(id);
+}
+
+function readImageDimensions(
+  bytes: Uint8Array,
+): { width?: number; height?: number } {
+  try {
+    const dimensions = imageSize(bytes);
+    if (
+      typeof dimensions.width === "number" &&
+      dimensions.width > 0 &&
+      typeof dimensions.height === "number" &&
+      dimensions.height > 0
+    ) {
+      return { width: dimensions.width, height: dimensions.height };
+    }
+  } catch {
+    // Unsupported or corrupt image bytes keep the asset usable without sizes.
+  }
+  return {};
 }
 
 function isInside(parent: string, candidate: string): boolean {
@@ -241,11 +261,16 @@ export class FileProjectStore implements ProjectStore, AssetStore {
     await mkdir(assetsDir, { recursive: true });
     await writeFile(storedPath, input.bytes);
 
+    const mimeType = input.mimeType || mimeFromFilename(safeName);
+    const dimensions = mimeType.startsWith("image/")
+      ? readImageDimensions(input.bytes)
+      : {};
     return {
       id: assetId,
       name: safeName,
-      mimeType: input.mimeType || mimeFromFilename(safeName),
+      mimeType,
       size: input.bytes.byteLength,
+      ...dimensions,
       url: `/api/projects/${projectId}/assets/${assetId}`,
       createdAt: new Date().toISOString(),
     };

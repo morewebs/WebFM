@@ -15,6 +15,15 @@ function bytesOf(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
+function pngBytes(): Uint8Array {
+  return new Uint8Array(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZlXQAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  );
+}
+
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("FileProjectStore", () => {
@@ -170,6 +179,26 @@ describe("FileProjectStore", () => {
 
     expect(await store.getAsset(created.id, "asset_missing")).toBeNull();
     expect(await store.getAssetPath(created.id, "asset_missing")).toBeNull();
+  });
+
+  it("records intrinsic dimensions for image uploads", async () => {
+    const created = await store.create({ name: "Images" });
+
+    const image = await store.putAsset(created.id, {
+      filename: "pixel.png",
+      mimeType: "image/png",
+      bytes: pngBytes(),
+    });
+    expect(image.width).toBe(1);
+    expect(image.height).toBe(1);
+
+    const text = await store.putAsset(created.id, {
+      filename: "notes.txt",
+      mimeType: "text/plain",
+      bytes: bytesOf("hello"),
+    });
+    expect(text.width).toBeUndefined();
+    expect(text.height).toBeUndefined();
   });
 
   it("caps asset size at 25 MB", async () => {

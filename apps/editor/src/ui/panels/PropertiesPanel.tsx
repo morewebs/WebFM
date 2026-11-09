@@ -2055,6 +2055,7 @@ interface ImageSectionProps {
 
 function ImageSection({ node, project, breakpointId }: ImageSectionProps) {
   const updateImage = useProjectStore((state) => state.updateImage);
+  const updateBox = useProjectStore((state) => state.updateBox);
   const uploadAsset = useProjectStore((state) => state.uploadAsset);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -2064,6 +2065,13 @@ function ImageSection({ node, project, breakpointId }: ImageSectionProps) {
     ? project.assets.find((candidate) => candidate.id === image.assetId)
     : undefined;
   const src = asset?.url ?? image.src;
+  const intrinsic =
+    asset?.width !== undefined &&
+    asset.width > 0 &&
+    asset.height !== undefined &&
+    asset.height > 0
+      ? { width: asset.width, height: asset.height }
+      : null;
 
   const replaceImage = async (file: File) => {
     const uploaded = await uploadAsset(file);
@@ -2094,6 +2102,25 @@ function ImageSection({ node, project, breakpointId }: ImageSectionProps) {
           if (file) void replaceImage(file);
         }}
       />
+
+      {intrinsic ? (
+        <button
+          type="button"
+          className="wfm-path-button"
+          title={`Set ${intrinsic.width} × ${intrinsic.height}`}
+          onClick={() =>
+            updateBox(node.id, {
+              size: {
+                width: { mode: "fixed", value: intrinsic.width },
+                height: { mode: "fixed", value: intrinsic.height },
+              },
+            })
+          }
+        >
+          <Icon name="image" size={14} />
+          <span>Intrinsic size</span>
+        </button>
+      ) : null}
 
       <div className="wfm-row">
         <span className="wfm-row__label">Alt</span>

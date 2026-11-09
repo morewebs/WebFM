@@ -482,6 +482,13 @@ Second" and
   border-top: 4px dashed #ff0000; border-right: 0px solid #111111;`. The
   project was restored (version 183).
 
+- Image intrinsic sizes (2026-11-09): the server records uploaded image
+  dimensions with image-size. Inserting a 120x60 SVG from Assets produced a
+  120x60 layer; resizing it to 60x30 and clicking Intrinsic size restored
+  120x60 in the canvas and the saved project (versions 187-192). Restoring the
+  project backup returned Home and Articles Detail with three original assets
+  and no test image (version 193).
+
 ## Next
 
 1. More interactions: show overlay/set variant actions, trigger conditions and

@@ -112,7 +112,7 @@ outside this project's scope.
 | Google Fonts/custom font picker | Done | Curated Google Fonts catalog works; uploaded WOFF2/WOFF/TTF/OTF files register as project families with weight/style, appear in a Custom optgroup in both pickers, and publish with @font-face. |
 | Text styles | Done | Text style control at the top of Typography: "None"/saved styles, linked badge, Detach; style edits propagate across pages and component variants. Detaching at a breakpoint freezes the resolved typography. Rich-text spans remain missing. |
 | Paragraph spacing/rich text | Partial | Paragraph spacing between blank-line paragraphs in Typography and text styles; no rich-text spans, lists or links. |
-| Image fit/position/alt/replace | Done | Intrinsic size missing. |
+| Image fit/position/alt/replace | Done | Uploads record intrinsic width/height; the Image section has an Intrinsic size action, and asset insertion preserves the image aspect. Verified. |
 | Cursor | Done | Dedicated Cursor section with a CSS keyword select (Auto, Default, Pointer, Text, Move, Grab, Grabbing, Crosshair, Not allowed); instance overrides and published CSS. |
 | Code overrides | Missing | |
 | User select | Done | Styles row with Auto/None/Text/All; instance overrides and published CSS. |

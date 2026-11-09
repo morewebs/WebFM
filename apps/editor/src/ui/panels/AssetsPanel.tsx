@@ -586,9 +586,20 @@ export function AssetsPanel() {
 
   const insertAsset = (asset: Asset): void => {
     if (!isImage(asset)) return;
+    const naturalWidth = asset.width ?? 0;
+    const naturalHeight = asset.height ?? 0;
+    const width = naturalWidth > 0 ? Math.min(naturalWidth, 400) : 400;
+    const height =
+      naturalWidth > 0 && naturalHeight > 0
+        ? Math.max(1, Math.round((naturalHeight / naturalWidth) * width))
+        : 300;
     insertNode(
       createImage({
         props: {
+          size: {
+            width: { mode: "fixed", value: width },
+            height: { mode: "fixed", value: height },
+          },
           image: {
             assetId: asset.id,
             src: asset.url,
