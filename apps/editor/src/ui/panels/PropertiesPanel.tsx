@@ -3199,6 +3199,7 @@ interface InstanceInspectorProps {
 
 function InstanceInspector({ node, project, breakpointId, target }: InstanceInspectorProps) {
   const setInstanceVariant = useProjectStore((state) => state.setInstanceVariant);
+  const replaceComponentInstance = useProjectStore((state) => state.replaceComponentInstance);
   const enterComponent = useProjectStore((state) => state.enterComponent);
   const updateInstanceStyle = useProjectStore((state) => state.updateInstanceStyle);
   const resetInstanceStyle = useProjectStore((state) => state.resetInstanceStyle);
@@ -3206,6 +3207,9 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
   const component =
     project.components.find((candidate) => candidate.id === node.componentId) ?? null;
   const missing = component === null;
+  const replacementComponents = project.components.filter(
+    (candidate) => candidate.id !== node.componentId,
+  );
   const variantId: VariantId | null = component
     ? (component.variants.find((variant) => variant.id === node.variantId)?.id ??
       component.variants.find((variant) => variant.id === component.defaultVariantId)?.id ??
@@ -3245,6 +3249,28 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
             {component?.variants.map((variant) => (
               <option key={variant.id} value={variant.id}>
                 {variant.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="wfm-row">
+          <span className="wfm-row__label">Replace</span>
+          <select
+            className="wfm-select wfm-row__grow"
+            value=""
+            aria-label="Replace component"
+            disabled={replacementComponents.length === 0}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (next) replaceComponentInstance(node.id, next);
+            }}
+          >
+            <option value="">
+              {replacementComponents.length === 0 ? "No other components" : "Replace with…"}
+            </option>
+            {replacementComponents.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {candidate.name}
               </option>
             ))}
           </select>

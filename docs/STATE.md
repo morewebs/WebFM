@@ -412,6 +412,13 @@ Second" and
   data hooks. Hovering a Text layer showed an 85 x 27 outline and "Text" label;
   clicking it selected node_y21chfc9ripa in the editor and closed Preview.
 
+- Component replacement (2026-11-09): selected the Frame instance, replaced it
+  with Variant Probe; Main changed to Variant Probe, the variant list switched
+  to Default/Variant B, and the canvas showed "Component defaultInside" while
+  width/height stayed 450 x 300. Replacing back with Frame restored the
+  original content, component id, Default variant and empty property values
+  (version 160).
+
 ## Next
 
 1. More interactions.
@@ -504,3 +511,6 @@ Second" and
 
 - Preview inspect shows outlines and layer names only; it does not expose
   spacing measurements or a full developer-inspect panel.
+
+- Replacing a component preserves the instance box and style overrides and
+  clears property values; unlink-to-frame and update badges are not built.

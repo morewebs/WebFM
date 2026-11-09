@@ -33,6 +33,7 @@ import {
   removeNode,
   removePage,
   removeTextStyle,
+  replaceComponentInstance,
   renameNode,
   renameProject,
   setNodeLocked,
@@ -1581,6 +1582,69 @@ describe("wrapping", () => {
       unwrapNode(draft, { pageId, nodeId: frameId });
     });
     expect(unwrapped.project.pages[0]!.root.children.map((node) => node.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("component instance replacement", () => {
+  it("replaces the component and keeps the box and responsive values", () => {
+    const fixture = componentFixture();
+    const second = run(fixture.project, (draft) => {
+      insertNode(draft, {
+        pageId: fixture.pageId,
+        parentId: fixture.rootId,
+        node: createFrame({
+          id: "badge",
+          name: "Badge",
+          children: [createText({ id: "badge_label", content: "Badge" })],
+        }),
+      });
+      return createComponentFromNode(draft, {
+        pageId: fixture.pageId,
+        nodeId: "badge",
+        name: "Badge",
+      });
+    });
+    const created = second.result;
+    if (!created) throw new Error("Second component was not created.");
+
+    const before = getNode(fixture.project, fixture.instanceId);
+    if (before.type !== "componentInstance") throw new Error("Expected the instance");
+    const beforeBase = structuredClone(before.responsive.base);
+
+    const replaced = run(second.project, (draft) =>
+      replaceComponentInstance(
+        draft,
+        { pageId: fixture.pageId, nodeId: fixture.instanceId },
+        created.componentId,
+      ),
+    );
+    const instance = getNode(replaced.project, fixture.instanceId);
+    if (instance.type !== "componentInstance") throw new Error("Expected the instance");
+    expect(instance.componentId).toBe(created.componentId);
+    expect(instance.variantId).toBe(created.variantId);
+    expect(instance.name).toBe("Badge");
+    expect(instance.propertyValues).toEqual({});
+    expect(instance.responsive.base.size).toEqual(beforeBase.size);
+    expect(instance.responsive.base.position).toEqual(beforeBase.position);
+
+    expect(() =>
+      run(second.project, (draft) =>
+        replaceComponentInstance(
+          draft,
+          { pageId: fixture.pageId, nodeId: fixture.rootId },
+          created.componentId,
+        ),
+      ),
+    ).toThrow(/component instance/);
+    expect(() =>
+      run(second.project, (draft) =>
+        replaceComponentInstance(
+          draft,
+          { pageId: fixture.pageId, nodeId: fixture.instanceId },
+          "component_missing",
+        ),
+      ),
+    ).toThrow(/not found/);
   });
 });
 

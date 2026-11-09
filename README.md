@@ -34,7 +34,8 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
   shadow, rotation, blend modes, blur, backdrop blur, opacity, overflow, cursor
   and user select, with responsive overrides.
 - Components: create from a layer, instances, master editing, variants,
-  property controls with instance overrides, and default variants.
+  property controls with instance overrides, replace with another component,
+  and default variants.
 - Code components: Assets -> Code with a live code-file editor, server-side TSX
   compilation with Framer-style property controls, and a self-contained
   published runtime.

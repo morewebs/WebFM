@@ -91,6 +91,7 @@ import {
   type StyleProps,
   setCodeComponentPropertyValue as setCodeComponentPropertyValueOperation,
   setCollectionItemValue as setCollectionItemValueOperation,
+  replaceComponentInstance as replaceComponentInstanceOperation,
   setInstanceVariant as setInstanceVariantOperation,
   setNodeCmsBinding as setNodeCmsBindingOperation,
   setNodeLocked,
@@ -315,6 +316,11 @@ export interface ProjectStoreState {
   addComponentVariant(): VariantId | null;
   setEditingVariant(variantId: VariantId): void;
   setInstanceVariant(nodeId: NodeId, variantId: VariantId): void;
+  replaceComponentInstance(
+    nodeId: NodeId,
+    componentId: ComponentId,
+    variantId?: VariantId,
+  ): void;
   renameComponentVariant(variantId: VariantId, name: string): void;
   renameComponent(componentId: ComponentId, name: string): void;
   /**
@@ -1567,6 +1573,19 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         if (!scene) return;
         applyRecipe("Set instance variant", (draft) => {
           setInstanceVariantOperation(draft, withTarget(scene.target, { nodeId }), variantId);
+        });
+      },
+
+      replaceComponentInstance(nodeId, componentId, variantId) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Replace component", (draft) => {
+          replaceComponentInstanceOperation(
+            draft,
+            withTarget(scene.target, { nodeId }),
+            componentId,
+            variantId,
+          );
         });
       },
 

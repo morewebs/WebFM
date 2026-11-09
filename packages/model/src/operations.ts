@@ -1324,6 +1324,31 @@ export function setInstanceVariant(
   node.variantId = variantId;
 }
 
+/**
+ * Replaces an instance's component while keeping its box, responsive values
+ * and style overrides. Property values are cleared for the new component.
+ */
+export function replaceComponentInstance(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  componentId: ComponentId,
+  variantId?: VariantId,
+): void {
+  const node = getTargetNodeOrThrow(draft, location, location.nodeId);
+  if (node.type !== "componentInstance") {
+    throw new Error(`Node "${location.nodeId}" is a ${node.type}; expected a component instance.`);
+  }
+  const { component, variant } = resolveVariantOrThrow(draft, componentId, variantId);
+  if (node.componentId === componentId) {
+    if (variantId !== undefined) node.variantId = variant.id;
+    return;
+  }
+  node.componentId = component.id;
+  node.variantId = variant.id;
+  node.propertyValues = {};
+  node.name = component.name;
+}
+
 export function setInstancePropertyValue(
   draft: Draft<Project>,
   location: NodeLocation,
