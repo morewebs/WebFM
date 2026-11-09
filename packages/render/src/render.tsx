@@ -458,14 +458,18 @@ export function renderNode(node: SceneNode, project: Project, options: RenderOpt
 /**
  * The shared page renderer. In editor mode every element carries inline styles
  * and `data-node-*` attributes; in publish mode it carries only stable classes,
- * leaving all styling to `buildPageCss`.
+ * leaving node styling to `buildPageCss`. The page fill is inlined in both
+ * modes so a per-page background survives the shared publish stylesheet.
  */
 export function PageView({ project, page, options }: PageViewProps): ReactElement {
   const resolveAssetUrl = createAssetUrlResolver(project, options);
+  const fillStyles = resolveFillStyles(page.background, resolveAssetUrl);
   const pageStyle: CSSProperties | undefined =
     options.mode === "editor"
-      ? { position: "relative", ...resolveFillStyles(page.background, resolveAssetUrl) }
-      : undefined;
+      ? { position: "relative", ...fillStyles }
+      : page.background
+        ? { backgroundColor: "transparent", ...fillStyles }
+        : { background: "none" };
 
   return (
     <div className="wfm-page" style={pageStyle}>

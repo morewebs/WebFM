@@ -89,6 +89,25 @@ describe("PageView markup", () => {
     expect(html).not.toContain("<html");
   });
 
+  it("inlines the page background in publish mode", () => {
+    const { project, page } = projectWith();
+    page.background = { type: "solid", color: "#112233", opacity: 0.5 };
+
+    const html = renderPageToHtml(project, page, PUBLISH);
+
+    expect(html).toContain('class="wfm-page"');
+    expect(html).toContain("background-color:rgba(17, 34, 51, 0.5)");
+  });
+
+  it("resets a cleared page background in publish mode", () => {
+    const { project, page } = projectWith();
+    page.background = null;
+
+    const html = renderPageToHtml(project, page, PUBLISH);
+
+    expect(html).toContain("background:none");
+  });
+
   it("keeps hard line breaks in editor and publish markup", () => {
     const headline = createText({ id: "node_lines", name: "Lines", content: "First\nSecond" });
     const { project, page } = projectWith([headline]);
@@ -119,7 +138,7 @@ describe("PageView markup", () => {
     expect(html).toContain("Hello WebFM");
     expect(html).toContain(`class="${nodeClassName("node_hello")}"`);
     expect(html).not.toContain("data-node-id");
-    expect(html).not.toContain("style=");
+    expect(html).not.toMatch(/class="wfm-node_[^"]*" style=/);
   });
 
   it("omits invisible nodes but renders locked nodes", () => {

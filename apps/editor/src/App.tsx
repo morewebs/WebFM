@@ -7,6 +7,7 @@ import { Canvas } from "./ui/canvas/Canvas";
 import { CodeEditorDialog } from "./ui/code/CodeEditorDialog";
 import { CmsView } from "./ui/cms/CmsView";
 import { SettingsView } from "./ui/settings/SettingsView";
+import { PageSettingsDialog } from "./ui/dialogs/PageSettingsDialog";
 import { PublishDialog } from "./ui/dialogs/PublishDialog";
 import { ensureProjectFonts } from "./ui/fonts";
 import { ContextMenu } from "./ui/menus/ContextMenu";
@@ -39,6 +40,7 @@ export function App() {
   const publishOpen = useUIStore((state) => state.publishOpen);
   const previewOpen = useUIStore((state) => state.previewOpen);
   const codeEditor = useUIStore((state) => state.codeEditor);
+  const pageSettingsId = useUIStore((state) => state.pageSettingsId);
   const mainView = useUIStore((state) => state.mainView);
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -184,6 +186,7 @@ export function App() {
       {publishOpen ? <PublishDialog /> : null}
       {previewOpen ? <Preview /> : null}
       {codeEditor ? <CodeEditorDialog /> : null}
+      {pageSettingsId ? <PageSettingsDialog /> : null}
     </div>
   );
 }

@@ -24,7 +24,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Editor shell | done | Exact Framer 3.0 geometry (51px top bar, 260px panels), extracted Inter UI font and chrome SVGs. |
 | Canvas | done | Select, move, resize, text edit, draw tools, zoom/pan, breakpoint bar states, component stage and bar. |
 | Panels | done | Layers (component breadcrumb, instance purple accent, Create/Edit component), Pages, Assets (Components, Colors, Text styles, Images), Properties (instance inspector), Insert, menus, Publish dialog, Preview. |
-| Pages | done (core) | Add/switch/rename/search, right-click Rename/Duplicate/Delete; duplicate deep-copies with fresh node, effect and guide ids and unique name/path, including dynamic CMS pages; the last page cannot be deleted and deleting the active page activates a neighbour. Page settings/templates/arbitrary CMS pages remain missing. Verified. |
+| Pages | done (core) | Add/switch/rename/search; page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path and solid background/opacity; duplicates deep-copy with fresh node, effect and guide ids and unique name/path, including dynamic CMS pages; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Templates and arbitrary CMS pages remain missing. Verified. |
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
@@ -341,6 +341,16 @@ remaining backlog is richer interactions and deeper CMS features.
   the final project returned to Home and Articles Detail (version 133), and the
   model cannot delete the last page.
 
+- Page settings (2026-11-09): the page menu opened a modal with Name, Path and
+  solid Background/Opacity. Duplicating Home and opening settings showed the
+  copy values; saving "Settings Probe" at /settings-probe with #112233 at 0.5
+  updated the row and canvas to rgba(17, 34, 51, 0.5), and autosave persisted
+  the background. Cancel after editing the name left it unchanged. Static
+  publish emitted settings-probe/index.html and inlined the page fill
+  (`background-color:rgba(17, 34, 51, 0.5)`) while Home kept
+  `background-color:#ffffff`; the probe was then deleted and the project
+  returned to Home and Articles Detail (version 136).
+
 ## Next
 
 1. More interactions.
@@ -408,6 +418,9 @@ remaining backlog is richer interactions and deeper CMS features.
   keyword cursors. Custom cursor images, stacked filters and other CSS filters
   are not built.
 
-- Pages support add/switch/rename/search, duplicate and delete. Design Pages,
-  page settings, templates, arbitrary CMS pages and multi-page operations are
+- Pages support add/switch/rename/search, page settings, duplicate and delete.
+  Design Pages, templates, arbitrary CMS pages and multi-page operations are
   not built; duplicated dynamic pages keep the same collection binding.
+
+- Page settings edits name, path and solid backgrounds only; gradients, images,
+  page-level code and arbitrary CMS page creation are not exposed.

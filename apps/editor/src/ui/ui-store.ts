@@ -41,6 +41,8 @@ interface UIState {
   contextMenu: ContextMenuState | null;
   /** Page whose inline rename should open; consumed by the Pages panel. */
   pageRenameId: PageId | null;
+  /** Page open in the page settings modal. */
+  pageSettingsId: PageId | null;
   /** Editor rulers around the canvas. Off by default, like Framer. */
   rulersVisible: boolean;
   /** Page guides drawn on the canvas. On by default, like Framer. */
@@ -79,6 +81,8 @@ interface UIState {
   closeContextMenu(): void;
   requestPageRename(pageId: PageId): void;
   clearPageRename(): void;
+  openPageSettings(pageId: PageId): void;
+  closePageSettings(): void;
   closeMenus(): void;
 }
 
@@ -95,6 +99,7 @@ export const useUIStore = create<UIState>()((set) => ({
   zoomMenuOpen: false,
   contextMenu: null,
   pageRenameId: null,
+  pageSettingsId: null,
   rulersVisible: false,
   guidesVisible: true,
   selectedSize: null,
@@ -119,13 +124,15 @@ export const useUIStore = create<UIState>()((set) => ({
   setSelectedSize: (selectedSize) => set({ selectedSize }),
   openCodeEditor: (codeComponentId = null) => set({ codeEditor: { codeComponentId } }),
   closeCodeEditor: () => set({ codeEditor: null }),
-  setMainView: (mainView) => set({ mainView, contextMenu: null }),
+  setMainView: (mainView) => set({ mainView, contextMenu: null, pageSettingsId: null }),
   setActiveCollection: (activeCollectionId) => set({ activeCollectionId }),
   setCmsItemId: (cmsItemId) => set({ cmsItemId }),
   openContextMenu: (contextMenu) => set({ contextMenu }),
   closeContextMenu: () => set({ contextMenu: null }),
   requestPageRename: (pageRenameId) => set({ pageRenameId }),
   clearPageRename: () => set({ pageRenameId: null }),
+  openPageSettings: (pageSettingsId) => set({ pageSettingsId }),
+  closePageSettings: () => set({ pageSettingsId: null }),
   closeMenus: () =>
     set({
       mainMenuOpen: false,

@@ -307,7 +307,7 @@ describe("component instance placement", () => {
 
     expect(html).toContain(`class="${nodeClassName("node_instance")}"`);
     expect(html).toContain("Default label");
-    expect(html).not.toContain("style=");
+    expect(html).not.toMatch(/class="wfm-node_[^"]*" style=/);
     expect(instanceRule).toContain("width: 320px");
     expect(instanceRule).toContain("height: 180px");
     expect(instanceRule).toContain("left: 40px");

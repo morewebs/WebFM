@@ -373,6 +373,10 @@ export function ContextMenu() {
   const buildPageEntries = (target: Page): MenuEntry[] => {
     const lastPage = (project?.pages.length ?? 0) <= 1;
     return [
+      menuItem("Page settings…", {
+        run: run(() => useUIStore.getState().openPageSettings(target.id)),
+      }),
+      menuSeparator,
       menuItem("Rename", {
         shortcut: "Ctrl+R",
         run: run(() => useUIStore.getState().requestPageRename(target.id)),
