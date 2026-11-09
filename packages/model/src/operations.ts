@@ -844,6 +844,7 @@ const INTERACTION_TRIGGERS: readonly InteractionTrigger[] = [
   "scroll",
   "hover",
   "tap",
+  "loop",
 ];
 const INTERACTION_EFFECTS: readonly InteractionEffect[] = ["fade", "slide", "scale"];
 const INTERACTION_DIRECTIONS: readonly InteractionDirection[] = ["up", "down", "left", "right"];

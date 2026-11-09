@@ -1,12 +1,13 @@
 # Interactions (effects)
 
-**Status: built and verified 2026-11-07.** Appear/Hover/Tap with Fade/Slide/
-Scale, duration, delay and easing are editable in the Effects section; Preview
-plays them and the static exporter emits the same CSS.
+**Status: built and verified 2026-11-09.** Appear/Hover/Tap/Scroll/Loop with
+Fade/Slide/Scale, duration, delay and easing are editable in the Effects
+section; Preview plays them and the static exporter emits the same CSS.
 
-This slice implements the first Framer-style effects on any node: **Appear**,
-**Hover** and **Tap** with **Fade**, **Slide** and **Scale**, plus duration,
-delay and easing. Scroll, drag, loop and custom code effects are out of scope.
+This slice implements the Framer-style effects on any node: **Appear**,
+**Hover**, **Tap**, **Scroll** and **Loop** with **Fade**, **Slide** and
+**Scale**, plus duration, delay and easing. Press, drag and custom code effects
+remain out of scope.
 
 ## Model
 
@@ -44,9 +45,9 @@ Validate duration 0..10000 and delay 0..10000; unknown ids throw.
 The Style panel's existing **Effects** section becomes functional (the
 placeholder note goes away):
 
-- `+` menu offers **Appear**, **Hover**, **Tap**. Adding one creates a row with
-  sensible defaults: Fade (appear), Scale (hover), Scale (tap), 300ms, 0ms,
-  ease.
+- `+` menu offers **Appear**, **Scroll**, **Hover**, **Tap**, **Loop**. Adding
+  one creates a row with sensible defaults: Fade (appear/scroll), Scale
+  (hover/tap/loop), 300ms (loop: 2000ms), 0ms, ease.
 - Each row: trigger select, effect select, direction select (only for slide),
   duration and delay number fields (ms), easing select, remove ×.
 - Rows write through `applyRecipe` against the active page/component target.
@@ -74,6 +75,16 @@ placeholder note goes away):
   on the instance wrapper's class and is emitted with that node's CSS.
 - Publish HTML/markup is unchanged; only CSS is added.
 
+## Loop effects
+
+- The Loop trigger reuses Fade, Slide and Scale and emits one `@keyframes` block
+  pulsing from the layer's base state to a target (fade 0.6, slide 8px, scale
+  1.03) with `infinite alternate`.
+- One animation owns the node: Scroll wins over Loop, and Loop wins over Appear.
+- `prefers-reduced-motion: reduce` disables the loop animation.
+- Verified in Preview (computed `animationName`, 2s, infinite, alternate,
+  `playState: running`) and in the published `styles.css`.
+
 ## Implementation notes
 
 - CSS uses the first interaction per trigger. Multiple interactions of other
@@ -84,7 +95,8 @@ placeholder note goes away):
 - The editor canvas shows the final design state; Preview and published pages
   animate.
 - Interactions live on the node wrapper, including component instances.
-- Scroll, drag, loop, custom easing and multiple effects per trigger are out.
+- Press, drag, custom easing and multiple effects per trigger are out.
+  Scroll and Loop are built; one animation slot means scroll > loop > appear.
 
 ## Acceptance
 

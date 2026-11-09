@@ -3189,6 +3189,7 @@ const EFFECT_TRIGGERS: ReadonlyArray<EffectOption<InteractionTrigger>> = [
   { value: "scroll", label: "Scroll" },
   { value: "hover", label: "Hover" },
   { value: "tap", label: "Tap" },
+  { value: "loop", label: "Loop" },
 ];
 
 const EFFECT_KINDS: ReadonlyArray<EffectOption<InteractionEffect>> = [
@@ -3217,6 +3218,7 @@ const EFFECT_DEFAULTS: Record<InteractionTrigger, InteractionEffect> = {
   scroll: "fade",
   hover: "scale",
   tap: "scale",
+  loop: "scale",
 };
 
 const MAX_EFFECT_TIME = 10000;
@@ -3292,7 +3294,7 @@ interface EffectsSectionProps {
 }
 
 /**
- * Ordered Appear/Scroll/Hover/Tap effects for one node. Every write goes
+ * Ordered Appear/Scroll/Hover/Tap/Loop effects for one node. Every write goes
  * through `applyRecipe` so undo, autosave and the publish CSS see it. Number
  * fields commit on blur/Enter, so a typed duration is one history entry.
  */
@@ -3307,7 +3309,7 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
         trigger,
         effect: EFFECT_DEFAULTS[trigger],
         direction: "down",
-        duration: 300,
+        duration: trigger === "loop" ? 2000 : 300,
         delay: 0,
         easing: "ease",
       });
@@ -3329,7 +3331,7 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
   return (
     <Section title="Effects" add={<EffectsAddMenu onAdd={addEffect} />}>
       {interactions.length === 0 ? (
-        <p className="wfm-pp__note">No effects yet. Use + to add an appear, scroll, hover or tap effect.</p>
+        <p className="wfm-pp__note">No effects yet. Use + to add an appear, scroll, hover, tap or loop effect.</p>
       ) : (
         <div className="wfm-pp__effect-list">
           {interactions.map((interaction) => (

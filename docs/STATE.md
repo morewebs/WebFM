@@ -7,7 +7,7 @@ Living record. Update after every integrated milestone. Dates are absolute.
 ## Current milestone
 
 The core editor, component slice (including instance style overrides),
-interactions (Appear/Hover/Tap/Scroll), guides/snapping and linked color/text
+interactions (Appear/Hover/Tap/Scroll/Loop), guides/snapping and linked color/text
 styles are built. Code components and the CMS core are built and verified; the
 remaining backlog is richer interactions, publish class scoping and deeper CMS
 features.
@@ -40,7 +40,7 @@ features.
 | Alignment | done | 8 align/distribute actions for free-layout siblings; buttons + Alt shortcuts; verified. Text layers auto-rename on content edit. |
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
-| Interactions | done | Appear/Hover/Tap with fade/slide/scale, duration, delay and easing; Preview and publish CSS; verified. |
+| Interactions | done | Appear/Hover/Tap/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. File picker handoff blocked by a Chrome extension setting. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
@@ -265,11 +265,17 @@ features.
   resetting fell back to "Component default". Model and renderer tests cover
   the instance > variant > component cascade, variant cloning and property
   removal.
+- Loop effects (2026-11-09): adding Loop to the Star layer from the Effects +
+  menu created a Scale loop with a 2000 ms default. Preview reported
+  animationName wfm-interaction_xixd0kcwg3ln-loop, 2s, infinite, alternate and
+  playState running; the published styles.css carried the same animation and
+  @keyframes blocks. Scroll/loop/appear precedence and reduced motion are
+  covered by renderer tests.
 
 ## Next
 
 1. Publish class scoping; more interactions.
-2. More interaction triggers (drag/loop) and effect types; multiple effects per
+2. More interaction triggers (press/drag) and effect types; multiple effects per
    trigger; scroll-linked transforms and parallax.
 3. Cloud/auth design discussion (deferred).
 

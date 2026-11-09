@@ -92,7 +92,7 @@ function childContext(props: BoxProps): StyleContext {
 /** CSS-safe keyframes name for an interaction animation. */
 function animationName(
   interactionId: string,
-  kind: "appear" | "scroll",
+  kind: "appear" | "scroll" | "loop",
   breakpointId?: string,
 ): string {
   const safe = interactionId.trim().replace(/[^a-zA-Z0-9_-]+/g, "-");
@@ -138,6 +138,10 @@ function appearAnimation(interaction: Interaction, breakpointId?: string): strin
   return `${animationName(interaction.id, "appear", breakpointId)} ${interaction.duration}ms ${interaction.easing} ${interaction.delay}ms both`;
 }
 
+function loopAnimation(interaction: Interaction, breakpointId?: string): string {
+  return `${animationName(interaction.id, "loop", breakpointId)} ${interaction.duration}ms ${interaction.easing} ${interaction.delay}ms infinite alternate`;
+}
+
 function scrollAnimation(interaction: Interaction, breakpointId?: string): string {
   // `backwards` covers the delay without leaving the finished animation
   // filling opacity/transform forever, which would pin :hover/:active.
@@ -149,10 +153,12 @@ function stylesWithInteractions(entry: StyleEntry, breakpointId?: string): CSSPr
   const styles: CSSProperties = { ...entry.styles };
 
   const appear = firstInteraction(entry.interactions, "appear");
-  // Scroll has its own reveal animation; a node carrying both uses scroll and
-  // must not have the appear animation overwritten (or compete) on reveal.
+  // Scroll has its own reveal animation, and loop pulses forever; one animation
+  // owns the slot. Scroll wins, then loop, then appear.
   const scroll = firstInteraction(entry.interactions, "scroll");
-  if (appear && !scroll) styles.animation = appearAnimation(appear, breakpointId);
+  const loop = firstInteraction(entry.interactions, "loop");
+  if (!scroll && loop) styles.animation = loopAnimation(loop, breakpointId);
+  else if (appear && !scroll) styles.animation = appearAnimation(appear, breakpointId);
 
   // One transition covers both properties; hover wins when both are present.
   const transition =
@@ -210,6 +216,43 @@ function appearKeyframes(
   }
 
   return `@keyframes ${animationName(interaction.id, "appear", breakpointId)} {\n  from { ${styleToCss(from)} }\n  to { ${styleToCss(to)} }\n}`;
+}
+
+/** One keyframes block pulsing from the base state to the loop target. */
+function loopKeyframes(
+  interaction: Interaction,
+  base: CSSProperties,
+  breakpointId?: string,
+): string {
+  const transform = baseTransform(base);
+  const from: CSSProperties = { opacity: baseOpacity(base) };
+  if (transform) from.transform = transform;
+
+  let to: CSSProperties;
+  switch (interaction.effect) {
+    case "fade":
+      to = {
+        opacity: baseOpacity(base) < 1 ? Number((baseOpacity(base) * 0.6).toFixed(3)) : 0.6,
+      };
+      if (transform) to.transform = transform;
+      break;
+    case "slide": {
+      const offset = slideTransform(interaction.direction, 8);
+      to = {
+        opacity: baseOpacity(base),
+        transform: transform ? `${offset} ${transform}` : offset,
+      };
+      break;
+    }
+    case "scale":
+      to = {
+        opacity: baseOpacity(base),
+        transform: transform ? `scale(1.03) ${transform}` : "scale(1.03)",
+      };
+      break;
+  }
+
+  return `@keyframes ${animationName(interaction.id, "loop", breakpointId)} {\n  from { ${styleToCss(from)} }\n  to { ${styleToCss(to)} }\n}`;
 }
 
 /** The state a scroll layer starts in before it enters the viewport. */
@@ -373,6 +416,12 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
         rule(`.${entry.className}:active`, interactionStateStyles(tap, entry.styles, true)),
       );
     }
+    const loop = firstInteraction(entry.interactions, "loop");
+    if (loop) {
+      rules.push(
+        `@media (prefers-reduced-motion: reduce) {\n  ${rule(`.${entry.className}`, { animation: "none" })}\n}`,
+      );
+    }
     rules.push(...scrollRules(entry, breakpointId));
   }
   return rules.filter(Boolean).join("\n");
@@ -392,6 +441,11 @@ function keyframesForEntries(entries: StyleEntry[], breakpointId?: string): stri
     if (scroll && !seen.has(`scroll:${scroll.id}`)) {
       seen.add(`scroll:${scroll.id}`);
       blocks.push(scrollKeyframes(scroll, entry.styles, breakpointId));
+    }
+    const loop = firstInteraction(entry.interactions, "loop");
+    if (loop && !scroll && !seen.has(`loop:${loop.id}`)) {
+      seen.add(`loop:${loop.id}`);
+      blocks.push(loopKeyframes(loop, entry.styles, breakpointId));
     }
   }
   return blocks;

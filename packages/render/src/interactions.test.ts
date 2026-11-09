@@ -431,3 +431,60 @@ describe("interaction scroll effects", () => {
     expect(css).not.toContain("data-wfm-scroll");
   });
 });
+
+describe("interaction loop effects", () => {
+  it("emits an infinite alternate pulse animation", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [
+      effect({
+        id: "i_loop",
+        trigger: "loop",
+        effect: "scale",
+        duration: 2000,
+        delay: 0,
+        easing: "ease",
+      }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).toContain("@keyframes wfm-i_loop-loop");
+    expect(css).toContain("from { opacity: 1; }");
+    expect(css).toContain("to { opacity: 1; transform: scale(1.03); }");
+    expect(css).toContain(
+      "animation: wfm-i_loop-loop 2000ms ease 0ms infinite alternate;",
+    );
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("animation: none;");
+  });
+
+  it("composes the base transform into both loop keyframes", () => {
+    const card = createFrame({ id: "node_card", props: { style: { rotate: 15 } } });
+    card.interactions = [
+      effect({
+        id: "i_loop",
+        trigger: "loop",
+        effect: "slide",
+        direction: "left",
+        duration: 1000,
+      }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).toContain("from { opacity: 1; transform: rotate(15deg); }");
+    expect(css).toContain(
+      "to { opacity: 1; transform: translate3d(8px, 0, 0) rotate(15deg); }",
+    );
+  });
+
+  it("lets scroll own the animation slot over loop", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [
+      effect({ id: "i_scroll", trigger: "scroll", effect: "fade" }),
+      effect({ id: "i_loop", trigger: "loop", effect: "scale" }),
+    ];
+    const css = cssFor([card]);
+
+    expect(css).not.toContain("@keyframes wfm-i_loop-loop");
+    expect(css).toContain("@keyframes wfm-i_scroll-scroll");
+  });
+});
