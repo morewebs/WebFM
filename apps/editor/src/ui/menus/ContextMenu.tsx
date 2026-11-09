@@ -371,7 +371,8 @@ export function ContextMenu() {
   };
 
   const buildPageEntries = (target: Page): MenuEntry[] => {
-    const lastPage = (project?.pages.length ?? 0) <= 1;
+    const sitePages = (project?.pages ?? []).filter((page) => page.kind !== "design");
+    const lastPage = target.kind !== "design" && sitePages.length <= 1;
     return [
       menuItem("Page settings…", {
         run: run(() => useUIStore.getState().openPageSettings(target.id)),

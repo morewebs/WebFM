@@ -185,6 +185,7 @@ export const staticAdapter: PublishAdapter = {
 
     let documentCount = 0;
     for (const page of project.pages) {
+      if (page.kind === "design") continue;
       for (const target of pageTargets(page, project)) {
         const filePath = uniquePagePath(target.path, usedPaths);
         const depth = routeDepth(target.path);

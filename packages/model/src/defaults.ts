@@ -21,6 +21,7 @@ import type {
   LayoutProps,
   NodeConstraints,
   Page,
+  PageKind,
   Project,
   Responsive,
   SceneNode,
@@ -571,6 +572,7 @@ export interface CreatePageOptions {
   root?: FrameNode;
   background?: Fill | null;
   breakpoints?: Breakpoint[];
+  kind?: PageKind;
 }
 
 export function createPage(options: CreatePageOptions = {}): Page {
@@ -595,6 +597,7 @@ export function createPage(options: CreatePageOptions = {}): Page {
     name,
     path: options.path ?? "/",
     background: options.background === undefined ? defaultFill() : options.background,
+    ...(options.kind === "design" ? { kind: "design" as const } : {}),
     root,
     guides: [],
   };

@@ -7,7 +7,7 @@
  * Delete, and the last page cannot be deleted.
  */
 
-import { addPage, type PageId, updatePage } from "@webfm/model";
+import { addPage, type Page, type PageId, updatePage } from "@webfm/model";
 import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useProjectStore } from "../../state/project-store";
 import { useUIStore } from "../ui-store";
@@ -53,8 +53,10 @@ export function PagesPanel() {
   const pages = project?.pages ?? [];
   const collections = project?.collections ?? [];
   const needle = query.trim().toLowerCase();
-  const visiblePages =
+  const matchingPages =
     needle.length === 0 ? pages : pages.filter((page) => page.name.toLowerCase().includes(needle));
+  const visibleDesignPages = matchingPages.filter((page) => page.kind === "design");
+  const visiblePages = matchingPages.filter((page) => page.kind !== "design");
 
   const startRename = (pageId: PageId, name: string): void => {
     cancelRenameRef.current = null;
@@ -95,12 +97,70 @@ export function PagesPanel() {
     setEditing((current) => (current?.id === pageId ? null : current));
   };
 
-  const addNewPage = (): void => {
+  const addNewPage = (kind: "page" | "design" = "page"): void => {
     const created: { id: PageId | null } = { id: null };
-    applyRecipe("Add page", (draft) => {
-      created.id = addPage(draft);
+    const design = kind === "design";
+    applyRecipe(design ? "Add design page" : "Add page", (draft) => {
+      created.id = addPage(draft, design ? { kind: "design" } : {});
     });
     if (created.id) setActivePage(created.id);
+  };
+
+  const renderPageRow = (page: Page) => {
+    const isActive = page.id === activePageId;
+    const isEditing = editing?.id === page.id;
+    const collection = page.collectionId
+      ? collections.find((candidate) => candidate.id === page.collectionId)
+      : undefined;
+    return (
+      <div
+        key={page.id}
+        role="option"
+        aria-selected={isActive}
+        tabIndex={0}
+        className={`wfm-list-row wfm-page-row${isActive ? " is-active" : ""}`}
+        onClick={() => setActivePage(page.id)}
+        onDoubleClick={() => startRename(page.id, page.name)}
+        onContextMenu={(event) => openPageMenu(event, page.id)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            setActivePage(page.id);
+          }
+        }}
+      >
+        <span className="wfm-page-row__lead" />
+        <Icon name="page" size={16} className="wfm-page-row__glyph" />
+        {isEditing ? (
+          <input
+            className="wfm-page-row__rename"
+            value={editing.value}
+            ref={focusRename}
+            aria-label="Page name"
+            onClick={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
+            onChange={(event) => setEditing({ id: page.id, value: event.target.value })}
+            onBlur={() => commitRename(page.id, editing.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.stopPropagation();
+                commitRename(page.id, editing.value);
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                cancelRename(page.id);
+              }
+            }}
+          />
+        ) : (
+          <>
+            <span className="wfm-list-row__name">{collection?.name ?? page.name}</span>
+            {collection ? <span className="wfm-badge">CMS</span> : null}
+          </>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -124,11 +184,14 @@ export function PagesPanel() {
           <button
             type="button"
             className="wfm-panel-add wfm-pages__add"
-            title="Design Pages is not in this build"
-            disabled
+            title="Add design page"
+            onClick={() => addNewPage("design")}
           >
             <Icon name="plus" size={14} />
           </button>
+        </div>
+        <div className="wfm-page-rows" role="listbox" aria-label="Design pages">
+          {visibleDesignPages.map(renderPageRow)}
         </div>
       </section>
 
@@ -141,69 +204,14 @@ export function PagesPanel() {
             type="button"
             className="wfm-panel-add wfm-pages__add"
             title="Add page"
-            onClick={addNewPage}
+            onClick={() => addNewPage()}
           >
             <Icon name="plus" size={14} />
           </button>
         </div>
 
         <div className="wfm-page-rows" role="listbox" aria-label="Pages">
-          {visiblePages.map((page) => {
-            const isActive = page.id === activePageId;
-            const isEditing = editing?.id === page.id;
-            const collection = page.collectionId
-              ? collections.find((candidate) => candidate.id === page.collectionId)
-              : undefined;
-            return (
-              <div
-                key={page.id}
-                role="option"
-                aria-selected={isActive}
-                tabIndex={0}
-                className={`wfm-list-row wfm-page-row${isActive ? " is-active" : ""}`}
-                onClick={() => setActivePage(page.id)}
-                onDoubleClick={() => startRename(page.id, page.name)}
-                onContextMenu={(event) => openPageMenu(event, page.id)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setActivePage(page.id);
-                  }
-                }}
-              >
-                <span className="wfm-page-row__lead" />
-                <Icon name="page" size={16} className="wfm-page-row__glyph" />
-                {isEditing ? (
-                  <input
-                    className="wfm-page-row__rename"
-                    value={editing.value}
-                    ref={focusRename}
-                    aria-label="Page name"
-                    onClick={(event) => event.stopPropagation()}
-                    onDoubleClick={(event) => event.stopPropagation()}
-                    onChange={(event) => setEditing({ id: page.id, value: event.target.value })}
-                    onBlur={() => commitRename(page.id, editing.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        commitRename(page.id, editing.value);
-                      } else if (event.key === "Escape") {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        cancelRename(page.id);
-                      }
-                    }}
-                  />
-                ) : (
-                  <>
-                    <span className="wfm-list-row__name">{collection?.name ?? page.name}</span>
-                    {collection ? <span className="wfm-badge">CMS</span> : null}
-                  </>
-                )}
-              </div>
-            );
-          })}
+          {visiblePages.map(renderPageRow)}
         </div>
       </section>
     </div>

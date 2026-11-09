@@ -74,6 +74,7 @@ import type {
   NodeLocation,
   Page,
   PageId,
+  PageKind,
   PageTransition,
   Project,
   PropertyBinding,
@@ -2970,16 +2971,22 @@ function uniquePageName(project: Draft<Project>, name: string): string {
 
 export function addPage(
   draft: Draft<Project>,
-  options: { name?: string; path?: string } = {},
+  options: { name?: string; path?: string; kind?: PageKind } = {},
 ): PageId {
-  const name = uniquePageName(draft, options.name ?? "New Page");
-  const path = uniquePagePath(draft, options.path ?? "/new-page");
+  const design = options.kind === "design";
+  const name = uniquePageName(draft, options.name ?? (design ? "Design" : "New Page"));
+  const path = uniquePagePath(draft, options.path ?? (design ? "/design" : "/new-page"));
   const breakpoints = draft.breakpoints.map((breakpoint) => ({
     id: breakpoint.id,
     name: breakpoint.name,
     width: breakpoint.width,
   }));
-  const page = createPage({ name, path, breakpoints });
+  const page = createPage({
+    name,
+    path,
+    breakpoints,
+    ...(design ? { kind: "design" as const } : {}),
+  });
   draft.pages.push(castDraft(page));
   return page.id;
 }
@@ -3071,7 +3078,13 @@ export function updatePage(
 export function removePage(draft: Draft<Project>, pageId: PageId): void {
   const index = draft.pages.findIndex((page) => page.id === pageId);
   if (index === -1) throw new Error(`Page "${pageId}" was not found.`);
-  if (draft.pages.length === 1) throw new Error("Cannot remove the last page.");
+  const page = draft.pages[index]!;
+  if (
+    page.kind !== "design" &&
+    draft.pages.filter((candidate) => candidate.kind !== "design").length <= 1
+  ) {
+    throw new Error("Cannot remove the last page.");
+  }
   draft.pages.splice(index, 1);
 }
 
@@ -3112,6 +3125,7 @@ export function duplicatePage(draft: Draft<Project>, pageId: PageId): PageId {
     id: createId("guide"),
   }));
   if (page.collectionId !== undefined) copy.collectionId = page.collectionId;
+  if (page.kind !== undefined) copy.kind = page.kind;
   if (page.customHeadCode !== undefined) copy.customHeadCode = page.customHeadCode;
   if (page.customBodyCode !== undefined) copy.customBodyCode = page.customBodyCode;
   if (page.transition !== undefined) copy.transition = toPlain(page.transition);

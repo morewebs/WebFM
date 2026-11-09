@@ -934,9 +934,17 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       removePage(pageId) {
         const state = get();
         const project = state.project;
-        if (!project || project.pages.length <= 1) return;
+        if (!project) return;
         const index = project.pages.findIndex((page) => page.id === pageId);
         if (index === -1) return;
+        const page = project.pages[index]!;
+        if (project.pages.length <= 1) return;
+        if (
+          page.kind !== "design" &&
+          project.pages.filter((candidate) => candidate.kind !== "design").length <= 1
+        ) {
+          return;
+        }
         const fallback = project.pages[index + 1] ?? project.pages[index - 1];
         applyRecipe("Delete page", (draft) => {
           removePageOperation(draft, pageId);

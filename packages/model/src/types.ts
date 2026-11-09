@@ -128,6 +128,8 @@ export interface PageTransition {
   customEasing?: [number, number, number, number] | null;
 }
 
+export type PageKind = "page" | "design";
+
 export interface Page {
   id: PageId;
   name: string;
@@ -137,6 +139,8 @@ export interface Page {
   root: FrameNode;
   /** Optional so projects authored before guides existed keep loading. */
   guides?: Guide[];
+  /** Design pages are editor-only and never published. */
+  kind?: PageKind;
   /**
    * Set when this page is a dynamic template for a collection. Its path uses
    * `:slug`; publishing renders one route per collection item.

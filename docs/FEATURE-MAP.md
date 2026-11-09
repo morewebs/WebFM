@@ -50,7 +50,7 @@ outside this project's scope.
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Pages: add/switch/rename/search | Done | |
-| Pages: Design Pages | Missing | Disabled + in the Pages panel. |
+| Pages: Design Pages | Done | The Design section + adds an editor-only page that stays out of the published site; design rows share rename, duplicate and delete. Verified. |
 | Pages: page settings/templates/CMS pages/duplicate/delete | Partial | Right-click a page for Page settings, Rename, Duplicate and Delete. Page settings edits name, path, any background fill (solid, gradient or image), page head/body code and an optional CMS collection; any page can become a dynamic template, whose path must contain :slug. Duplicates deep-copy content with fresh node, effect and guide ids and unique names/paths. The last page cannot be deleted. Page templates live in Assets: save the active page and add pages from it with fresh node ids. |
 | Layers: tree, expand, rename, hide/lock, drag, context menu | Done | |
 | Layers: grouping/ungrouping, wrap/unwrap frame or stack | Done | Group/ungroup, Add frame/Add stack, Remove wrapper; shortcuts and context menu verified. |
