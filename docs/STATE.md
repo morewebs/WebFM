@@ -28,7 +28,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
-| Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. Detach from component replaces an instance with a frame containing its resolved variant and fresh child ids. Instances track a master signature and show a Master updated badge with Update. Verified. |
+| Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. Detach from component replaces an instance with a frame containing its resolved variant and fresh child ids. Instances track a master signature and show a Master updated badge with Update. Variant-root and instance effects merge on the instance wrapper. Verified. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
 | CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text and image bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge, per-breakpoint Reset and an Overrides selector for one property; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
@@ -545,6 +545,11 @@ Second" and
   Styles Overrides selector listed both. Resetting Fill left only Border
   (version 215); resetting Border removed the override container (version 216).
   The project was restored (version 217).
+
+- Component effects (2026-11-09): a variant-root hover fade and an instance
+  hover scale merged on the instance wrapper; CSS emitted opacity 0.6 and scale
+  1.03 with per-property 200ms/400ms timings. Renderer tests cover the
+  composition. No project mutation.
 
 ## Next
 

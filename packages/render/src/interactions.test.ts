@@ -328,6 +328,42 @@ describe("interaction CSS scope", () => {
     );
   });
 
+  it("merges variant-root and instance hover effects on the instance wrapper", () => {
+    const root = createFrame({ id: "node_component_root", name: "Card" });
+    root.interactions = [
+      effect({ id: "i_root_hover", trigger: "hover", effect: "fade", duration: 200 }),
+    ];
+    const component = createComponentDefinition({
+      id: "component_card",
+      name: "Card",
+      root,
+    });
+    const instance = createComponentInstance({
+      id: "node_instance",
+      componentId: "component_card",
+    });
+    instance.interactions = [
+      effect({
+        id: "i_instance_hover",
+        trigger: "hover",
+        effect: "scale",
+        duration: 400,
+        easing: "ease-out",
+      }),
+    ];
+
+    const { project, page } = projectWith([instance]);
+    project.components = [component];
+    const css = buildPageCss(project, page, PUBLISH);
+
+    expect(css).toContain(
+      "transition: opacity 200ms ease 0ms, transform 400ms ease-out 0ms;",
+    );
+    expect(css).toContain(
+      `.${nodeClassName("node_instance")}:hover { opacity: 0.6; transform: scale(1.03); }`,
+    );
+  });
+
   it("emits no interaction CSS when a node has none", () => {
     const card = createFrame({ id: "node_card" });
     const css = cssFor([card]);

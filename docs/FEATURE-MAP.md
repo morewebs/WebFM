@@ -132,7 +132,7 @@ outside this project's scope.
 | Nested components/slots | Partial | Nested creation and insertion are built; named slots are not. |
 | Replace with / unlink / update badges | Done | Replace keeps size and position and clears property values. Detach replaces an instance with a frame containing the resolved variant and fresh child ids. Instances track the master signature and show a Master updated badge with Update. Verified. |
 | Code components | Done | Assets -> Code section and code-file editor with live preview; server-side TSX compile; the primitive `addPropertyControls` subset in the inspector with override/reset; editor and Preview mounts; a self-contained `webfm-code.js` for static publish. Code overrides and arbitrary npm imports remain missing. |
-| Component effects | Missing | |
+| Component effects | Done | Variant-root and instance interactions merge onto the instance wrapper; their effects compose, and the instance supplies the first timing where both exist. Renderer tests cover hover composition. Verified. |
 
 ## Interactions
 
