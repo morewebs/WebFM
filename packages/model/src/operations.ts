@@ -440,6 +440,32 @@ export function removeNode(draft: Draft<Project>, location: NodeLocation): void 
   parent.children.splice(index, 1);
 }
 
+/**
+ * Replaces one node with another in place. The caller provides the prepared
+ * replacement, usually a detached frame with fresh child ids.
+ */
+export function replaceNode(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  node: SceneNode,
+): void {
+  const root = getTargetRoot(draft, location);
+  const existing = findNodeDraft(root, location.nodeId);
+  if (!existing) {
+    throw new Error(
+      `Node "${location.nodeId}" was not found in ${describeTarget(draft, location)}.`,
+    );
+  }
+  if (existing.id === root.id) {
+    throw new Error(`Cannot replace the ${describeRootNode(location)} node "${location.nodeId}".`);
+  }
+  const parent = findParentDraft(root, location.nodeId);
+  if (!parent) throw new Error(`Cannot replace node "${location.nodeId}": it has no parent.`);
+  const index = parent.children.findIndex((child) => child.id === location.nodeId);
+  if (index === -1) throw new Error(`Node "${location.nodeId}" is not a child of its parent.`);
+  parent.children.splice(index, 1, castDraft(detachNode(node)));
+}
+
 export function moveNode(
   draft: Draft<Project>,
   options: NodeLocation & { parentId: NodeId; index?: number },

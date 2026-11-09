@@ -3298,6 +3298,7 @@ interface InstanceInspectorProps {
 function InstanceInspector({ node, project, breakpointId, target }: InstanceInspectorProps) {
   const setInstanceVariant = useProjectStore((state) => state.setInstanceVariant);
   const replaceComponentInstance = useProjectStore((state) => state.replaceComponentInstance);
+  const unlinkComponentInstance = useProjectStore((state) => state.unlinkComponentInstance);
   const enterComponent = useProjectStore((state) => state.enterComponent);
   const updateInstanceStyle = useProjectStore((state) => state.updateInstanceStyle);
   const resetInstanceStyle = useProjectStore((state) => state.resetInstanceStyle);
@@ -3373,6 +3374,14 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
             ))}
           </select>
         </div>
+        <button
+          type="button"
+          className="wfm-pp__add-button"
+          disabled={missing}
+          onClick={() => unlinkComponentInstance(node.id)}
+        >
+          Detach from component
+        </button>
         <button type="button" className="wfm-pp__add-button" disabled={missing} onClick={editMain}>
           Edit main component
         </button>

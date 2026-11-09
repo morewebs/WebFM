@@ -28,7 +28,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
-| Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. |
+| Components | done (core+controls+styles) | Create from layer, instances, edit master, variants, per-variant property defaults, property controls with instance overrides and bindings, publish. Detach from component replaces an instance with a frame containing its resolved variant and fresh child ids. Verified. Update badges remain missing. |
 | Code components | done | Assets "Code" section with a code-file editor (file list, TSX source, live preview), server-side TSX compile, property controls with override/reset in the inspector, editor and Preview mounts, and a self-contained `webfm-code.js` for static publish. Verified. |
 | CMS | done (core) | Collections with Title/Slug fields, typed fields (text, rich text, image, number, boolean, date, link, color, option, reference single/multiple), an item table with inline editing, text/image bindings on dynamic pages, per-item `:slug` publish routes, and a CMS workspace (Alt+2). Plain-text and image bindings can be edited on the dynamic page. Verified. No filters, pagination or rich-text formatting. |
 | Instance style overrides | done | Sparse fill/border/radius/shadow/opacity/blend/overflow overrides layered over the master at each breakpoint; shared resolver for editor and publish; Styles inspector with Overridden badge and per-breakpoint Reset; color-style propagation/removal/usage scanning; color styles can be created/applied from an instance. Verified. |
@@ -524,6 +524,12 @@ Second" and
   `--wfm-parallax` from 131px to 183.5px as the stage scrolled. The project was
   restored (version 206).
 
+- Component detach (2026-11-09): selected the Frame instance and clicked Detach
+  from component. The node changed from componentInstance to frame with one
+  resolved child, kept its id, and the component controls disappeared. Autosave
+  stored the frame (version 207); restoring the backup returned the instance
+  (version 208).
+
 ## Next
 
 1. More interactions: show overlay/set variant actions and trigger
@@ -625,7 +631,7 @@ Second" and
   spacing measurements or a full developer-inspect panel.
 
 - Replacing a component preserves the instance box and style overrides and
-  clears property values; unlink-to-frame and update badges are not built.
+  clears property values; component update badges are not built.
 
 - Group resize uses four corner handles with Shift aspect preservation and
   snaps to page/sibling/guide targets, matching Framer's multi-selection

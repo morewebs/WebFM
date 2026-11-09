@@ -129,8 +129,8 @@ outside this project's scope.
 | Instance overrides for those properties | Done | Purple override state + reset. |
 | Style overrides on instances | Done | Fill (including color-style links/swatches), border, radius, shadow, opacity/blend, overflow and effects in the instance Styles section; sparse per-breakpoint layers merge over the master; Overridden badge and active-breakpoint Reset. Color styles can be created/applied from an instance selection. Verified; published CSS uses disjoint breakpoint blocks. |
 | Per-variant property defaults | Done | Sparse per-variant values resolve after instance overrides and before component-wide defaults; the component Properties section edits the active variant's default with a Variant badge and reset. |
-| Nested components/slots | Partial | Nested creation and insertion are built; named slots, replace/unlink and update badges are not. |
-| Replace with / unlink / update badges | Partial | Replace an instance with another component from the inspector, keeping its size and position and clearing property values. Unlink-to-frame and update badges are missing. |
+| Nested components/slots | Partial | Nested creation and insertion are built; named slots and update badges are not. |
+| Replace with / unlink / update badges | Partial | Replace an instance with another component from the inspector, keeping its size and position and clearing property values. Detach from component replaces it with a frame containing the resolved variant and fresh child ids; update badges are missing. |
 | Code components | Done | Assets -> Code section and code-file editor with live preview; server-side TSX compile; the primitive `addPropertyControls` subset in the inspector with override/reset; editor and Preview mounts; a self-contained `webfm-code.js` for static publish. Code overrides and arbitrary npm imports remain missing. |
 | Component effects | Missing | |
 

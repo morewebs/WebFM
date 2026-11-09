@@ -85,6 +85,7 @@ import {
   removeGuide as removeGuideOperation,
   removeNode,
   removePage as removePageOperation,
+  replaceNode as replaceNodeOperation,
   removePageTemplate as removePageTemplateOperation,
   removeTextStyle as removeTextStyleOperation,
   renameAssetFolder as renameAssetFolderOperation,
@@ -127,7 +128,7 @@ import {
   type VariantId,
   wrapNodes,
 } from "@webfm/model";
-import { resolveInstanceBox } from "@webfm/render";
+import { resolveComponentInstance, resolveInstanceBox } from "@webfm/render";
 import type { Draft } from "immer";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { ApiError, api as defaultApi, type ProjectApi, type PublishResponse } from "../api/client";
@@ -340,6 +341,8 @@ export interface ProjectStoreState {
     componentId: ComponentId,
     variantId?: VariantId,
   ): void;
+  /** Detaches an instance into a normal frame with fresh child ids. */
+  unlinkComponentInstance(nodeId: NodeId): boolean;
   renameComponentVariant(variantId: VariantId, name: string): void;
   renameComponent(componentId: ComponentId, name: string): void;
   /**
@@ -1661,6 +1664,39 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             componentId,
             variantId,
           );
+        });
+      },
+
+      unlinkComponentInstance(nodeId) {
+        const state = get();
+        const project = state.project;
+        const scene = currentScene();
+        if (!project || !scene) return false;
+        const instance = findNode(scene.root, nodeId);
+        if (!instance || instance.type !== "componentInstance") return false;
+        const resolved = resolveComponentInstance(project, instance);
+        if (!resolved) return false;
+        const cloned = cloneNodesForPaste([resolved.root])[0];
+        if (!cloned || cloned.type !== "frame") return false;
+        const frame = cloned;
+        frame.id = instance.id;
+        frame.name = instance.name;
+        frame.visible = instance.visible;
+        frame.locked = instance.locked;
+        if (instance.interactions !== undefined) {
+          frame.interactions = structuredClone(instance.interactions);
+        }
+        if (instance.cmsBinding !== undefined) {
+          frame.cmsBinding = structuredClone(instance.cmsBinding);
+        }
+        for (const [index, breakpoint] of project.breakpoints.entries()) {
+          const box = resolveInstanceBox(project, instance, breakpoint.id, resolved.root);
+          if (!box) continue;
+          if (index === 0) frame.responsive.base = box;
+          else frame.responsive.overrides[breakpoint.id] = box;
+        }
+        return runRecipe("Detach component", (draft) => {
+          replaceNodeOperation(draft, withTarget(scene.target, { nodeId }), frame);
         });
       },
 
