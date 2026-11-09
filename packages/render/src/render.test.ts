@@ -498,6 +498,18 @@ describe("resolveBoxStyles", () => {
     expect(css).toContain("transform: rotate(30deg)");
   });
 
+  it("publishes blend modes in the node rule", () => {
+    const card = createFrame({
+      id: "node_blended",
+      props: { style: { blendMode: "multiply" } },
+    });
+    const { project, page } = projectWith([card]);
+
+    const css = buildPageCss(project, page, PUBLISH);
+
+    expect(css).toContain("mix-blend-mode: multiply");
+  });
+
   it("builds gradient and image backgrounds", () => {
     const gradient = resolveBoxStyles(
       box({

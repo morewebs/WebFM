@@ -30,8 +30,8 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
   the page menu; select, move, resize, text editing, layers with
   rename/hide/lock/drag, align/distribute, undo/redo and nudges.
 - A Style panel for breakpoint position/size, layout, typography, fill, border,
-  radius, shadow, rotation, blur, backdrop blur, opacity, overflow, cursor and
-  user select, with responsive overrides.
+  radius, shadow, rotation, blend modes, blur, backdrop blur, opacity, overflow,
+  cursor and user select, with responsive overrides.
 - Components: create from a layer, instances, master editing, variants,
   property controls with instance overrides, and default variants.
 - Code components: Assets -> Code with a live code-file editor, server-side TSX

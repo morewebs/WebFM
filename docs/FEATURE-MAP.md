@@ -105,7 +105,7 @@ outside this project's scope.
 | Border width/color/style | Done | Per-side borders missing. |
 | Radius corners | Done | |
 | Shadow list | Done | Add/remove basic. |
-| Opacity/blend modes | Partial | Opacity UI; blend modes model/renderer only. |
+| Opacity/blend modes | Done | Opacity control and 16 CSS blend modes are selectable from the Styles + menu; the shared renderer emits mix-blend-mode in inline editor styles and publish CSS. |
 | Visual effects (blur, backdrop, etc.) | Done | Blur and Backdrop blur (0-200px) are added from the Styles + menu and emitted as filter/backdrop-filter in editor and publish CSS. One of each per layer. |
 | Overflow clip/hidden/visible/scroll + X/Y | Done | Per-axis selects and scroll added. |
 | Typography: family/size/weight/line height/spacing/color/align/italic/underline/case | Done | Static font list. Auto line height resolves to 1.2 x the font size (19.2px at 16px), matching Framer's canvas. |

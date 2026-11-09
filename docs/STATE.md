@@ -373,6 +373,13 @@ remaining backlog is richer interactions and deeper CMS features.
   transform: rotate(30deg) in all three breakpoints. Resetting to 0 removed the
   inline transform and computed to none; project version 141.
 
+- Blend modes (2026-11-09): added Blend mode from the Styles + menu to the
+  Frame, selected Multiply; inline and computed mix-blend-mode were multiply,
+  autosave persisted it, and published styles.css emitted
+  mix-blend-mode: multiply in all breakpoints. Selecting Normal removed the
+  inline property, computed back to normal, and the project ended at version
+  143.
+
 ## Next
 
 1. More interactions.
@@ -450,3 +457,6 @@ remaining backlog is richer interactions and deeper CMS features.
 
 - Rotation is a numeric Styles field only; there is no canvas rotate handle,
   scale tool, link tool or sample-color tool.
+
+- Blend modes are the CSS keyword list only; isolation, backdrop and custom
+  composite operations are not exposed.

@@ -114,6 +114,25 @@ const OVERFLOW_AXIS_OPTIONS = [
   { value: "scroll", label: "Scroll" },
 ] as const;
 
+const BLEND_MODE_OPTIONS = [
+  { value: "normal", label: "Normal" },
+  { value: "multiply", label: "Multiply" },
+  { value: "screen", label: "Screen" },
+  { value: "overlay", label: "Overlay" },
+  { value: "darken", label: "Darken" },
+  { value: "lighten", label: "Lighten" },
+  { value: "color-dodge", label: "Color Dodge" },
+  { value: "color-burn", label: "Color Burn" },
+  { value: "hard-light", label: "Hard Light" },
+  { value: "soft-light", label: "Soft Light" },
+  { value: "difference", label: "Difference" },
+  { value: "exclusion", label: "Exclusion" },
+  { value: "hue", label: "Hue" },
+  { value: "saturation", label: "Saturation" },
+  { value: "color", label: "Color" },
+  { value: "luminosity", label: "Luminosity" },
+] as const;
+
 const CURSOR_OPTIONS = [
   { value: "auto", label: "Auto" },
   { value: "default", label: "Default" },
@@ -184,6 +203,7 @@ const STYLE_PROPERTIES = [
   { id: "blur", label: "Blur" },
   { id: "backdropBlur", label: "Backdrop blur" },
   { id: "opacity", label: "Opacity" },
+  { id: "blendMode", label: "Blend mode" },
   { id: "overflow", label: "Overflow" },
   { id: "userSelect", label: "User Select" },
 ] as const;
@@ -2508,6 +2528,24 @@ function StylesSection({
 
       {visible.includes("opacity") ? (
         <OpacityControl opacity={style.opacity} onChange={(opacity) => write({ opacity })} />
+      ) : null}
+
+      {visible.includes("blendMode") ? (
+        <div className="wfm-row">
+          <span className="wfm-row__label">Blend mode</span>
+          <select
+            className="wfm-select wfm-row__grow"
+            value={style.blendMode ?? "normal"}
+            aria-label="Blend mode"
+            onChange={(event) => write({ blendMode: event.target.value })}
+          >
+            {BLEND_MODE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
       ) : null}
 
       {visible.includes("overflow") ? (
