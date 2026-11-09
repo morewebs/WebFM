@@ -631,3 +631,59 @@ describe("static adapter dynamic pages", () => {
     expect(result.files["articles/first/index.html"]).toBeUndefined();
   });
 });
+describe("static adapter pointer runtime", () => {
+  function pointerNode(id: string, trigger: "press" | "drag"): SceneNode {
+    const card = createFrame({ id, name: "Card" });
+    const interaction: Interaction = {
+      id: `i_${trigger}`,
+      trigger,
+      effect: "scale",
+      direction: "up",
+      duration: 300,
+      delay: 0,
+      easing: "ease",
+    };
+    card.interactions = [interaction];
+    return card;
+  }
+
+  it("does not emit the runtime without press or drag", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [textNode("node_home", "Home")], "home"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+
+    expect(result.files["webfm-pointer.js"]).toBeUndefined();
+    expect(result.files["index.html"]).not.toContain("webfm-pointer.js");
+  });
+
+  it("emits the runtime, attributes, rules and depth-relative links", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [pointerNode("node_press", "press")], "home"),
+      page("About", "/about", [pointerNode("node_drag", "drag")], "about"),
+      page("Team", "/a/b", [], "team"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+    const runtime = result.files["webfm-pointer.js"] as string;
+
+    expect(runtime).toContain("data-wfm-press");
+    expect(runtime).toContain("data-wfm-drag");
+    expect(runtime).toContain('classList.add("wfm-pressed")');
+    expect(runtime).toContain('classList.add("wfm-dragging")');
+    expect(result.files["index.html"]).toContain('data-wfm-press="i_press"');
+    expect(result.files["index.html"]).toContain(
+      '<script defer src="webfm-pointer.js"></script>',
+    );
+    expect(result.files["about/index.html"]).toContain('data-wfm-drag="i_drag"');
+    expect(result.files["about/index.html"]).toContain(
+      '<script defer src="../webfm-pointer.js"></script>',
+    );
+    expect(result.files["a/b/index.html"]).toContain(
+      '<script defer src="../../webfm-pointer.js"></script>',
+    );
+    expect(result.files["styles.css"]).toContain('.wfm-node_press.wfm-pressed');
+    expect(result.files["styles.css"]).toContain('.wfm-node_drag.wfm-dragging');
+  });
+});

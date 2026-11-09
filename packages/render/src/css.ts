@@ -162,7 +162,10 @@ function stylesWithInteractions(entry: StyleEntry, breakpointId?: string): CSSPr
 
   // One transition covers both properties; hover wins when both are present.
   const transition =
-    firstInteraction(entry.interactions, "hover") ?? firstInteraction(entry.interactions, "tap");
+    firstInteraction(entry.interactions, "hover") ??
+    firstInteraction(entry.interactions, "tap") ??
+    firstInteraction(entry.interactions, "press") ??
+    firstInteraction(entry.interactions, "drag");
   if (transition) styles.transition = interactionTransition(transition);
 
   return styles;
@@ -420,6 +423,24 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
     if (tap) {
       rules.push(
         rule(`.${entry.className}:active`, interactionStateStyles(tap, entry.styles, true)),
+      );
+    }
+    const press = firstInteraction(entry.interactions, "press");
+    if (press) {
+      rules.push(
+        rule(
+          `.${entry.className}.wfm-pressed`,
+          interactionStateStyles(press, entry.styles, true),
+        ),
+      );
+    }
+    const drag = firstInteraction(entry.interactions, "drag");
+    if (drag) {
+      rules.push(
+        rule(
+          `.${entry.className}.wfm-dragging`,
+          interactionStateStyles(drag, entry.styles, false),
+        ),
       );
     }
     const loop = firstInteraction(entry.interactions, "loop");

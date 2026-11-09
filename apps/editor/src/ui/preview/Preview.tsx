@@ -53,6 +53,60 @@ export function Preview(): ReactElement {
     };
   }, [activePageId]);
 
+  // Mirrors the published Press/Drag runtime inside the preview canvas.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-bind only when the page or breakpoint changes.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const elements = Array.from(
+      canvas.querySelectorAll<HTMLElement>("[data-wfm-press], [data-wfm-drag]"),
+    );
+    const cleanups: Array<() => void> = [];
+    for (const element of elements) {
+      let down = false;
+      let startX = 0;
+      let startY = 0;
+      let dragging = false;
+      const onDown = (event: PointerEvent): void => {
+        down = true;
+        startX = event.clientX;
+        startY = event.clientY;
+        dragging = false;
+        if (element.hasAttribute("data-wfm-press")) element.classList.add("wfm-pressed");
+      };
+      const onMove = (event: PointerEvent): void => {
+        if (!down || !element.hasAttribute("data-wfm-drag")) return;
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (!dragging && dx * dx + dy * dy >= 16) {
+          dragging = true;
+          element.classList.add("wfm-dragging");
+        }
+      };
+      const onUp = (): void => {
+        down = false;
+        dragging = false;
+        element.classList.remove("wfm-pressed", "wfm-dragging");
+      };
+      element.addEventListener("pointerdown", onDown);
+      element.addEventListener("pointermove", onMove);
+      element.addEventListener("pointerup", onUp);
+      element.addEventListener("pointercancel", onUp);
+      element.addEventListener("pointerleave", onUp);
+      cleanups.push(() => {
+        element.removeEventListener("pointerdown", onDown);
+        element.removeEventListener("pointermove", onMove);
+        element.removeEventListener("pointerup", onUp);
+        element.removeEventListener("pointercancel", onUp);
+        element.removeEventListener("pointerleave", onUp);
+        element.classList.remove("wfm-pressed", "wfm-dragging");
+      });
+    }
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+    };
+  }, [activePageId, breakpointId]);
+
   useEffect(() => {
     const handleKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape") return;

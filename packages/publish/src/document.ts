@@ -19,6 +19,12 @@ export function relativeStylesheetHref(depth: number): string {
   return `${"../".repeat(safeDepth)}styles.css`;
 }
 
+/** Relative path to the shared Press/Drag runtime from a route's output depth. */
+export function relativePointerScriptHref(depth: number): string {
+  const safeDepth = Number.isFinite(depth) ? Math.max(0, Math.floor(depth)) : 0;
+  return `${"../".repeat(safeDepth)}webfm-pointer.js`;
+}
+
 /** Relative path to the shared scroll runtime from a route's output depth. */
 export function relativeScriptHref(depth: number): string {
   const safeDepth = Number.isFinite(depth) ? Math.max(0, Math.floor(depth)) : 0;
@@ -43,6 +49,11 @@ export interface PageDocumentOptions {
    */
   scriptHref?: string;
   /**
+   * Relative link to the optional Press/Drag runtime. Omitted when the project
+   * has no press or drag effects.
+   */
+  pointerScriptHref?: string;
+  /**
    * Relative link to the optional code component runtime. Omitted when the
    * project uses no code components.
    */
@@ -53,7 +64,15 @@ export interface PageDocumentOptions {
 
 /** Wraps a rendered fragment in a complete standalone HTML document. */
 export function renderPageDocument(options: PageDocumentOptions): string {
-  const { title, stylesheetHref, fontLinks = [], scriptHref, codeScriptHref, body } = options;
+  const {
+    title,
+    stylesheetHref,
+    fontLinks = [],
+    scriptHref,
+    pointerScriptHref,
+    codeScriptHref,
+    body,
+  } = options;
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -74,6 +93,9 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     "<body>",
     body,
     ...(scriptHref ? [`<script defer src="${escapeHtml(scriptHref)}"></script>`] : []),
+    ...(pointerScriptHref
+      ? [`<script defer src="${escapeHtml(pointerScriptHref)}"></script>`]
+      : []),
     ...(codeScriptHref
       ? [`<script defer src="${escapeHtml(codeScriptHref)}"></script>`]
       : []),

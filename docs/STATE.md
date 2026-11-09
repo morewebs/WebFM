@@ -39,7 +39,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Alignment | done | 8 align/distribute actions for free-layout siblings; buttons + Alt shortcuts; verified. Text layers auto-rename on content edit. |
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
-| Interactions | done | Appear/Hover/Tap/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS; Loop runs infinite alternate and disables under reduced motion. Verified. |
+| Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay and easing; `data-wfm-scroll`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver, once per layer); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Trigger-once only: no parallax/speed/sticky/scroll-linked transforms. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
@@ -287,12 +287,19 @@ remaining backlog is richer interactions and deeper CMS features.
   into a variant, both through the editor. The model stores the instances
   inside variant roots and publish renders and scopes the nested content.
   Direct self-insertion is refused and covered by a model test.
+- Press and Drag effects (2026-11-09): the Effects + menu added Press and Drag
+  to the Polygon layer. Preview added `wfm-pressed` on pointerdown and
+  `wfm-dragging` after a 24px move; with transitions disabled the pressed
+  target computed scale(0.97) and the pressed+drag target scale(1.03), and
+  pointerup cleared both classes. Published output carries the same state
+  rules, data attributes and a dependency-free `webfm-pointer.js`; renderer and
+  publish tests cover the classes, transition and script emission.
 
 ## Next
 
 1. More interactions.
-2. More interaction triggers (press/drag) and effect types; multiple effects per
-   trigger; scroll-linked transforms and parallax.
+2. More interaction effect types; multiple effects per trigger; scroll-linked
+   transforms and parallax.
 3. Cloud/auth design discussion (deferred).
 
 ## Known limits
@@ -344,3 +351,5 @@ remaining backlog is richer interactions and deeper CMS features.
   on-page editing are not built; bound content is edited in the CMS table.
 - Custom fonts are uploaded per weight/style file. There is no subsetting,
   variable-font axis UI, family-rename propagation or fallback registration.
+- Press and Drag are visual state effects (`.wfm-pressed` / `.wfm-dragging`);
+  they do not move or reorder layers, and the 4px drag threshold is fixed.

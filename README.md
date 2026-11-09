@@ -39,12 +39,12 @@ Projects are stored as plain JSON under `.webfm-data/` by default. Set
 - Custom fonts: upload WOFF2/WOFF/TTF/OTF files in Assets, register families
   with weight and style, and use them from the Typography and text-style
   pickers. Published sites get @font-face and the font files.
-- Custom breakpoints (add/remove) and Appear/Hover/Tap/Scroll/Loop effects
-  with Fade/Slide/Scale, duration, delay and easing.
+- Custom breakpoints (add/remove) and Appear/Hover/Tap/Press/Drag/Scroll/Loop
+  effects with Fade/Slide/Scale, duration, delay and easing.
 - Preview and a pluggable static publish pipeline with assets and zip download.
 
 Not built yet: auth/cloud deployment, hosting,
-multiplayer, comments, press/drag interactions and import.
+multiplayer, comments and import.
 
 ## What is here
 

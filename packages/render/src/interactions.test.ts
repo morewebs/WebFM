@@ -490,3 +490,30 @@ describe("interaction loop effects", () => {
     expect(css).toContain("@keyframes wfm-i_scroll-scroll");
   });
 });
+describe("interaction press and drag effects", () => {
+  it("emits a press transition and a pressed rule", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [effect({ id: "i_press", trigger: "press", effect: "scale" })];
+    const css = cssFor([card]);
+
+    expect(css).toContain(
+      "transition: opacity 300ms ease 0ms, transform 300ms ease 0ms;",
+    );
+    expect(css).toContain(
+      `.${nodeClassName("node_card")}.wfm-pressed { transform: scale(0.97); }`,
+    );
+  });
+
+  it("emits a drag transition and a dragging rule", () => {
+    const card = createFrame({ id: "node_card" });
+    card.interactions = [effect({ id: "i_drag", trigger: "drag", effect: "fade" })];
+    const css = cssFor([card]);
+
+    expect(css).toContain(
+      `.${nodeClassName("node_card")}.wfm-dragging { opacity: 0.6; }`,
+    );
+    expect(css).toContain(
+      "transition: opacity 300ms ease 0ms, transform 300ms ease 0ms;",
+    );
+  });
+});

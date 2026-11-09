@@ -3208,6 +3208,8 @@ const EFFECT_TRIGGERS: ReadonlyArray<EffectOption<InteractionTrigger>> = [
   { value: "scroll", label: "Scroll" },
   { value: "hover", label: "Hover" },
   { value: "tap", label: "Tap" },
+  { value: "press", label: "Press" },
+  { value: "drag", label: "Drag" },
   { value: "loop", label: "Loop" },
 ];
 
@@ -3237,6 +3239,8 @@ const EFFECT_DEFAULTS: Record<InteractionTrigger, InteractionEffect> = {
   scroll: "fade",
   hover: "scale",
   tap: "scale",
+  press: "scale",
+  drag: "scale",
   loop: "scale",
 };
 
@@ -3350,7 +3354,7 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
   return (
     <Section title="Effects" add={<EffectsAddMenu onAdd={addEffect} />}>
       {interactions.length === 0 ? (
-        <p className="wfm-pp__note">No effects yet. Use + to add an appear, scroll, hover, tap or loop effect.</p>
+        <p className="wfm-pp__note">No effects yet. Use + to add an appear, scroll, hover, tap, press, drag or loop effect.</p>
       ) : (
         <div className="wfm-pp__effect-list">
           {interactions.map((interaction) => (

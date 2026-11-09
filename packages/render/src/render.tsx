@@ -1,6 +1,7 @@
 import type {
   BoxProps,
   CodeComponentNode,
+  Interaction,
   ComponentInstanceNode,
   ImageContent,
   ImageNode,
@@ -74,6 +75,21 @@ function scrollDataAttributes(node: SceneNode): Record<string, string> {
   return scroll ? { "data-wfm-scroll": scroll.id } : {};
 }
 
+/**
+ * Press and Drag hooks. The editor canvas stays static; the published pointer
+ * runtime and the Preview overlay toggle `.wfm-pressed` / `.wfm-dragging`.
+ */
+function pointerDataAttributes(
+  interactions: readonly Interaction[] | undefined,
+): Record<string, string> {
+  const press = firstInteraction(interactions, "press");
+  const drag = firstInteraction(interactions, "drag");
+  return {
+    ...(press ? { "data-wfm-press": press.id } : {}),
+    ...(drag ? { "data-wfm-drag": drag.id } : {}),
+  };
+}
+
 function resolveImageSource(image: ImageContent, resolveAssetUrl: AssetUrlResolver): string | null {
   if (image.assetId) {
     const url = resolveAssetUrl(image.assetId);
@@ -108,6 +124,7 @@ function renderFrame(
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
+      {...pointerDataAttributes(node.interactions)}
     >
       {node.children.map((child) => (
         <Fragment key={child.id}>
@@ -167,6 +184,7 @@ function renderText(
       }
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
+      {...pointerDataAttributes(node.interactions)}
     >
       <div
         className={textClassFor(prefix, node)}
@@ -199,6 +217,7 @@ function renderImage(
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
+      {...pointerDataAttributes(node.interactions)}
     >
       {src ? (
         <img
@@ -239,6 +258,7 @@ function renderCodeComponent(
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...scrollDataAttributes(node)}
+      {...pointerDataAttributes(node.interactions)}
       {...(publish
         ? {
             "data-wfm-code": node.codeComponentId,
@@ -290,6 +310,10 @@ function renderComponentInstance(
         style={placeholder}
         {...nodeDataAttributes(node, options.mode)}
         {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
+        {...pointerDataAttributes([
+          ...(node.interactions ?? []),
+          ...(resolved?.root.interactions ?? []),
+        ])}
       >
         {node.name}
       </div>
@@ -310,6 +334,10 @@ function renderComponentInstance(
       style={editor ? resolveBoxStyles(mergedProps, context, resolveAssetUrl) : undefined}
       {...nodeDataAttributes(node, options.mode)}
       {...(scroll ? { "data-wfm-scroll": scroll.id } : {})}
+      {...pointerDataAttributes([
+        ...(node.interactions ?? []),
+        ...(resolved.root.interactions ?? []),
+      ])}
     >
       {resolved.root.children.map((child) => (
         <Fragment key={child.id}>

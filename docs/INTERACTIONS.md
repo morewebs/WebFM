@@ -1,13 +1,14 @@
 # Interactions (effects)
 
-**Status: built and verified 2026-11-09.** Appear/Hover/Tap/Scroll/Loop with
-Fade/Slide/Scale, duration, delay and easing are editable in the Effects
-section; Preview plays them and the static exporter emits the same CSS.
+**Status: built and verified 2026-11-09.** Appear/Hover/Tap/Press/Drag/Scroll/
+Loop with Fade/Slide/Scale, duration, delay and easing are editable in the
+Effects section; Preview plays them and the static exporter emits the same CSS
+or pointer state classes.
 
 This slice implements the Framer-style effects on any node: **Appear**,
-**Hover**, **Tap**, **Scroll** and **Loop** with **Fade**, **Slide** and
-**Scale**, plus duration, delay and easing. Press, drag and custom code effects
-remain out of scope.
+**Hover**, **Tap**, **Press**, **Drag**, **Scroll** and **Loop** with **Fade**,
+**Slide** and **Scale**, plus duration, delay and easing. Custom code effects
+remain out of scope, and Drag is a visual state rather than drag-to-move.
 
 ## Model
 
@@ -45,9 +46,10 @@ Validate duration 0..10000 and delay 0..10000; unknown ids throw.
 The Style panel's existing **Effects** section becomes functional (the
 placeholder note goes away):
 
-- `+` menu offers **Appear**, **Scroll**, **Hover**, **Tap**, **Loop**. Adding
-  one creates a row with sensible defaults: Fade (appear/scroll), Scale
-  (hover/tap/loop), 300ms (loop: 2000ms), 0ms, ease.
+- `+` menu offers **Appear**, **Scroll**, **Hover**, **Tap**, **Press**,
+  **Drag**, **Loop**. Adding one creates a row with sensible defaults: Fade
+  (appear/scroll), Scale (hover/tap/press/drag/loop), 300ms (loop: 2000ms),
+  0ms, ease.
 - Each row: trigger select, effect select, direction select (only for slide),
   duration and delay number fields (ms), easing select, remove ×.
 - Rows write through `applyRecipe` against the active page/component target.
@@ -75,6 +77,17 @@ placeholder note goes away):
   on the instance wrapper's class and is emitted with that node's CSS.
 - Publish HTML/markup is unchanged; only CSS is added.
 
+## Press and Drag effects
+
+- Press adds `.wfm-pressed` while a pointer is down on `[data-wfm-press]`; Drag
+  adds `.wfm-dragging` after a 4px movement on `[data-wfm-drag]`. Both clear on
+  pointerup, cancel or leave.
+- Published pages emit a dependency-free `webfm-pointer.js` only when a press or
+  drag effect exists and link it relative to route depth. Preview mirrors the
+  class toggling in the overlay; the editor canvas stays in its base state.
+- Both reuse Fade/Slide/Scale and the shared transition; Drag is a visual state,
+  not drag-to-move.
+
 ## Loop effects
 
 - The Loop trigger reuses Fade, Slide and Scale and emits one `@keyframes` block
@@ -95,8 +108,8 @@ placeholder note goes away):
 - The editor canvas shows the final design state; Preview and published pages
   animate.
 - Interactions live on the node wrapper, including component instances.
-- Press, drag, custom easing and multiple effects per trigger are out.
-  Scroll and Loop are built; one animation slot means scroll > loop > appear.
+- Custom easing and multiple effects per trigger are out. Scroll and Loop
+  share one animation slot; Press and Drag use class-based state rules.
 
 ## Acceptance
 

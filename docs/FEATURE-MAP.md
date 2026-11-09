@@ -18,7 +18,7 @@ outside this project's scope.
   components/instances/variants/property controls, instance style overrides,
   code components with a live code editor and publish runtime,
   CMS collections/fields/items, dynamic pages and text/image bindings,
-  Appear/Hover/Tap/Loop effects, scroll effects,
+  Appear/Hover/Tap/Press/Drag/Loop effects, scroll effects,
   alignment, context menus, preview, static publish.
 - **Partial:** Pages, Layers, Assets, Style, Components, Interactions, menus,
   shortcuts, publishing.
@@ -137,8 +137,8 @@ outside this project's scope.
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Appear/Hover/Tap/Loop with Fade/Slide/Scale, duration/delay/easing | Done | First effect per trigger emitted; Loop runs infinite alternate and disables under reduced motion. |
-| Press/drag effects | Missing | Loop is built; press and drag are not. |
+| Appear/Hover/Tap/Press/Drag/Loop with Fade/Slide/Scale, duration/delay/easing | Done | First effect per trigger emitted; Loop runs infinite alternate and disables under reduced motion; Press/Drag use a dependency-free pointer runtime and mirrored Preview classes. |
+| Press/drag effects | Done | `.wfm-pressed` / `.wfm-dragging` state classes toggled by a dependency-free pointer runtime; Preview mirrors it. Drag is a visual state, not drag-to-move. |
 | Scroll effects | Partial | Scroll trigger with Fade/Slide/Scale, direction, duration, delay and easing; the first scroll effect per layer reveals once when it enters the viewport. Published CSS hides layers only under `.wfm-js`; the static exporter emits `webfm-scroll.js` (IntersectionObserver, dependency-free) and Preview mirrors it with an effect. Verified; hover/tap still work after reveal, print shows final states, and variant-root effects apply to instances. No parallax, speed, sticky or scroll-linked transforms; no scroll variants. |
 | Show overlay / set variant actions | Missing | |
 | Trigger conditions (cookies, params, visited pages, forms, link click) | Missing | |
@@ -176,8 +176,8 @@ outside this project's scope.
 
 ## P1 gaps
 
-- Press/drag interactions, overlays, set-variant actions; scroll variants,
-  parallax, speed and scroll-linked transforms.
+- Overlays and set-variant actions; scroll variants, parallax, speed and
+  scroll-linked transforms.
 - Named component slots, replace/unlink and update badges.
 - Code overrides and custom code (code components are done).
 - Deeper CMS (references, filters, pagination, rich text, on-page editing), localization, analytics, settings.

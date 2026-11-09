@@ -1084,7 +1084,7 @@ describe("interactions", () => {
 
   it("validates trigger, effect, direction, easing, duration and delay", () => {
     const invalid: Array<Partial<InteractionInput>> = [
-      { trigger: "drag" as unknown as InteractionTrigger },
+      { trigger: "invalid" as unknown as InteractionTrigger },
       { effect: "blur" as unknown as InteractionEffect },
       { direction: "diagonal" as unknown as InteractionDirection },
       { easing: "spring" as unknown as InteractionEasing },
