@@ -156,7 +156,7 @@ outside this project's scope.
 | Analytics view | Missing | |
 | Settings view (site settings, code, fonts, redirects, robots) | Partial | Site title, description, site URL, favicon and social image are editable and published (meta description, favicon, Open Graph tags). Custom head/body code, robots.txt and redirects are editable and published; redirects become meta-refresh pages and a real page at the same path wins. Site font management is missing. |
 | Code overrides/custom code/plugins | Missing | Code components are built; overrides, custom code and plugins are not. |
-| Branching/version history | Partial | Each save archives the previous project document (newest 50 kept); File → Version history (Shift+Cmd+H) lists them and restores one as a new working revision. Branching is missing. |
+| Branching/version history | Partial | Each save archives the previous project document (newest 50 kept); File → Version history (Shift+Cmd+H) lists them, Preview renders any archived version read-only, and Restore loads one as a new working revision. Branching is missing. |
 | Figma import | Missing | |
 | Comments/multiplayer | Out for now | |
 | Hosting/domains/versions/staging | Out | Publishing produces static artifacts only. |

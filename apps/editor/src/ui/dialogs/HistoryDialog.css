@@ -1,5 +1,5 @@
-.wfm-history {
-  width: min(620px, calc(100vw - 32px));
+.wfm-dialog.wfm-history {
+  width: min(720px, calc(100vw - 32px));
 }
 
 .wfm-history__body {
@@ -10,7 +10,7 @@
 
 .wfm-history__row {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 130px 64px auto;
+  grid-template-columns: 52px minmax(0, 1fr) 118px 52px auto auto;
   align-items: center;
   gap: 10px;
   padding: 9px 10px;

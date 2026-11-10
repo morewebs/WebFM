@@ -20,6 +20,7 @@ function formatUpdated(iso: string): string {
 
 export function HistoryDialog(): ReactElement | null {
   const setHistoryOpen = useUIStore((state) => state.setHistoryOpen);
+  const setPreviewOpen = useUIStore((state) => state.setPreviewOpen);
   const project = useProjectStore((state) => state.project);
   const saving = useProjectStore((state) => state.saving);
   const listProjectHistory = useProjectStore((state) => state.listProjectHistory);
@@ -27,10 +28,12 @@ export function HistoryDialog(): ReactElement | null {
     (state) => state.loadProjectHistoryVersion,
   );
   const restoreProjectVersion = useProjectStore((state) => state.restoreProjectVersion);
+  const openSnapshotPreview = useProjectStore((state) => state.openSnapshotPreview);
 
   const [entries, setEntries] = useState<ProjectSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [restoring, setRestoring] = useState<number | null>(null);
+  const [previewing, setPreviewing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,6 +78,22 @@ export function HistoryDialog(): ReactElement | null {
       return;
     }
     setHistoryOpen(false);
+  };
+
+  const preview = async (entry: ProjectSummary): Promise<void> => {
+    if (previewing !== null || restoring !== null || saving) return;
+    setPreviewing(entry.version);
+    setError(null);
+    const snapshot = await loadProjectHistoryVersion(entry.version);
+    if (!snapshot) {
+      setError("That version could not be loaded.");
+      setPreviewing(null);
+      return;
+    }
+    openSnapshotPreview(snapshot);
+    setPreviewing(null);
+    setHistoryOpen(false);
+    setPreviewOpen(true);
   };
 
   return (
@@ -132,7 +151,15 @@ export function HistoryDialog(): ReactElement | null {
                   <button
                     type="button"
                     className="wfm-dialog__button"
-                    disabled={restoring !== null || saving}
+                    disabled={restoring !== null || previewing !== null || saving}
+                    onClick={() => void preview(entry)}
+                  >
+                    {previewing === entry.version ? "Opening…" : "Preview"}
+                  </button>
+                  <button
+                    type="button"
+                    className="wfm-dialog__button"
+                    disabled={restoring !== null || previewing !== null || saving}
                     onClick={() => void restore(entry)}
                   >
                     {restoring === entry.version ? "Restoring…" : "Restore"}

@@ -1798,6 +1798,27 @@ describe("version history actions", () => {
     expect(savedDraft.name).toBe("Restored");
     expect(saveProject.mock.calls[0]?.[2]).toBe(current.version);
   });
+
+  it("shows an archived snapshot without changing the working project", async () => {
+    const { project } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+    const current = store.getState().project!;
+    const snapshot: Project = {
+      ...structuredClone(current),
+      name: "Older",
+      version: 2,
+    };
+
+    store.getState().openSnapshotPreview(snapshot);
+    expect(store.getState().snapshotPreview?.name).toBe("Older");
+    expect(store.getState().project?.name).toBe(current.name);
+    expect(store.getState().dirty).toBe(false);
+
+    store.getState().closeSnapshotPreview();
+    expect(store.getState().snapshotPreview).toBeNull();
+  });
 });
 
 describe("slot actions", () => {

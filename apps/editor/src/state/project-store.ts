@@ -200,6 +200,8 @@ export interface ProjectStoreState {
   loadState: LoadState;
   error: string | null;
   conflict: ConflictState | null;
+  /** Archived project rendered read-only by Preview; null when previewing live. */
+  snapshotPreview: Project | null;
 
   openProject(id: string): Promise<void>;
   /** Archived project versions, newest first. */
@@ -208,6 +210,9 @@ export interface ProjectStoreState {
   loadProjectHistoryVersion(version: number): Promise<Project | null>;
   /** Restores a snapshot as a new working revision and schedules a save. */
   restoreProjectVersion(snapshot: Project): boolean;
+  /** Shows an archived version in Preview without touching the live document. */
+  openSnapshotPreview(project: Project): void;
+  closeSnapshotPreview(): void;
   createProject(name: string): Promise<void>;
   closeProject(): void;
   setActivePage(pageId: PageId): void;
@@ -653,6 +658,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         loadState: "ready",
         error: null,
         conflict: null,
+        snapshotPreview: null,
       });
     };
 
@@ -920,6 +926,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       loadState: "idle",
       error: null,
       conflict: null,
+      snapshotPreview: null,
 
       async listProjectHistory() {
         const project = get().project;
@@ -967,6 +974,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
           null;
         set({
           project: restored,
+          snapshotPreview: null,
           history: newHistory(restored),
           activePageId: page?.id ?? "",
           activeBreakpointId: breakpoint?.id ?? "",
@@ -1028,7 +1036,16 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
           loadState: "idle",
           error: null,
           conflict: null,
+          snapshotPreview: null,
         });
+      },
+
+      openSnapshotPreview(snapshot) {
+        set({ snapshotPreview: snapshot });
+      },
+
+      closeSnapshotPreview() {
+        if (get().snapshotPreview !== null) set({ snapshotPreview: null });
       },
 
       setActivePage(pageId) {

@@ -27,7 +27,10 @@ interface InspectHover {
  */
 export function Preview(): ReactElement {
   const setPreviewOpen = useUIStore((state) => state.setPreviewOpen);
-  const project = useProjectStore((state) => state.project);
+  const liveProject = useProjectStore((state) => state.project);
+  const snapshotPreview = useProjectStore((state) => state.snapshotPreview);
+  const closeSnapshotPreview = useProjectStore((state) => state.closeSnapshotPreview);
+  const project = snapshotPreview ?? liveProject;
   const activePageId = useProjectStore((state) => state.activePageId);
   const activeBreakpointId = useProjectStore((state) => state.activeBreakpointId);
   const cmsItemId = useUIStore((state) => state.cmsItemId);
@@ -36,6 +39,11 @@ export function Preview(): ReactElement {
   const [inspectHover, setInspectHover] = useState<InspectHover | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+
+  const closePreview = (): void => {
+    closeSnapshotPreview();
+    setPreviewOpen(false);
+  };
 
   // Replicates the published scroll runtime inside the preview: the canvas
   // carries `.wfm-js`, and the stage is the scroll root. Reveal state is
@@ -641,11 +649,11 @@ export function Preview(): ReactElement {
     const handleKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      setPreviewOpen(false);
+      closePreview();
     };
     document.addEventListener("keydown", handleKey, true);
     return () => document.removeEventListener("keydown", handleKey, true);
-  }, [setPreviewOpen]);
+  }, [setPreviewOpen, closeSnapshotPreview]);
 
   const handleInspectMove = (event: React.PointerEvent<HTMLDivElement>): void => {
     if (!inspect) return;
@@ -673,8 +681,9 @@ export function Preview(): ReactElement {
 
   const handleInspectClick = (): void => {
     if (!inspect || !inspectHover) return;
-    useProjectStore.getState().select(inspectHover.id);
-    setPreviewOpen(false);
+    // A snapshot preview must not change the live document's selection.
+    if (!snapshotPreview) useProjectStore.getState().select(inspectHover.id);
+    closePreview();
   };
 
   useEffect(() => {
@@ -707,6 +716,9 @@ export function Preview(): ReactElement {
     <div className="wfm-preview" role="dialog" aria-modal="true" aria-label="Preview">
       <header className="wfm-preview__bar">
         <span className="wfm-preview__name">{project?.name ?? "Preview"}</span>
+        {snapshotPreview ? (
+          <span className="wfm-preview__snapshot">v{snapshotPreview.version} · read-only</span>
+        ) : null}
         <span className="wfm-preview__spacer" />
         <button
           type="button"
@@ -733,7 +745,7 @@ export function Preview(): ReactElement {
         <button
           type="button"
           className="wfm-dialog__button wfm-preview__close"
-          onClick={() => setPreviewOpen(false)}
+          onClick={closePreview}
         >
           Close
         </button>
