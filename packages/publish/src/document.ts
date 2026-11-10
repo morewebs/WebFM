@@ -55,6 +55,27 @@ export function relativeVariantScriptHref(depth: number): string {
   return `${"../".repeat(safeDepth)}webfm-variants.js`;
 }
 
+/** A standalone meta-refresh page for a static redirect rule. */
+export function renderRedirectDocument(from: string, to: string): string {
+  const target = escapeHtml(to);
+  return [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<meta http-equiv="refresh" content="0; url=${target}">`,
+    `<link rel="canonical" href="${target}">`,
+    "<title>Redirecting…</title>",
+    "</head>",
+    "<body>",
+    `<p>Redirecting from ${escapeHtml(from)} to <a href="${target}">${target}</a>.</p>`,
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}
+
 export interface PageDocumentOptions {
   title: string;
   /** Relative link to the shared stylesheet, e.g. "../styles.css". */

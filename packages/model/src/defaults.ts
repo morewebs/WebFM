@@ -206,6 +206,7 @@ export function defaultSiteSettings(): SiteSettings {
     customHeadCode: "",
     customBodyCode: "",
     robotsTxt: "",
+    redirects: [],
   };
 }
 

@@ -4,6 +4,7 @@
  */
 
 import type { Asset } from "@webfm/model";
+import { createId, type RedirectRule } from "@webfm/model";
 import {
   type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -105,6 +106,14 @@ export function SettingsView() {
   const images = project.assets.filter((asset: Asset) =>
     asset.mimeType.startsWith("image/"),
   );
+  const redirects = settings.redirects ?? [];
+  const updateRedirect = (id: string, patch: Partial<RedirectRule>): void => {
+    updateSiteSettings({
+      redirects: redirects.map((rule) =>
+        rule.id === id ? { ...rule, ...patch } : rule,
+      ),
+    });
+  };
 
   return (
     <div className="wfm-settings">
@@ -231,6 +240,58 @@ export function SettingsView() {
           </label>
           <p className="wfm-settings__note">
             Written to the published site root when non-empty.
+          </p>
+        </section>
+
+        <section className="wfm-settings__section" aria-label="Redirects">
+          <h2>Redirects</h2>
+          {redirects.map((rule) => (
+            <div className="wfm-settings__redirect" key={rule.id}>
+              <label className="wfm-settings__field">
+                <span>From</span>
+                <CommitField
+                  value={rule.from}
+                  onCommit={(from) => updateRedirect(rule.id, { from })}
+                  ariaLabel="Redirect from"
+                  placeholder="/old-page"
+                />
+              </label>
+              <label className="wfm-settings__field">
+                <span>To</span>
+                <CommitField
+                  value={rule.to}
+                  onCommit={(to) => updateRedirect(rule.id, { to })}
+                  ariaLabel="Redirect to"
+                  placeholder="/new-page"
+                />
+              </label>
+              <button
+                type="button"
+                className="wfm-settings__redirect-remove"
+                onClick={() =>
+                  updateSiteSettings({
+                    redirects: redirects.filter((candidate) => candidate.id !== rule.id),
+                  })
+                }
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="wfm-settings__redirect-add"
+            onClick={() =>
+              updateSiteSettings({
+                redirects: [...redirects, { id: createId("redirect"), from: "", to: "" }],
+              })
+            }
+          >
+            Add redirect
+          </button>
+          <p className="wfm-settings__note">
+            The static exporter writes a meta-refresh page for each complete rule; a real
+            page at the same path wins.
           </p>
         </section>
       </div>

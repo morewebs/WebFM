@@ -17,6 +17,7 @@ import {
   relativeScriptHref,
   relativeStylesheetHref,
   renderPageDocument,
+  renderRedirectDocument,
 } from "../document";
 import { routeDepth, routeToFilePath, withRouteSuffix } from "../routes";
 import {
@@ -35,6 +36,24 @@ import type {
   PublishInput,
   PublishResult,
 } from "../types";
+
+/** Normalized site-root path for a redirect; null when it cannot be a page. */
+function normalizeRedirectFrom(path: string): string | null {
+  const trimmed = path.trim();
+  if (trimmed.length === 0) return null;
+  if (
+    trimmed.includes("?") ||
+    trimmed.includes("#") ||
+    trimmed.includes("*") ||
+    trimmed.includes(":")
+  ) {
+    return null;
+  }
+  const segments = trimmed.split("/").filter((segment) => segment.length > 0);
+  if (segments.length === 0) return null;
+  if (segments.some((segment) => segment === "." || segment === "..")) return null;
+  return `/${segments.join("/")}`;
+}
 
 function pageTitle(page: Page, project: Project): string {
   const name = page.name.trim() || "Untitled";
@@ -236,6 +255,15 @@ export const staticAdapter: PublishAdapter = {
       .join("\n\n");
     const robotsTxt = settings.robotsTxt?.trim();
     if (robotsTxt) files["robots.txt"] = robotsTxt;
+
+    for (const rule of settings.redirects ?? []) {
+      const from = normalizeRedirectFrom(rule.from);
+      const to = rule.to.trim();
+      if (!from || !to || from === to) continue;
+      const filePath = `${from.replace(/^\/+/, "")}/index.html`;
+      if (files[filePath] !== undefined) continue;
+      files[filePath] = renderRedirectDocument(from, to);
+    }
     if (hasScroll) files["webfm-scroll.js"] = SCROLL_RUNTIME_JS;
     if (hasPointer) files["webfm-pointer.js"] = POINTER_RUNTIME_JS;
     if (codeRuntime) files["webfm-code.js"] = codeRuntime;

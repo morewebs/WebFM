@@ -3565,6 +3565,29 @@ export function updateSiteSettings(
   if (patch.customHeadCode !== undefined) settings.customHeadCode = patch.customHeadCode;
   if (patch.customBodyCode !== undefined) settings.customBodyCode = patch.customBodyCode;
   if (patch.robotsTxt !== undefined) settings.robotsTxt = patch.robotsTxt;
+  if (patch.redirects !== undefined) {
+    const ids = new Set<string>();
+    const froms = new Set<string>();
+    for (const rule of patch.redirects) {
+      if (typeof rule.id !== "string" || rule.id.trim().length === 0) {
+        throw new Error("Redirect rules need a non-empty id.");
+      }
+      if (ids.has(rule.id)) {
+        throw new Error(`Redirect rule id "${rule.id}" is used twice.`);
+      }
+      ids.add(rule.id);
+      const from = rule.from.trim();
+      if (from.length > 0 && froms.has(from)) {
+        throw new Error(`Redirect source "${from}" is used twice.`);
+      }
+      if (from.length > 0) froms.add(from);
+    }
+    settings.redirects = patch.redirects.map((rule) => ({
+      id: rule.id,
+      from: rule.from,
+      to: rule.to,
+    }));
+  }
   for (const key of ["faviconAssetId", "ogImageAssetId"] as const) {
     const id = patch[key];
     if (id === undefined) continue;

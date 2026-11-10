@@ -968,3 +968,34 @@ describe("static adapter Set variant runtime", () => {
     expect(result.files["styles.css"]).toContain(".wfm-variant {");
   });
 });
+
+describe("static adapter redirects", () => {
+  it("emits meta-refresh pages and leaves real pages alone", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [textNode("node_home", "Home")], "home"),
+      page("About", "/about", [textNode("node_about", "About")], "about"),
+    ]);
+    project.siteSettings.redirects = [
+      { id: "r1", from: "/old", to: "/" },
+      { id: "r2", from: "/old/deep", to: "/about" },
+      { id: "r3", from: "/about", to: "/" },
+      { id: "r4", from: "", to: "/x" },
+      { id: "r5", from: "/same", to: "/same" },
+      { id: "r6", from: "/../etc", to: "/" },
+    ];
+
+    const result = await staticAdapter.publish(request(project));
+
+    const redirect = result.files["old/index.html"] as string;
+    expect(redirect).toContain('<meta http-equiv="refresh" content="0; url=/">');
+    expect(redirect).toContain('rel="canonical"');
+    expect(redirect).toContain("Redirecting");
+
+    expect(result.files["old/deep/index.html"]).toContain("url=/about");
+    expect(result.files["about/index.html"]).toContain("node_about");
+    expect(result.files["about/index.html"]).not.toContain("Redirecting");
+    expect(result.files["x/index.html"]).toBeUndefined();
+    expect(result.files["same/index.html"]).toBeUndefined();
+    expect(result.files["etc/index.html"]).toBeUndefined();
+  });
+});

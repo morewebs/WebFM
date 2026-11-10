@@ -165,6 +165,13 @@ export interface PageTemplate {
   background: Fill | null;
 }
 
+/** One published redirect from a path to another path. */
+export interface RedirectRule {
+  id: string;
+  from: string;
+  to: string;
+}
+
 /** Site-wide settings used by the publish adapter. */
 export interface SiteSettings {
   /** Document title; falls back to the project name. */
@@ -180,6 +187,8 @@ export interface SiteSettings {
   customBodyCode?: string;
   /** Contents of published robots.txt; empty means no file. */
   robotsTxt?: string;
+  /** Static redirect rules emitted by the publish adapter. */
+  redirects?: RedirectRule[];
 }
 
 export interface PublishConfig {

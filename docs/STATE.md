@@ -50,7 +50,7 @@ revision.
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky layout is a position mode; Scroll-triggered Set variant actions switch variants on enter and revert on exit. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
-| Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code and robots.txt; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code and writes robots.txt. Verified. Redirects are not built. |
+| Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code, robots.txt and redirects; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code, writes robots.txt and emits a meta-refresh page per redirect. Verified. |
 | Framer reference | done for core | 74 screenshots; computed tokens, 23 extracted SVGs, fonts. |
 | Manual verification | done for core+components | See verified list below. |
 
@@ -565,6 +565,11 @@ Second" and
   cleared both classes and set `aria-hidden=true` after the animation. The
   served static page reproduced the same focus and exit behavior.
 
+- Redirects (2026-11-10): added `/old-page` -> `/` in Settings (version 231).
+  The static publish emitted `old-page/index.html` with a zero-second meta
+  refresh and canonical link; loading `/old-page/` in the browser navigated to
+  `/` and rendered the published Home page.
+
 - Scroll variants (2026-11-10): changed that Set variant effect to the Scroll
   trigger. In Preview the target was Variant B while the source was in view and
   reverted to Default after scrolling it out; a served static publish showed
@@ -735,3 +740,7 @@ Second" and
 - Scroll-triggered Set variant actions switch on entry and revert when the
   source leaves the viewport; there is no scroll-progress mapping or threshold
   setting.
+
+- Redirects publish as meta-refresh pages, not HTTP status redirects, so they
+  depend on client navigation. Wildcards, query-string matching and redirects
+  that collide with a real page are ignored; the real page wins.

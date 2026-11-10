@@ -90,3 +90,29 @@
   font-size: 11px;
   line-height: 1.5;
 }
+
+.wfm-settings__redirect {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--wfm-border);
+}
+
+.wfm-settings__redirect-add,
+.wfm-settings__redirect-remove {
+  padding: 5px 10px;
+  border: 1px solid var(--wfm-border);
+  border-radius: 6px;
+  background: #1f1f1f;
+  color: var(--wfm-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wfm-settings__redirect-remove {
+  margin: 4px 0 0 150px;
+}
+
+.wfm-settings__redirect-add:hover,
+.wfm-settings__redirect-remove:hover {
+  background: var(--wfm-surface-hover);
+}
