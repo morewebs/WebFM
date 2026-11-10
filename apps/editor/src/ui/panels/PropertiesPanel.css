@@ -876,3 +876,32 @@
   border-radius: 4px;
   object-fit: cover;
 }
+
+.wfm-pp__conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--wfm-border-soft);
+}
+
+.wfm-pp__conditions-head {
+  position: relative;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.wfm-pp__condition {
+  gap: 4px;
+  min-height: 24px;
+}
+
+.wfm-pp__condition-type {
+  flex: 0 0 96px;
+  width: 96px;
+}
+
+.wfm-pp__condition-field {
+  flex: 1;
+  min-width: 0;
+}

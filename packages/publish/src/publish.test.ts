@@ -768,3 +768,60 @@ describe("static adapter site settings", () => {
     expect(html).not.toContain('property="og:');
   });
 });
+
+describe("static adapter condition runtime", () => {
+  function conditionedNode(): SceneNode {
+    const card = createFrame({ id: "node_card", name: "Card" });
+    card.interactions = [
+      {
+        id: "i_hover",
+        trigger: "hover",
+        effect: "scale",
+        direction: "down",
+        duration: 300,
+        delay: 0,
+        easing: "ease",
+        conditions: [{ id: "c1", type: "url-param", name: "promo", value: "1" }],
+      },
+    ];
+    return card;
+  }
+
+  it("does not emit the runtime when no interaction has conditions", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [textNode("node_home", "Home")], "home"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+
+    expect(result.files["webfm-conditions.js"]).toBeUndefined();
+    expect(result.files["index.html"]).not.toContain("webfm-conditions.js");
+  });
+
+  it("emits the runtime once and links it relative to route depth", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [conditionedNode()], "home"),
+      page("About", "/about", [], "about"),
+      page("Team", "/a/b", [], "team"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+    const runtime = result.files["webfm-conditions.js"] as string;
+
+    expect(runtime).toContain("__wfmConditionsReady = true");
+    expect(runtime).toContain('querySelectorAll("[data-wfm-conditions]")');
+    expect(result.files["index.html"]).toContain(
+      '<script defer src="webfm-conditions.js"></script>',
+    );
+    expect(result.files["about/index.html"]).toContain(
+      '<script defer src="../webfm-conditions.js"></script>',
+    );
+    expect(result.files["a/b/index.html"]).toContain(
+      '<script defer src="../../webfm-conditions.js"></script>',
+    );
+    const home = result.files["index.html"] as string;
+    expect(home).toContain("__wfmConditionsReady");
+    expect(home).toContain("data-wfm-conditions=");
+    expect(result.files["styles.css"]).toContain(".wfm-hover-met");
+  });
+});

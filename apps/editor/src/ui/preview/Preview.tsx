@@ -1,4 +1,13 @@
-import { buildPageCss, customFontFaceCss, PageView, pageTransitionCss } from "@webfm/render";
+import {
+  buildPageCss,
+  customFontFaceCss,
+  evaluateInteractionConditions,
+  type InteractionConditionContext,
+  normalizeConditionPath,
+  PageView,
+  pageTransitionCss,
+} from "@webfm/render";
+import type { InteractionCondition } from "@webfm/model";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { activePageOf, useProjectStore } from "../../state/project-store";
 import { CodeComponentMount } from "../code/code-registry";
@@ -102,6 +111,96 @@ export function Preview(): ReactElement {
       stage.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (frame !== 0) window.cancelAnimationFrame(frame);
+    };
+  }, [activePageId, breakpointId]);
+
+  // Mirrors the published condition runtime inside the preview canvas.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-apply only when the page or breakpoint changes.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const visitedKey = "wfm:visited";
+    const formKey = "wfm:form-submitted";
+    const linkKey = "wfm:link-clicked";
+    const here = normalizeConditionPath(window.location.pathname);
+
+    const readVisited = (): string[] => {
+      try {
+        const raw = window.localStorage.getItem(visitedKey);
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : [];
+      } catch {
+        return [];
+      }
+    };
+    const visit = (): string[] => {
+      const visited = readVisited();
+      if (!visited.includes(here)) visited.push(here);
+      try {
+        window.localStorage.setItem(visitedKey, JSON.stringify(visited));
+      } catch {
+        // Storage may be unavailable; the in-memory list still applies.
+      }
+      return visited;
+    };
+    visit();
+
+    const apply = (): void => {
+      const context: InteractionConditionContext = {
+        search: window.location.search.replace(/^\?/, ""),
+        cookie: document.cookie,
+        visitedPaths: visit(),
+        formSubmitted: window.sessionStorage.getItem(formKey) === "1",
+        linkClicked: window.sessionStorage.getItem(linkKey) === "1",
+      };
+      const elements = Array.from(
+        canvas.querySelectorAll<HTMLElement>("[data-wfm-conditions]"),
+      );
+      for (const element of elements) {
+        let map: Partial<Record<string, InteractionCondition[]>>;
+        try {
+          map = JSON.parse(
+            element.getAttribute("data-wfm-conditions") ?? "{}",
+          ) as Partial<Record<string, InteractionCondition[]>>;
+        } catch {
+          continue;
+        }
+        for (const [trigger, conditions] of Object.entries(map)) {
+          if (!Array.isArray(conditions)) continue;
+          element.classList.toggle(
+            `wfm-${trigger}-met`,
+            evaluateInteractionConditions(conditions, context),
+          );
+        }
+      }
+    };
+
+    const markForm = (): void => {
+      try {
+        window.sessionStorage.setItem(formKey, "1");
+      } catch {
+        // Storage may be unavailable; apply() still sees the session flag.
+      }
+      apply();
+    };
+    const markLink = (event: Event): void => {
+      const target = event.target;
+      if (!target || !(target instanceof Element)) return;
+      if (!target.closest("a[href]")) return;
+      try {
+        window.sessionStorage.setItem(linkKey, "1");
+      } catch {
+        // Storage may be unavailable.
+      }
+      apply();
+    };
+
+    document.addEventListener("submit", markForm, true);
+    document.addEventListener("click", markLink, true);
+    apply();
+    return () => {
+      document.removeEventListener("submit", markForm, true);
+      document.removeEventListener("click", markLink, true);
     };
   }, [activePageId, breakpointId]);
 

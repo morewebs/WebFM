@@ -12,6 +12,15 @@ export {
   resolveComponentScene,
   resolveInstanceBox,
 } from "./components";
+export {
+  conditionsByTrigger,
+  conditionsFor,
+  evaluateInteractionConditions,
+  hasConditionedTriggers,
+  INTERACTION_TRIGGERS,
+  type InteractionConditionContext,
+  normalizeConditionPath,
+} from "./conditions";
 export { buildPageCss, rule, styleToCss } from "./css";
 export {
   collectProjectFonts,

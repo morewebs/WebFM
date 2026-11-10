@@ -221,6 +221,28 @@ export type InteractionTrigger =
   | "loop";
 export type InteractionEffect = "fade" | "slide" | "scale";
 export type InteractionDirection = "up" | "down" | "left" | "right";
+export type InteractionConditionType =
+  | "cookie"
+  | "url-param"
+  | "visited-page"
+  | "form-submitted"
+  | "link-clicked";
+
+/**
+ * One rule that must pass before a trigger's effects may fire. A trigger reads
+ * the conditions of its first effect, matching Framer's trigger-level
+ * conditions; an empty list always passes.
+ */
+export interface InteractionCondition {
+  id: string;
+  type: InteractionConditionType;
+  /** Cookie or URL parameter name, for cookie and url-param rules. */
+  name?: string;
+  /** Expected value; empty means the name only has to exist. */
+  value?: string;
+  /** Route path for a visited-page rule. */
+  path?: string;
+}
 export type InteractionEasing =
   | "ease"
   | "linear"
@@ -245,6 +267,11 @@ export interface Interaction {
   scrollSpeed?: number | null;
   /** Cubic-bezier control points when easing is "cubic-bezier". */
   customEasing?: [number, number, number, number] | null;
+  /**
+   * Rules that must all pass before this trigger fires. The first effect of a
+   * trigger supplies the group's conditions.
+   */
+  conditions?: InteractionCondition[];
 }
 
 export interface NodeBase<P> {

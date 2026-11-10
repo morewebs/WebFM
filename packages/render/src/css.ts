@@ -10,6 +10,7 @@ import { resolveNodeProps } from "@webfm/model";
 import type { CSSProperties } from "react";
 import { createAssetUrlResolver } from "./assets";
 import { resolveComponentInstance, resolveInstanceBox } from "./components";
+import { conditionsFor } from "./conditions";
 import { interactionsFor } from "./interactions";
 import {
   type AssetUrlResolver,
@@ -178,10 +179,14 @@ function stylesWithInteractions(entry: StyleEntry, breakpointId?: string): CSSPr
   // owns the slot. Scroll wins, then loop, then appear.
   const scroll = interactionsFor(entry.interactions, "scroll");
   const loop = interactionsFor(entry.interactions, "loop");
+  const loopGated = conditionsFor(entry.interactions, "loop").length > 0;
+  const appearGated = conditionsFor(entry.interactions, "appear").length > 0;
   if (scroll.length === 0 && loop.length > 0) {
-    styles.animation = loopAnimation(loop[0]!, breakpointId);
+    // A conditioned trigger cannot live in the base rule; its animation is
+    // emitted under `.wfm-loop-met` instead.
+    if (!loopGated) styles.animation = loopAnimation(loop[0]!, breakpointId);
   } else if (appear.length > 0 && scroll.length === 0) {
-    styles.animation = appearAnimation(appear[0]!, breakpointId);
+    if (!appearGated) styles.animation = appearAnimation(appear[0]!, breakpointId);
   }
   if (scroll.some((interaction) => (interaction.scrollSpeed ?? 0) !== 0)) {
     styles.translate = "0 var(--wfm-parallax, 0px)";
@@ -332,7 +337,9 @@ function scrollRules(entry: StyleEntry, breakpointId?: string): string[] {
   const scroll = interactionsFor(entry.interactions, "scroll");
   const first = scroll[0];
   if (!first) return [];
-  const selector = `.wfm-js [data-wfm-scroll="${cssAttributeValue(first.id)}"]`;
+  const gate =
+    conditionsFor(entry.interactions, "scroll").length > 0 ? ".wfm-scroll-met" : "";
+  const selector = `.wfm-js ${gate}[data-wfm-scroll="${cssAttributeValue(first.id)}"]`;
   const revealed = `${selector}.wfm-revealed`;
   const finalStyles = scrollFinalStyles(entry.styles);
   return [
@@ -447,32 +454,67 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
     if (entry.text) rules.push(rule(`.${entry.text.className}`, entry.text.styles));
     if (entry.image) rules.push(rule(`.${entry.image.className}`, entry.image.styles));
 
+    // Conditioned appear/loop animations move from the base rule to a gate so
+    // an unmet condition leaves the layer in its resolved state.
+    const gateFor = (trigger: "appear" | "loop"): string =>
+      conditionsFor(entry.interactions, trigger).length > 0 ? `.wfm-${trigger}-met` : "";
+    const gatedAppear = interactionsFor(entry.interactions, "appear");
+    if (gatedAppear.length > 0 && gateFor("appear")) {
+      rules.push(
+        rule(`.wfm-js ${gateFor("appear")}.${entry.className}`, {
+          animation: appearAnimation(gatedAppear[0]!, breakpointId),
+        }),
+      );
+    }
+    const gatedLoop = interactionsFor(entry.interactions, "loop");
+    if (gatedLoop.length > 0 && gateFor("loop")) {
+      rules.push(
+        rule(`.wfm-js ${gateFor("loop")}.${entry.className}`, {
+          animation: loopAnimation(gatedLoop[0]!, breakpointId),
+        }),
+      );
+    }
+
     const hover = interactionsFor(entry.interactions, "hover");
     if (hover.length > 0) {
+      const gate =
+        conditionsFor(entry.interactions, "hover").length > 0 ? ".wfm-hover-met" : "";
       rules.push(
-        rule(`.${entry.className}:hover`, interactionStateStyles(hover, entry.styles, false)),
+        rule(
+          `${gate}.${entry.className}:hover`,
+          interactionStateStyles(hover, entry.styles, false),
+        ),
       );
     }
     const tap = interactionsFor(entry.interactions, "tap");
     if (tap.length > 0) {
+      const gate =
+        conditionsFor(entry.interactions, "tap").length > 0 ? ".wfm-tap-met" : "";
       rules.push(
-        rule(`.${entry.className}:active`, interactionStateStyles(tap, entry.styles, true)),
+        rule(
+          `${gate}.${entry.className}:active`,
+          interactionStateStyles(tap, entry.styles, true),
+        ),
       );
     }
     const press = interactionsFor(entry.interactions, "press");
     if (press.length > 0) {
+      const gate =
+        conditionsFor(entry.interactions, "press").length > 0 ? ".wfm-press-met" : "";
       rules.push(
         rule(
-          `.${entry.className}.wfm-pressed`,
+          `${gate}.${entry.className}.wfm-pressed`,
           interactionStateStyles(press, entry.styles, true),
         ),
       );
     }
     const drag = interactionsFor(entry.interactions, "drag");
     if (drag.length > 0) {
+      const gate =
+        conditionsFor(entry.interactions, "drag").length > 0 ? ".wfm-drag-met" : "";
       rules.push(
         rule(
-          `.${entry.className}.wfm-dragging`,
+          `${gate}.${entry.className}.wfm-dragging`,
           interactionStateStyles(drag, entry.styles, false),
         ),
       );
@@ -480,7 +522,7 @@ function rulesForEntries(entries: StyleEntry[], breakpointId?: string): string {
     const loop = interactionsFor(entry.interactions, "loop");
     if (loop.length > 0) {
       rules.push(
-        `@media (prefers-reduced-motion: reduce) {\n  ${rule(`.${entry.className}`, { animation: "none" })}\n}`,
+        `@media (prefers-reduced-motion: reduce) {\n  ${rule(`${gateFor("loop")}.${entry.className}`, { animation: "none" })}\n}`,
       );
     }
     rules.push(...scrollRules(entry, breakpointId));

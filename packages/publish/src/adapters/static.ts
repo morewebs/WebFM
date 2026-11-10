@@ -10,12 +10,17 @@ import { defaultAssetPath, normalizeAssetPath, publishAssetUrl } from "../asset-
 import { buildCodeRuntime, projectHasCodeComponents } from "../code-runtime";
 import {
   relativeCodeScriptHref,
+  relativeConditionsScriptHref,
   relativePointerScriptHref,
   relativeScriptHref,
   relativeStylesheetHref,
   renderPageDocument,
 } from "../document";
 import { routeDepth, routeToFilePath, withRouteSuffix } from "../routes";
+import {
+  CONDITIONS_RUNTIME_JS,
+  projectHasInteractionConditions,
+} from "../conditions-runtime";
 import { POINTER_RUNTIME_JS, projectHasPointerInteractions } from "../pointer-runtime";
 import { projectHasScrollInteractions, SCROLL_RUNTIME_JS } from "../scroll-runtime";
 import type {
@@ -180,6 +185,7 @@ export const staticAdapter: PublishAdapter = {
     );
     const hasScroll = projectHasScrollInteractions(project);
     const hasPointer = projectHasPointerInteractions(project);
+    const hasConditions = projectHasInteractionConditions(project);
     const hasCodeComponents = projectHasCodeComponents(project);
     const codeRuntime = hasCodeComponents ? await buildCodeRuntime(project) : null;
 
@@ -205,6 +211,9 @@ export const staticAdapter: PublishAdapter = {
           scriptHref: hasScroll ? relativeScriptHref(depth) : undefined,
           pointerScriptHref: hasPointer ? relativePointerScriptHref(depth) : undefined,
           codeScriptHref: codeRuntime ? relativeCodeScriptHref(depth) : undefined,
+          conditionsScriptHref: hasConditions
+            ? relativeConditionsScriptHref(depth)
+            : undefined,
           body: renderPageToHtml(project, page, pageOptions),
         });
         documentCount += 1;
@@ -222,6 +231,7 @@ export const staticAdapter: PublishAdapter = {
     if (hasScroll) files["webfm-scroll.js"] = SCROLL_RUNTIME_JS;
     if (hasPointer) files["webfm-pointer.js"] = POINTER_RUNTIME_JS;
     if (codeRuntime) files["webfm-code.js"] = codeRuntime;
+    if (hasConditions) files["webfm-conditions.js"] = CONDITIONS_RUNTIME_JS;
 
     return {
       files,

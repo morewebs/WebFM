@@ -66,6 +66,8 @@ import type {
   Guide,
   ImageProps,
   Interaction,
+  InteractionCondition,
+  InteractionConditionType,
   InteractionDirection,
   InteractionEasing,
   InteractionEffect,
@@ -243,7 +245,12 @@ function detachNode(node: SceneNode): SceneNode {
 function assignFreshIds(node: SceneNode): void {
   node.id = createId("node");
   if (node.interactions) {
-    for (const interaction of node.interactions) interaction.id = createId("interaction");
+    for (const interaction of node.interactions) {
+      interaction.id = createId("interaction");
+      if (interaction.conditions) {
+        for (const condition of interaction.conditions) condition.id = createId("condition");
+      }
+    }
   }
   if (node.type === "frame") {
     for (const child of node.children) assignFreshIds(child);
@@ -936,6 +943,13 @@ const INTERACTION_EASINGS: readonly InteractionEasing[] = [
   "ease-in-out",
   "cubic-bezier",
 ];
+const INTERACTION_CONDITION_TYPES: readonly InteractionConditionType[] = [
+  "cookie",
+  "url-param",
+  "visited-page",
+  "form-submitted",
+  "link-clicked",
+];
 const MAX_INTERACTION_TIME = 10000;
 const DEFAULT_CUBIC_BEZIER: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
@@ -978,6 +992,43 @@ function assertInteractionTime(field: "duration" | "delay", value: number): void
   }
 }
 
+function validateConditions(conditions: readonly InteractionCondition[]): void {
+  const ids = new Set<string>();
+  for (const condition of conditions) {
+    if (typeof condition.id !== "string" || condition.id.trim().length === 0) {
+      throw new Error("Interaction conditions need a non-empty id.");
+    }
+    if (ids.has(condition.id)) {
+      throw new Error(`Interaction condition id "${condition.id}" is used twice.`);
+    }
+    ids.add(condition.id);
+    assertOneOf("condition type", condition.type, INTERACTION_CONDITION_TYPES);
+    // Incomplete rules are allowed while editing; the runtime treats an empty
+    // cookie/parameter name or path as unmet instead of failing the save.
+    if (
+      (condition.type === "cookie" || condition.type === "url-param") &&
+      condition.name !== undefined &&
+      typeof condition.name !== "string"
+    ) {
+      throw new Error(`Interaction ${condition.type} condition name must be a string.`);
+    }
+    if (
+      condition.type === "visited-page" &&
+      condition.path !== undefined &&
+      typeof condition.path !== "string"
+    ) {
+      throw new Error("Interaction visited-page condition path must be a string.");
+    }
+  }
+}
+
+function cloneConditions(
+  conditions: readonly InteractionCondition[] | undefined,
+): InteractionCondition[] | undefined {
+  if (conditions === undefined) return undefined;
+  return conditions.map((condition) => ({ ...condition }));
+}
+
 function validateInteraction(input: Partial<InteractionInput>): void {
   if (input.trigger !== undefined) assertOneOf("trigger", input.trigger, INTERACTION_TRIGGERS);
   if (input.effect !== undefined) assertOneOf("effect", input.effect, INTERACTION_EFFECTS);
@@ -993,6 +1044,12 @@ function validateInteraction(input: Partial<InteractionInput>): void {
   }
   if (input.duration !== undefined) assertInteractionTime("duration", input.duration);
   if (input.delay !== undefined) assertInteractionTime("delay", input.delay);
+  if (input.conditions !== undefined) {
+    if (!Array.isArray(input.conditions)) {
+      throw new Error("Interaction conditions must be an array.");
+    }
+    validateConditions(input.conditions);
+  }
   if (input.scrollSpeed !== undefined && input.scrollSpeed !== null) {
     if (
       typeof input.scrollSpeed !== "number" ||
@@ -1041,6 +1098,7 @@ export function addInteraction(
   if (fields.easing === "cubic-bezier" && fields.customEasing === undefined) {
     fields.customEasing = [...DEFAULT_CUBIC_BEZIER];
   }
+  if (fields.conditions !== undefined) fields.conditions = cloneConditions(fields.conditions);
   interactions.push({ id, ...fields });
   return id;
 }
@@ -1064,6 +1122,11 @@ export function updateInteraction(
   if (patch.scrollSpeed !== undefined) interaction.scrollSpeed = patch.scrollSpeed;
   if (patch.easing !== undefined) interaction.easing = patch.easing;
   if (patch.customEasing !== undefined) interaction.customEasing = patch.customEasing;
+  if (patch.conditions !== undefined) {
+    const conditions = cloneConditions(patch.conditions);
+    if (conditions && conditions.length > 0) interaction.conditions = conditions;
+    else delete interaction.conditions;
+  }
   if (patch.easing === "cubic-bezier" && interaction.customEasing == null) {
     interaction.customEasing = [...DEFAULT_CUBIC_BEZIER];
   }

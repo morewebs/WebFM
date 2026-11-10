@@ -15,6 +15,7 @@ import { type CSSProperties, Fragment, type ReactElement, type ReactNode } from 
 import { createAssetUrlResolver } from "./assets";
 import { resolveCmsImage, resolveCmsText } from "./cms";
 import { resolveComponentInstance, resolveInstanceBox } from "./components";
+import { conditionsByTrigger, hasConditionedTriggers } from "./conditions";
 import { firstInteraction } from "./interactions";
 import {
   type AssetUrlResolver,
@@ -99,6 +100,14 @@ function pointerDataAttributes(
   };
 }
 
+/** Trigger conditions for the published runtime, when the node has any. */
+function conditionDataAttributes(
+  interactions: readonly Interaction[] | undefined,
+): Record<string, string> {
+  if (!hasConditionedTriggers(interactions)) return {};
+  return { "data-wfm-conditions": JSON.stringify(conditionsByTrigger(interactions)) };
+}
+
 function resolveImageSource(image: ImageContent, resolveAssetUrl: AssetUrlResolver): string | null {
   if (image.assetId) {
     const url = resolveAssetUrl(image.assetId);
@@ -134,6 +143,7 @@ function renderFrame(
       {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
+      {...conditionDataAttributes(node.interactions)}
     >
       {node.children.map((child) => (
         <Fragment key={child.id}>
@@ -208,6 +218,7 @@ function renderText(
       {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
+      {...conditionDataAttributes(node.interactions)}
     >
       <div
         className={textClassFor(prefix, node)}
@@ -241,6 +252,7 @@ function renderImage(
       {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
+      {...conditionDataAttributes(node.interactions)}
     >
       {src ? (
         <img
@@ -282,6 +294,7 @@ function renderCodeComponent(
       {...nodeDataAttributes(node, options)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
+      {...conditionDataAttributes(node.interactions)}
       {...(publish
         ? {
             "data-wfm-code": node.codeComponentId,
@@ -337,6 +350,10 @@ function renderComponentInstance(
           ...(node.interactions ?? []),
           ...(resolved?.root.interactions ?? []),
         ])}
+        {...conditionDataAttributes([
+          ...(node.interactions ?? []),
+          ...(resolved?.root.interactions ?? []),
+        ])}
       >
         {node.name}
       </div>
@@ -358,6 +375,10 @@ function renderComponentInstance(
       {...nodeDataAttributes(node, options)}
       {...scrollHookAttributes(scroll)}
       {...pointerDataAttributes([
+        ...(node.interactions ?? []),
+        ...(resolved.root.interactions ?? []),
+      ])}
+      {...conditionDataAttributes([
         ...(node.interactions ?? []),
         ...(resolved.root.interactions ?? []),
       ])}

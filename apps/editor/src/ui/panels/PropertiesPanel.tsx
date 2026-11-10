@@ -30,6 +30,7 @@ import {
   type ComponentPropertyValue,
   type ComponentVariant,
   componentSignature,
+  createId,
   DEFAULT_CONSTRAINTS,
   type DeepPartial,
   type Fill,
@@ -43,6 +44,8 @@ import {
   type ImageNode,
   type ImageProps,
   type Interaction,
+  type InteractionCondition,
+  type InteractionConditionType,
   type InteractionDirection,
   type InteractionEasing,
   type InteractionEffect,
@@ -3672,6 +3675,166 @@ function CursorSection({ nodeId, style, writeStyle }: CursorSectionProps) {
   );
 }
 
+const CONDITION_TYPES: ReadonlyArray<EffectOption<InteractionConditionType>> = [
+  { value: "cookie", label: "Cookie" },
+  { value: "url-param", label: "URL parameter" },
+  { value: "visited-page", label: "Visited page" },
+  { value: "form-submitted", label: "Form submitted" },
+  { value: "link-clicked", label: "Link clicked" },
+];
+
+interface ConditionsEditorProps {
+  conditions: InteractionCondition[];
+  onChange(conditions: InteractionCondition[]): void;
+}
+
+/**
+ * Trigger-level rules for one effect group. Every rule must pass before the
+ * trigger fires; incomplete rules simply do not pass yet.
+ */
+function ConditionsEditor({ conditions, onChange }: ConditionsEditorProps) {
+  const [open, setOpen] = useState(false);
+  const wrapper = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        wrapper.current &&
+        event.target instanceof Node &&
+        !wrapper.current.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const add = (type: InteractionConditionType): void => {
+    onChange([...conditions, { id: createId("condition"), type }]);
+    setOpen(false);
+  };
+
+  const update = (id: string, patch: Partial<InteractionCondition>): void => {
+    onChange(
+      conditions.map((condition) =>
+        condition.id === id ? { ...condition, ...patch } : condition,
+      ),
+    );
+  };
+
+  return (
+    <div className="wfm-pp__conditions" ref={wrapper}>
+      <div className="wfm-row wfm-pp__conditions-head">
+        <span className="wfm-row__label wfm-pp__effect-label">Conditions</span>
+        <button
+          type="button"
+          className="wfm-section__add"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-label="Add condition"
+          title="Add condition"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <Icon name="plus" size={12} />
+        </button>
+        {open ? (
+          <div className="wfm-pp__prop-menu" role="menu">
+            {CONDITION_TYPES.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="menuitem"
+                className="wfm-pp__prop-item"
+                onClick={() => add(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      {conditions.length === 0 ? (
+        <p className="wfm-pp__note">Always runs.</p>
+      ) : (
+        conditions.map((condition) => (
+          <div key={condition.id} className="wfm-row wfm-pp__condition">
+            <select
+              className="wfm-select wfm-pp__condition-type"
+              value={condition.type}
+              aria-label="Condition type"
+              onChange={(event) =>
+                update(condition.id, {
+                  type: event.target.value as InteractionConditionType,
+                })
+              }
+            >
+              {CONDITION_TYPES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            {condition.type === "cookie" || condition.type === "url-param" ? (
+              <>
+                <TextCommitField
+                  value={condition.name ?? ""}
+                  onCommit={(value) => update(condition.id, { name: value })}
+                  ariaLabel="Condition name"
+                  className="wfm-pp__condition-field"
+                  placeholder={condition.type === "cookie" ? "session" : "utm_campaign"}
+                />
+                <TextCommitField
+                  value={condition.value ?? ""}
+                  onCommit={(value) => update(condition.id, { value })}
+                  ariaLabel="Condition value"
+                  className="wfm-pp__condition-field"
+                  placeholder="Any value"
+                />
+              </>
+            ) : null}
+            {condition.type === "visited-page" ? (
+              <TextCommitField
+                value={condition.path ?? ""}
+                onCommit={(value) => update(condition.id, { path: value })}
+                ariaLabel="Visited page"
+                className="wfm-pp__condition-field"
+                placeholder="/pricing"
+              />
+            ) : null}
+            {condition.type === "form-submitted" || condition.type === "link-clicked" ? (
+              <span className="wfm-pp__note wfm-row__grow">
+                {condition.type === "form-submitted"
+                  ? "After a form submit"
+                  : "After a link click"}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className="wfm-remove wfm-pp__effect-remove"
+              title="Remove condition"
+              aria-label="Remove condition"
+              onClick={() =>
+                onChange(conditions.filter((candidate) => candidate.id !== condition.id))
+              }
+            >
+              <Icon name="close" size={12} />
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
 interface EffectsAddMenuProps {
   onAdd: (trigger: InteractionTrigger) => void;
 }
@@ -3929,6 +4092,14 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                     />
                   </label>
                 </div>
+              ) : null}
+              {interactions.find(
+                (candidate) => candidate.trigger === interaction.trigger,
+              )?.id === interaction.id ? (
+                <ConditionsEditor
+                  conditions={interaction.conditions ?? []}
+                  onChange={(conditions) => updateEffect(interaction.id, { conditions })}
+                />
               ) : null}
             </div>
           ))}

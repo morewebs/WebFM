@@ -46,7 +46,7 @@ revision.
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
 | Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
-| Interactions | done | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Verified. |
+| Interactions | done (conditions) | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Trigger conditions (Cookie, URL parameter, Visited page, Form submitted, Link clicked) gate the first effect's trigger in Preview and publish through a shared runtime. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky behavior and scroll variants are not built. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
@@ -560,10 +560,17 @@ Second" and
   and v217 again, and the snapshots compared equal apart from
   version/timestamps.
 
+- Trigger conditions (2026-11-10): added a URL parameter rule (`promo` = `1`)
+  to the Star layer's Loop effect through the new Conditions editor; autosave
+  stored it (version 221). Preview without the parameter left the layer
+  without `wfm-loop-met` and `animation: none`; with `?promo=1` the class and
+  the loop animation appeared. A static publish emitted `webfm-conditions.js`,
+  linked it from every route and gated the loop rule with `.wfm-loop-met`; the
+  served published page reproduced both cases.
+
 ## Next
 
-1. More interactions: show overlay/set variant actions and trigger
-   conditions.
+1. More interactions: show overlay/set variant actions.
 2. Sticky scroll behavior and scroll variants.
 3. Version history diff/preview and branching.
 4. Cloud/auth design discussion (deferred).
@@ -682,3 +689,8 @@ Second" and
 - Version history keeps the newest 50 whole-project snapshots, one per saved
   version. There is no diff, thumbnail, per-page history or branching, and
   restoring replaces the document wholesale and clears undo.
+
+- Trigger conditions are all-must-pass rules owned by the first effect of a
+  trigger. Framer's event history is approximated with a visited-path list in
+  localStorage plus session flags for form submits and link clicks; there is no
+  per-event history UI, and page transitions cannot be conditioned.
