@@ -825,3 +825,69 @@ describe("static adapter condition runtime", () => {
     expect(result.files["styles.css"]).toContain(".wfm-hover-met");
   });
 });
+
+describe("static adapter overlay runtime", () => {
+  function overlayPage(): Page {
+    const overlay = createFrame({ id: "node_overlay", name: "Modal" });
+    overlay.overlay = {
+      position: "center",
+      backdrop: true,
+      closeOnEscape: true,
+      effect: "fade",
+      duration: 300,
+      easing: "ease",
+    };
+    const source = createFrame({ id: "node_source", name: "Open" });
+    source.interactions = [
+      {
+        id: "i_open",
+        trigger: "tap",
+        effect: "show-overlay",
+        direction: "down",
+        duration: 300,
+        delay: 0,
+        easing: "ease",
+        targetNodeId: "node_overlay",
+      },
+    ];
+    return page("Home", "/", [source, overlay], "home");
+  }
+
+  it("does not emit the runtime when the project has no overlays", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [textNode("node_home", "Home")], "home"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+
+    expect(result.files["webfm-overlays.js"]).toBeUndefined();
+    expect(result.files["index.html"]).not.toContain("webfm-overlays.js");
+  });
+
+  it("emits the runtime once and links it relative to route depth", async () => {
+    const project = projectWithPages([
+      overlayPage(),
+      page("About", "/about", [], "about"),
+      page("Team", "/a/b", [], "team"),
+    ]);
+
+    const result = await staticAdapter.publish(request(project));
+    const runtime = result.files["webfm-overlays.js"] as string;
+
+    expect(runtime).toContain("__wfmOverlayReady = true");
+    expect(runtime).toContain('querySelectorAll("[data-wfm-show-overlay]")');
+    expect(result.files["index.html"]).toContain(
+      '<script defer src="webfm-overlays.js"></script>',
+    );
+    expect(result.files["about/index.html"]).toContain(
+      '<script defer src="../webfm-overlays.js"></script>',
+    );
+    expect(result.files["a/b/index.html"]).toContain(
+      '<script defer src="../../webfm-overlays.js"></script>',
+    );
+    const home = result.files["index.html"] as string;
+    expect(home).toContain("__wfmOverlayReady");
+    expect(home).toContain('data-wfm-overlay="node_overlay"');
+    expect(result.files["styles.css"]).toContain(".wfm-overlay {");
+  });
+});

@@ -54,6 +54,8 @@ import {
   type NodeId,
   type NodeConstraints,
   type NodeLocation,
+  type OverlayPosition,
+  type OverlaySettings,
   type PositionMode,
   type Project,
   type PropertyBinding,
@@ -3481,6 +3483,7 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
           ))}
         </Section>
       ) : null}
+      <OverlaysSection node={node} target={target} project={project} />
       <CursorSection
         nodeId={node.id}
         style={effectiveStyle}
@@ -3603,6 +3606,8 @@ const EFFECT_KINDS: ReadonlyArray<EffectOption<InteractionEffect>> = [
   { value: "fade", label: "Fade" },
   { value: "slide", label: "Slide" },
   { value: "scale", label: "Scale" },
+  { value: "show-overlay", label: "Show overlay" },
+  { value: "close-overlay", label: "Close overlay" },
 ];
 
 const EFFECT_DIRECTIONS: ReadonlyArray<EffectOption<InteractionDirection>> = [
@@ -3642,6 +3647,170 @@ const EFFECT_DEFAULTS: Record<InteractionTrigger, InteractionEffect> = {
 };
 
 const MAX_EFFECT_TIME = 10000;
+
+const OVERLAY_POSITIONS: ReadonlyArray<EffectOption<OverlayPosition>> = [
+  { value: "center", label: "Center" },
+  { value: "top", label: "Top" },
+  { value: "bottom", label: "Bottom" },
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+];
+
+const OVERLAY_EFFECTS: ReadonlyArray<EffectOption<OverlaySettings["effect"]>> = [
+  { value: "fade", label: "Fade" },
+  { value: "scale", label: "Scale" },
+];
+
+const DEFAULT_OVERLAY: OverlaySettings = {
+  position: "center",
+  backdrop: true,
+  closeOnEscape: true,
+  effect: "fade",
+  duration: 300,
+  easing: "ease",
+  customEasing: [0.4, 0, 0.2, 1],
+};
+
+interface OverlaysSectionProps {
+  node: SceneNode;
+  target: SceneTarget;
+  project: Project;
+}
+
+/**
+ * Page-root layers can become modal overlays: hidden until a Show overlay
+ * effect opens them, with a backdrop and enter animation.
+ */
+function OverlaysSection({ node, target, project }: OverlaysSectionProps) {
+  const setNodeOverlay = useProjectStore((state) => state.setNodeOverlay);
+  if (!("pageId" in target)) return null;
+  const page = project.pages.find((candidate) => candidate.id === target.pageId);
+  const isPageRootChild =
+    page?.root.children.some((child) => child.id === node.id) ?? false;
+  if (!page || !isPageRootChild) {
+    return (
+      <Section title="Overlays" showAdd={false}>
+        <p className="wfm-pp__note">Only page layers can be overlays.</p>
+      </Section>
+    );
+  }
+
+  const overlay = node.overlay ?? null;
+  const write = (patch: Partial<OverlaySettings>): void => {
+    setNodeOverlay(node.id, { ...DEFAULT_OVERLAY, ...overlay, ...patch });
+  };
+
+  return (
+    <Section title="Overlays" showAdd={false}>
+      <div className="wfm-row">
+        <button
+          type="button"
+          className="wfm-dialog__button"
+          onClick={() => setNodeOverlay(node.id, overlay ? null : { ...DEFAULT_OVERLAY })}
+        >
+          {overlay ? "Remove overlay" : "Make overlay"}
+        </button>
+      </div>
+      {overlay ? (
+        <>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Placement</span>
+            <select
+              className="wfm-select wfm-row__grow"
+              value={overlay.position}
+              aria-label="Overlay placement"
+              onChange={(event) =>
+                write({ position: event.target.value as OverlayPosition })
+              }
+            >
+              {OVERLAY_POSITIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Backdrop</span>
+            <select
+              className="wfm-select wfm-row__grow"
+              value={overlay.backdrop ? "on" : "off"}
+              aria-label="Overlay backdrop"
+              onChange={(event) => write({ backdrop: event.target.value === "on" })}
+            >
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Close on Escape</span>
+            <select
+              className="wfm-select wfm-row__grow"
+              value={overlay.closeOnEscape ? "on" : "off"}
+              aria-label="Overlay close on Escape"
+              onChange={(event) => write({ closeOnEscape: event.target.value === "on" })}
+            >
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Enter</span>
+            <select
+              className="wfm-select wfm-row__grow"
+              value={overlay.effect}
+              aria-label="Overlay enter effect"
+              onChange={(event) =>
+                write({ effect: event.target.value as OverlaySettings["effect"] })
+              }
+            >
+              {OVERLAY_EFFECTS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <NumberField
+              value={overlay.duration}
+              min={0}
+              max={MAX_EFFECT_TIME}
+              onCommit={(value) => write({ duration: Math.round(value) })}
+              ariaLabel="Overlay duration"
+              className="wfm-pp__effect-number"
+            />
+            <span className="wfm-pp__unit">ms</span>
+          </div>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Easing</span>
+            <select
+              className="wfm-select wfm-row__grow"
+              value={overlay.easing}
+              aria-label="Overlay easing"
+              onChange={(event) =>
+                write({
+                  easing: event.target.value as InteractionEasing,
+                  ...(event.target.value === "cubic-bezier"
+                    ? { customEasing: overlay.customEasing ?? [0.4, 0, 0.2, 1] }
+                    : {}),
+                })
+              }
+            >
+              {EFFECT_EASINGS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      ) : (
+        <p className="wfm-pp__note">
+          Overlays are hidden until a Show overlay effect opens them.
+        </p>
+      )}
+    </Section>
+  );
+}
 
 interface CursorSectionProps {
   nodeId: NodeId;
@@ -3912,8 +4081,14 @@ interface EffectsSectionProps {
  */
 function EffectsSection({ node, target }: EffectsSectionProps) {
   const applyRecipe = useProjectStore((state) => state.applyRecipe);
+  const project = useProjectStore((state) => state.project);
   const interactions = node.interactions ?? [];
   const location: NodeLocation = { ...target, nodeId: node.id };
+  const page =
+    project && "pageId" in target
+      ? project.pages.find((candidate) => candidate.id === target.pageId)
+      : null;
+  const overlayOptions = page ? page.root.children.filter((child) => child.overlay) : [];
 
   const addEffect = (trigger: InteractionTrigger) => {
     applyRecipe("Add effect", (draft) => {
@@ -3970,14 +4145,28 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                   className="wfm-select wfm-pp__effect-kind"
                   value={interaction.effect}
                   aria-label="Effect"
-                  onChange={(event) =>
-                    updateEffect(interaction.id, {
-                      effect: event.target.value as InteractionEffect,
-                    })
-                  }
+                  onChange={(event) => {
+                    const effect = event.target.value as InteractionEffect;
+                    if (effect === "show-overlay") {
+                      const targetNodeId =
+                        interaction.targetNodeId ?? overlayOptions[0]?.id;
+                      if (!targetNodeId) return;
+                      updateEffect(interaction.id, { effect, targetNodeId });
+                      return;
+                    }
+                    if (effect === "close-overlay") {
+                      updateEffect(interaction.id, { effect, targetNodeId: null });
+                      return;
+                    }
+                    updateEffect(interaction.id, { effect });
+                  }}
                 >
                   {EFFECT_KINDS.map((option) => (
-                    <option key={option.value} value={option.value}>
+                    <option
+                      key={option.value}
+                      value={option.value}
+                      disabled={option.value === "show-overlay" && overlayOptions.length === 0}
+                    >
                       {option.label}
                     </option>
                   ))}
@@ -4076,6 +4265,38 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                   </select>
                 </label>
               </div>
+              {interaction.effect === "show-overlay" ||
+              interaction.effect === "close-overlay" ? (
+                <div className="wfm-row wfm-pp__effect-row">
+                  <span className="wfm-row__label wfm-pp__effect-label">Overlay</span>
+                  <select
+                    className="wfm-select wfm-row__grow"
+                    value={interaction.targetNodeId ?? ""}
+                    aria-label="Overlay target"
+                    onChange={(event) => {
+                      const targetNodeId = event.target.value || null;
+                      if (interaction.effect === "show-overlay" && !targetNodeId) return;
+                      updateEffect(interaction.id, { targetNodeId });
+                    }}
+                  >
+                    {interaction.effect === "close-overlay" ? (
+                      <option value="">Nearest overlay</option>
+                    ) : null}
+                    {overlayOptions.map((overlay) => (
+                      <option key={overlay.id} value={overlay.id}>
+                        {overlay.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {(interaction.effect === "show-overlay" ||
+                interaction.effect === "close-overlay") &&
+              !["appear", "hover", "tap", "press"].includes(interaction.trigger) ? (
+                <p className="wfm-pp__note">
+                  Overlay effects run on Appear, Hover, Tap and Press.
+                </p>
+              ) : null}
               {interaction.easing === "cubic-bezier" ? (
                 <div className="wfm-row wfm-pp__effect-row">
                   <label className="wfm-pp__effect-control wfm-pp__effect-control--grow">
@@ -4567,7 +4788,7 @@ function NodeInspector({
         breakpointId={breakpointId}
         breakpoints={project.breakpoints}
       />
-      <Section title="Overlays" placeholder />
+      <OverlaysSection node={node} target={target} project={project} />
       <CursorSection nodeId={node.id} style={box.style} />
       <EffectsSection node={node} target={target} />
       <StylesSection nodeId={node.id} style={box.style} project={project} />

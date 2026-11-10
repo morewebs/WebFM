@@ -17,6 +17,7 @@ import { resolveCmsImage, resolveCmsText } from "./cms";
 import { resolveComponentInstance, resolveInstanceBox } from "./components";
 import { conditionsByTrigger, hasConditionedTriggers } from "./conditions";
 import { firstInteraction } from "./interactions";
+import { overlayTriggerAttributes, overlayWrapperAttributes } from "./overlays";
 import {
   type AssetUrlResolver,
   imageClassName,
@@ -124,6 +125,44 @@ function childContext(props: BoxProps, renderMode: RenderMode): StyleContext {
   };
 }
 
+/** Fixed overlay wrapper and optional backdrop around a page-root overlay layer. */
+function renderOverlayLayer(
+  node: SceneNode,
+  project: Project,
+  page: Page | null,
+  options: RenderOptions,
+  resolveAssetUrl: AssetUrlResolver,
+  prefix: string,
+  depth: number,
+): ReactElement {
+  const settings = node.overlay;
+  if (!settings) throw new Error("renderOverlayLayer needs an overlay node.");
+  return (
+    <div
+      key={node.id}
+      className={`wfm-overlay wfm-overlay--${settings.position}`}
+      {...overlayWrapperAttributes(node.id, settings)}
+      aria-hidden="true"
+    >
+      {settings.backdrop ? (
+        <div className="wfm-overlay__backdrop" data-wfm-overlay-dismiss="true" />
+      ) : null}
+      <div className="wfm-overlay__content">
+        {renderNodeInternal(
+          node,
+          project,
+          page,
+          options,
+          { parentLayout: "none", renderMode: options.mode },
+          resolveAssetUrl,
+          prefix,
+          depth,
+        )}
+      </div>
+    </div>
+  );
+}
+
 function renderFrame(
   node: Extract<SceneNode, { type: "frame" }>,
   props: BoxProps,
@@ -136,6 +175,14 @@ function renderFrame(
   depth: number,
 ): ReactElement {
   const editor = options.mode === "editor";
+  const overlayChildren =
+    !editor && context.parentLayout === "root"
+      ? node.children.filter((child) => child.overlay)
+      : [];
+  const flowChildren =
+    overlayChildren.length > 0
+      ? node.children.filter((child) => !child.overlay)
+      : node.children;
   return (
     <div
       className={classNameFor(prefix, node)}
@@ -144,8 +191,10 @@ function renderFrame(
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
+      {...overlayTriggerAttributes(node.interactions)}
+      {...overlayTriggerAttributes(node.interactions)}
     >
-      {node.children.map((child) => (
+      {flowChildren.map((child) => (
         <Fragment key={child.id}>
           {renderNodeInternal(
             child,
@@ -157,6 +206,11 @@ function renderFrame(
             prefix,
             depth,
           )}
+        </Fragment>
+      ))}
+      {overlayChildren.map((child) => (
+        <Fragment key={child.id}>
+          {renderOverlayLayer(child, project, page, options, resolveAssetUrl, prefix, depth)}
         </Fragment>
       ))}
     </div>
@@ -219,6 +273,7 @@ function renderText(
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
+      {...overlayTriggerAttributes(node.interactions)}
     >
       <div
         className={textClassFor(prefix, node)}
@@ -253,6 +308,7 @@ function renderImage(
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
+      {...overlayTriggerAttributes(node.interactions)}
     >
       {src ? (
         <img
@@ -295,6 +351,7 @@ function renderCodeComponent(
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
+      {...overlayTriggerAttributes(node.interactions)}
       {...(publish
         ? {
             "data-wfm-code": node.codeComponentId,
@@ -354,6 +411,10 @@ function renderComponentInstance(
           ...(node.interactions ?? []),
           ...(resolved?.root.interactions ?? []),
         ])}
+        {...overlayTriggerAttributes([
+          ...(node.interactions ?? []),
+          ...(resolved?.root.interactions ?? []),
+        ])}
       >
         {node.name}
       </div>
@@ -379,6 +440,10 @@ function renderComponentInstance(
         ...(resolved.root.interactions ?? []),
       ])}
       {...conditionDataAttributes([
+        ...(node.interactions ?? []),
+        ...(resolved.root.interactions ?? []),
+      ])}
+      {...overlayTriggerAttributes([
         ...(node.interactions ?? []),
         ...(resolved.root.interactions ?? []),
       ])}

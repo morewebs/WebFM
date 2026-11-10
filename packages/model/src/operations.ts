@@ -72,6 +72,8 @@ import type {
   InteractionEasing,
   InteractionEffect,
   InteractionTrigger,
+  OverlayPosition,
+  OverlaySettings,
   NodeId,
   NodeLocation,
   Page,
@@ -242,8 +244,10 @@ function detachNode(node: SceneNode): SceneNode {
   return toPlain(node);
 }
 
-function assignFreshIds(node: SceneNode): void {
-  node.id = createId("node");
+function assignFreshIds(node: SceneNode, remap: Map<string, string>): void {
+  const nextId = createId("node");
+  remap.set(node.id, nextId);
+  node.id = nextId;
   if (node.interactions) {
     for (const interaction of node.interactions) {
       interaction.id = createId("interaction");
@@ -253,13 +257,29 @@ function assignFreshIds(node: SceneNode): void {
     }
   }
   if (node.type === "frame") {
-    for (const child of node.children) assignFreshIds(child);
+    for (const child of node.children) assignFreshIds(child, remap);
+  }
+}
+
+/** Rewrites copied overlay-target references to the copied node ids. */
+function rewriteTargetIds(node: SceneNode, remap: Map<string, string>): void {
+  if (node.interactions) {
+    for (const interaction of node.interactions) {
+      if (!interaction.targetNodeId) continue;
+      const nextId = remap.get(interaction.targetNodeId);
+      if (nextId) interaction.targetNodeId = nextId;
+    }
+  }
+  if (node.type === "frame") {
+    for (const child of node.children) rewriteTargetIds(child, remap);
   }
 }
 
 function cloneWithFreshIds<T extends SceneNode>(node: T): T {
   const copy = structuredClone(node);
-  assignFreshIds(copy);
+  const remap = new Map<string, string>();
+  assignFreshIds(copy, remap);
+  rewriteTargetIds(copy, remap);
   return copy;
 }
 
@@ -914,6 +934,38 @@ export function setNodeVisible(
   getTargetNodeOrThrow(draft, location, location.nodeId).visible = visible;
 }
 
+/**
+ * Marks a page-root layer as an overlay (or clears the flag). Overlays render
+ * fixed above the page and start hidden in Preview and publish.
+ */
+export function setNodeOverlay(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  settings: OverlaySettings | null,
+): void {
+  if (!isPageTarget(location)) {
+    throw new Error("Overlays are page layers; component variants cannot be overlays.");
+  }
+  const root = getTargetRoot(draft, location);
+  const node = findNodeDraft(root, location.nodeId);
+  if (!node) {
+    throw new Error(`Node "${location.nodeId}" was not found in the page.`);
+  }
+  if (node.id === root.id) {
+    throw new Error("The page root cannot be an overlay.");
+  }
+  const parent = findParentDraft(root, location.nodeId);
+  if (!parent || parent.id !== root.id) {
+    throw new Error("An overlay must be a direct child of the page root.");
+  }
+  if (settings === null) {
+    delete node.overlay;
+    return;
+  }
+  validateOverlaySettings(settings);
+  node.overlay = { ...settings };
+}
+
 export function setNodeLocked(
   draft: Draft<Project>,
   location: NodeLocation,
@@ -933,7 +985,20 @@ const INTERACTION_TRIGGERS: readonly InteractionTrigger[] = [
   "drag",
   "loop",
 ];
-const INTERACTION_EFFECTS: readonly InteractionEffect[] = ["fade", "slide", "scale"];
+const INTERACTION_EFFECTS: readonly InteractionEffect[] = [
+  "fade",
+  "slide",
+  "scale",
+  "show-overlay",
+  "close-overlay",
+];
+const OVERLAY_POSITIONS: readonly OverlayPosition[] = [
+  "center",
+  "top",
+  "bottom",
+  "left",
+  "right",
+];
 const INTERACTION_DIRECTIONS: readonly InteractionDirection[] = ["up", "down", "left", "right"];
 const INTERACTION_EASINGS: readonly InteractionEasing[] = [
   "ease",
@@ -1029,6 +1094,25 @@ function cloneConditions(
   return conditions.map((condition) => ({ ...condition }));
 }
 
+function validateOverlaySettings(settings: OverlaySettings): void {
+  assertOneOf("position", settings.position, OVERLAY_POSITIONS);
+  assertOneOf("overlay effect", settings.effect, ["fade", "scale"] as const);
+  assertOneOf("easing", settings.easing, INTERACTION_EASINGS);
+  if (settings.customEasing !== undefined && settings.customEasing !== null) {
+    assertCubicBezier(settings.customEasing);
+  }
+  if (settings.easing === "cubic-bezier") {
+    assertCubicBezier(settings.customEasing ?? DEFAULT_CUBIC_BEZIER);
+  }
+  if (typeof settings.backdrop !== "boolean") {
+    throw new Error("Overlay backdrop must be a boolean.");
+  }
+  if (typeof settings.closeOnEscape !== "boolean") {
+    throw new Error("Overlay closeOnEscape must be a boolean.");
+  }
+  assertInteractionTime("duration", settings.duration);
+}
+
 function validateInteraction(input: Partial<InteractionInput>): void {
   if (input.trigger !== undefined) assertOneOf("trigger", input.trigger, INTERACTION_TRIGGERS);
   if (input.effect !== undefined) assertOneOf("effect", input.effect, INTERACTION_EFFECTS);
@@ -1044,6 +1128,13 @@ function validateInteraction(input: Partial<InteractionInput>): void {
   }
   if (input.duration !== undefined) assertInteractionTime("duration", input.duration);
   if (input.delay !== undefined) assertInteractionTime("delay", input.delay);
+  if (
+    input.targetNodeId !== undefined &&
+    input.targetNodeId !== null &&
+    typeof input.targetNodeId !== "string"
+  ) {
+    throw new Error("Interaction targetNodeId must be a node id or null.");
+  }
   if (input.conditions !== undefined) {
     if (!Array.isArray(input.conditions)) {
       throw new Error("Interaction conditions must be an array.");
@@ -1063,6 +1154,32 @@ function validateInteraction(input: Partial<InteractionInput>): void {
   }
 }
 
+/**
+ * Show overlay needs an existing page-root overlay. Close overlay may name one,
+ * or omit it to close the overlay that contains the trigger.
+ */
+function validateOverlayEffectTarget(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  input: Partial<Pick<Interaction, "effect" | "targetNodeId">>,
+): void {
+  if (input.effect !== "show-overlay" && input.effect !== "close-overlay") return;
+  if (input.targetNodeId === null || input.targetNodeId === undefined) {
+    if (input.effect === "show-overlay") {
+      throw new Error("A Show overlay effect needs an overlay target.");
+    }
+    return;
+  }
+  const root = getTargetRoot(draft, location);
+  const target = findNodeDraft(root, input.targetNodeId);
+  if (!target) {
+    throw new Error(`Overlay target "${input.targetNodeId}" was not found.`);
+  }
+  if (!target.overlay) {
+    throw new Error(`Node "${input.targetNodeId}" is not an overlay.`);
+  }
+}
+
 function getInteractionOrThrow(node: Draft<SceneNode>, interactionId: string): Draft<Interaction> {
   const interaction = node.interactions?.find((candidate) => candidate.id === interactionId);
   if (!interaction) {
@@ -1078,6 +1195,7 @@ export function addInteraction(
   input: InteractionInput,
 ): string {
   validateInteraction(input);
+  validateOverlayEffectTarget(draft, location, input);
   const node = getTargetNodeOrThrow(draft, location, location.nodeId);
 
   if (!node.interactions) node.interactions = [];
@@ -1113,10 +1231,19 @@ export function updateInteraction(
   const node = getTargetNodeOrThrow(draft, location, location.nodeId);
   const interaction = getInteractionOrThrow(node, interactionId);
   validateInteraction(patch);
+  validateOverlayEffectTarget(draft, location, {
+    effect: patch.effect ?? interaction.effect,
+    targetNodeId:
+      patch.targetNodeId !== undefined ? patch.targetNodeId : interaction.targetNodeId,
+  });
 
   if (patch.trigger !== undefined) interaction.trigger = patch.trigger;
   if (patch.effect !== undefined) interaction.effect = patch.effect;
   if (patch.direction !== undefined) interaction.direction = patch.direction;
+  if (patch.targetNodeId !== undefined) {
+    if (patch.targetNodeId === null) delete interaction.targetNodeId;
+    else interaction.targetNodeId = patch.targetNodeId;
+  }
   if (patch.duration !== undefined) interaction.duration = patch.duration;
   if (patch.delay !== undefined) interaction.delay = patch.delay;
   if (patch.scrollSpeed !== undefined) interaction.scrollSpeed = patch.scrollSpeed;

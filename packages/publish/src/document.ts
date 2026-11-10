@@ -43,6 +43,12 @@ export function relativeConditionsScriptHref(depth: number): string {
   return `${"../".repeat(safeDepth)}webfm-conditions.js`;
 }
 
+/** Relative path to the shared overlay runtime from a route's depth. */
+export function relativeOverlayScriptHref(depth: number): string {
+  const safeDepth = Number.isFinite(depth) ? Math.max(0, Math.floor(depth)) : 0;
+  return `${"../".repeat(safeDepth)}webfm-overlays.js`;
+}
+
 export interface PageDocumentOptions {
   title: string;
   /** Relative link to the shared stylesheet, e.g. "../styles.css". */
@@ -81,6 +87,11 @@ export interface PageDocumentOptions {
    * interaction has conditions.
    */
   conditionsScriptHref?: string;
+  /**
+   * Relative link to the optional overlay runtime. Omitted when the project has
+   * no overlays and no Show/Close overlay effects.
+   */
+  overlayScriptHref?: string;
   /** Rendered page fragment (the `.wfm-page` element). */
   body: string;
 }
@@ -101,6 +112,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     pointerScriptHref,
     codeScriptHref,
     conditionsScriptHref,
+    overlayScriptHref,
     body,
   } = options;
   const hasDescription = description.trim().length > 0;
@@ -131,9 +143,9 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     ...(hasHeadStyle ? [`<style>${headStyle}</style>`] : []),
     // Mark JavaScript as available before the body paints, so scroll layers
     // never flash in their final state before the deferred observer runs.
-    ...(scriptHref || conditionsScriptHref
+    ...(scriptHref || conditionsScriptHref || overlayScriptHref
       ? [
-          '<script>document.documentElement.classList.add("wfm-js");window.setTimeout(function(){if(!window.__wfmScrollReady&&!window.__wfmConditionsReady){document.documentElement.classList.remove("wfm-js");}},3000);</script>',
+          '<script>document.documentElement.classList.add("wfm-js");window.setTimeout(function(){if(!window.__wfmScrollReady&&!window.__wfmConditionsReady&&!window.__wfmOverlayReady){document.documentElement.classList.remove("wfm-js");}},3000);</script>',
         ]
       : []),
     ...(hasHeadCode ? [customHeadCode] : []),
@@ -149,6 +161,9 @@ export function renderPageDocument(options: PageDocumentOptions): string {
       : []),
     ...(conditionsScriptHref
       ? [`<script defer src="${escapeHtml(conditionsScriptHref)}"></script>`]
+      : []),
+    ...(overlayScriptHref
+      ? [`<script defer src="${escapeHtml(overlayScriptHref)}"></script>`]
       : []),
     ...(hasBodyCode ? [customBodyCode] : []),
     "</body>",

@@ -2,6 +2,7 @@ import type {
   BoxProps,
   Interaction,
   InteractionDirection,
+  OverlaySettings,
   Page,
   Project,
   SceneNode,
@@ -11,6 +12,7 @@ import type { CSSProperties } from "react";
 import { createAssetUrlResolver } from "./assets";
 import { resolveComponentInstance, resolveInstanceBox } from "./components";
 import { conditionsFor } from "./conditions";
+import { pageOverlays } from "./overlays";
 import { interactionsFor } from "./interactions";
 import {
   type AssetUrlResolver,
@@ -557,6 +559,99 @@ function keyframesForEntries(entries: StyleEntry[], breakpointId?: string): stri
   return blocks;
 }
 
+function overlayEasingCss(settings: OverlaySettings): string {
+  if (settings.easing !== "cubic-bezier") return settings.easing;
+  const [x1, y1, x2, y2] = settings.customEasing ?? [0.4, 0, 0.2, 1];
+  return `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`;
+}
+
+/**
+ * Page overlay chrome and per-overlay enter animations. Emitted after the
+ * breakpoint blocks so position overrides win over resolved layer rules.
+ */
+function overlayCss(page: Page): string {
+  const overlays = pageOverlays(page);
+  if (overlays.length === 0) return "";
+  const rules: string[] = [
+    rule(".wfm-overlay", {
+      position: "fixed",
+      inset: "0",
+      display: "none",
+      zIndex: "1000",
+      alignItems: "center",
+      justifyContent: "center",
+    }),
+    rule(".wfm-overlay.wfm-overlay-open", { display: "flex" }),
+    rule(".wfm-overlay--center", {
+      alignItems: "center",
+      justifyContent: "center",
+    }),
+    rule(".wfm-overlay__backdrop", {
+      position: "absolute",
+      inset: "0",
+      background: "rgba(0, 0, 0, 0.5)",
+    }),
+    rule(".wfm-overlay__content", {
+      position: "relative",
+      zIndex: "1",
+      maxWidth: "100%",
+      maxHeight: "100%",
+      display: "flex",
+    }),
+    rule(".wfm-overlay--top", {
+      alignItems: "flex-start",
+      justifyContent: "center",
+      padding: "24px",
+    }),
+    rule(".wfm-overlay--bottom", {
+      alignItems: "flex-end",
+      justifyContent: "center",
+      padding: "24px",
+    }),
+    rule(".wfm-overlay--left", {
+      alignItems: "center",
+      justifyContent: "flex-start",
+      padding: "24px",
+    }),
+    rule(".wfm-overlay--right", {
+      alignItems: "center",
+      justifyContent: "flex-end",
+      padding: "24px",
+    }),
+    rule("html.wfm-overlay-locked", { overflow: "hidden" }),
+  ];
+
+  for (const node of overlays) {
+    const settings = node.overlay;
+    if (!settings) continue;
+    const className = nodeClassName(node.id);
+    const selector = `.wfm-overlay[data-wfm-overlay="${cssAttributeValue(node.id)}"]`;
+    rules.push(
+      rule(`.wfm-overlay .${className}`, {
+        position: "relative",
+        left: "0px",
+        top: "0px",
+        margin: "0",
+      }),
+    );
+    const animation = `wfm-overlay-enter-${node.id.replace(/[^a-zA-Z0-9_-]+/g, "-")}`;
+    const from =
+      settings.effect === "fade" ? "opacity: 0;" : "opacity: 0; transform: scale(0.96);";
+    rules.push(
+      `@keyframes ${animation} {\n  from { ${from} }\n  to { opacity: 1; transform: none; }\n}`,
+    );
+    rules.push(
+      rule(`${selector}.wfm-overlay-open .wfm-overlay__content`, {
+        animation: `${animation} ${settings.duration}ms ${overlayEasingCss(settings)} 0ms both`,
+      }),
+    );
+    rules.push(
+      `@media (prefers-reduced-motion: reduce) {\n  ${rule(`${selector}.wfm-overlay-open .wfm-overlay__content`, { animation: "none" })}\n}`,
+    );
+  }
+  return rules.join("\n");
+}
+
 function indent(text: string): string {
   return text
     .split("\n")
@@ -619,5 +714,7 @@ export function buildPageCss(project: Project, page: Page, options: RenderOption
     chunks.push(`@media ${query} {\n${indent(rulesForEntries(entries, breakpoint.id))}\n}`);
   }
 
+  const overlays = overlayCss(page);
+  if (overlays) chunks.push(overlays);
   return chunks.filter(Boolean).join("\n\n");
 }

@@ -219,7 +219,12 @@ export type InteractionTrigger =
   | "press"
   | "drag"
   | "loop";
-export type InteractionEffect = "fade" | "slide" | "scale";
+export type InteractionEffect =
+  | "fade"
+  | "slide"
+  | "scale"
+  | "show-overlay"
+  | "close-overlay";
 export type InteractionDirection = "up" | "down" | "left" | "right";
 export type InteractionConditionType =
   | "cookie"
@@ -272,6 +277,29 @@ export interface Interaction {
    * trigger supplies the group's conditions.
    */
   conditions?: InteractionCondition[];
+  /** Overlay layer to show or close, for the overlay effect kinds. */
+  targetNodeId?: NodeId | null;
+}
+
+export type OverlayPosition = "center" | "top" | "bottom" | "left" | "right";
+
+/**
+ * Makes a page-root layer a modal overlay: hidden until a Show overlay effect
+ * targets it, then fixed above the page with an optional dimmed backdrop.
+ */
+export interface OverlaySettings {
+  position: OverlayPosition;
+  /** Dim the page and close when the backdrop is clicked. */
+  backdrop: boolean;
+  /** Close on Escape. */
+  closeOnEscape: boolean;
+  /** Enter animation. */
+  effect: "fade" | "scale";
+  /** Milliseconds. */
+  duration: number;
+  easing: InteractionEasing;
+  /** Cubic-bezier control points when easing is "cubic-bezier". */
+  customEasing?: [number, number, number, number] | null;
 }
 
 export interface NodeBase<P> {
@@ -279,6 +307,8 @@ export interface NodeBase<P> {
   name: string;
   visible: boolean;
   locked: boolean;
+  /** Page-root overlay behavior; absent for ordinary layers. */
+  overlay?: OverlaySettings | null;
   responsive: Responsive<P>;
   /**
    * Ordered effects. Optional so projects authored before interactions existed

@@ -68,6 +68,7 @@ import {
   cloneNodesForPaste,
   isSelfOrDescendant,
   type NodeId,
+  type OverlaySettings,
   normalizeProject,
   type Page,
   type PageId,
@@ -107,6 +108,7 @@ import {
   syncComponentInstance as syncComponentInstanceOperation,
   setNodeCmsBinding as setNodeCmsBindingOperation,
   setNodeLocked,
+  setNodeOverlay as setNodeOverlayOperation,
   setNodeVisible,
   type TextNode,
   type TextProps,
@@ -234,6 +236,8 @@ export interface ProjectStoreState {
   toggleLock(nodeId: NodeId): void;
   /** Toggles visibility on a layer, or on the whole selection when selected. */
   toggleVisibility(nodeId: NodeId): void;
+  /** Marks a page-root layer as an overlay, or clears the flag. */
+  setNodeOverlay(nodeId: NodeId, settings: OverlaySettings | null): void;
   setHovered(nodeId: NodeId | null): void;
   setZoom(zoom: number): void;
   setPan(pan: Pan): void;
@@ -1191,6 +1195,14 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
               setNodeLocked(draft, withTarget(scene.target, { nodeId: id }), !node.locked);
             }
           }
+        });
+      },
+
+      setNodeOverlay(nodeId, settings) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe(settings ? "Set overlay" : "Remove overlay", (draft) => {
+          setNodeOverlayOperation(draft, withTarget(scene.target, { nodeId }), settings);
         });
       },
 

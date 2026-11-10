@@ -258,6 +258,155 @@ export function Preview(): ReactElement {
     };
   }, [activePageId, breakpointId]);
 
+  // Mirrors the published overlay runtime inside the preview canvas.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-bind only when the page or breakpoint changes.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const parseSpec = (
+      element: Element,
+      attribute: string,
+    ): { target?: string | null; trigger?: string } | null => {
+      const raw = element.getAttribute(attribute);
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw) as { target?: string | null; trigger?: string };
+      } catch {
+        return null;
+      }
+    };
+    const allowed = (element: Element, trigger: string): boolean => {
+      const raw = element.getAttribute("data-wfm-conditions");
+      if (!raw) return true;
+      let map: Record<string, unknown>;
+      try {
+        map = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        return true;
+      }
+      if (!map || !map[trigger]) return true;
+      return element.classList.contains(`wfm-${trigger}-met`);
+    };
+    const findOverlay = (id: string | null | undefined): HTMLElement | null =>
+      id ? canvas.querySelector<HTMLElement>(`[data-wfm-overlay="${id}"]`) : null;
+    const anyOpen = (): HTMLElement | null =>
+      canvas.querySelector<HTMLElement>(".wfm-overlay-open");
+    const openOverlay = (overlay: HTMLElement | null): void => {
+      if (!overlay) return;
+      overlay.classList.add("wfm-overlay-open");
+      overlay.setAttribute("aria-hidden", "false");
+      document.documentElement.classList.add("wfm-overlay-locked");
+    };
+    const closeOverlay = (overlay: HTMLElement | null): void => {
+      if (!overlay) return;
+      overlay.classList.remove("wfm-overlay-open");
+      overlay.setAttribute("aria-hidden", "true");
+      if (!anyOpen()) document.documentElement.classList.remove("wfm-overlay-locked");
+    };
+    const nearestOverlay = (element: Element | null): HTMLElement | null => {
+      let current: Element | null = element;
+      while (current) {
+        if (current instanceof HTMLElement && current.hasAttribute("data-wfm-overlay")) {
+          return current;
+        }
+        current = current.parentElement;
+      }
+      return null;
+    };
+
+    const cleanups: Array<() => void> = [];
+    const shows = Array.from(
+      canvas.querySelectorAll<HTMLElement>("[data-wfm-show-overlay]"),
+    );
+    for (const element of shows) {
+      const spec = parseSpec(element, "data-wfm-show-overlay");
+      if (!spec?.target) continue;
+      const overlay = findOverlay(spec.target);
+      if (!overlay) continue;
+      if (spec.trigger === "appear") {
+        if (allowed(element, "appear")) openOverlay(overlay);
+        continue;
+      }
+      if (spec.trigger === "hover") {
+        const enter = (): void => {
+          if (allowed(element, "hover")) openOverlay(overlay);
+        };
+        const leave = (): void => {
+          if (allowed(element, "hover")) closeOverlay(overlay);
+        };
+        element.addEventListener("pointerenter", enter);
+        element.addEventListener("pointerleave", leave);
+        cleanups.push(() => {
+          element.removeEventListener("pointerenter", enter);
+          element.removeEventListener("pointerleave", leave);
+        });
+        continue;
+      }
+      if (spec.trigger === "press") {
+        const down = (): void => {
+          if (allowed(element, "press")) openOverlay(overlay);
+        };
+        const up = (): void => {
+          if (allowed(element, "press")) closeOverlay(overlay);
+        };
+        element.addEventListener("pointerdown", down);
+        element.addEventListener("pointerup", up);
+        element.addEventListener("pointerleave", up);
+        cleanups.push(() => {
+          element.removeEventListener("pointerdown", down);
+          element.removeEventListener("pointerup", up);
+          element.removeEventListener("pointerleave", up);
+        });
+        continue;
+      }
+      const click = (event: Event): void => {
+        if (!allowed(element, "tap")) return;
+        event.preventDefault();
+        openOverlay(overlay);
+      };
+      element.addEventListener("click", click);
+      cleanups.push(() => element.removeEventListener("click", click));
+    }
+
+    const onClick = (event: Event): void => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const closer = target.closest("[data-wfm-close-overlay]");
+      if (closer) {
+        const spec = parseSpec(closer, "data-wfm-close-overlay");
+        if (spec && allowed(closer, spec.trigger || "tap")) {
+          closeOverlay(spec.target ? findOverlay(spec.target) : nearestOverlay(closer));
+        }
+        return;
+      }
+      const backdrop = target.closest("[data-wfm-overlay-dismiss]");
+      if (backdrop) closeOverlay(nearestOverlay(backdrop));
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      const overlay = anyOpen();
+      if (!overlay) return;
+      if (overlay.getAttribute("data-wfm-overlay-escape") === "false") return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      closeOverlay(overlay);
+    };
+    canvas.addEventListener("click", onClick, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      canvas.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey, true);
+      for (const cleanup of cleanups) cleanup();
+      for (const overlay of Array.from(
+        canvas.querySelectorAll<HTMLElement>(".wfm-overlay-open"),
+      )) {
+        overlay.classList.remove("wfm-overlay-open");
+      }
+      document.documentElement.classList.remove("wfm-overlay-locked");
+    };
+  }, [activePageId, breakpointId]);
+
   useEffect(() => {
     const handleKey = (event: KeyboardEvent): void => {
       if (event.key !== "Escape") return;
