@@ -45,18 +45,53 @@ export const OVERLAY_RUNTIME_JS = `(function () {
     return document.querySelector(".wfm-overlay-open");
   }
 
+  var lastFocused = null;
+
+  function focusables(overlay) {
+    return overlay.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+  }
+
   function openOverlay(overlay) {
     if (!overlay) return;
+    lastFocused = document.activeElement;
+    overlay.classList.remove("wfm-overlay-closing");
     overlay.classList.add("wfm-overlay-open");
     overlay.setAttribute("aria-hidden", "false");
     root.classList.add("wfm-overlay-locked");
+    var first = focusables(overlay)[0] || overlay;
+    try { first.focus(); } catch (error) {}
+  }
+
+  function finishClose(overlay) {
+    overlay.classList.remove("wfm-overlay-open", "wfm-overlay-closing");
+    overlay.setAttribute("aria-hidden", "true");
+    if (!anyOpen()) root.classList.remove("wfm-overlay-locked");
+    if (lastFocused && typeof lastFocused.focus === "function") {
+      try { lastFocused.focus(); } catch (error) {}
+    }
+    lastFocused = null;
   }
 
   function closeOverlay(overlay) {
-    if (!overlay) return;
-    overlay.classList.remove("wfm-overlay-open");
-    overlay.setAttribute("aria-hidden", "true");
-    if (!anyOpen()) root.classList.remove("wfm-overlay-locked");
+    if (!overlay || overlay.classList.contains("wfm-overlay-closing")) return;
+    overlay.classList.add("wfm-overlay-closing");
+    var ms = 0;
+    try {
+      var content = overlay.querySelector(".wfm-overlay__content");
+      var style = content ? window.getComputedStyle(content) : null;
+      if (style && style.animationName && style.animationName !== "none") {
+        ms = (parseFloat(style.animationDuration) || 0) * 1000;
+      }
+    } catch (error) {
+      ms = 0;
+    }
+    if (ms > 0) {
+      window.setTimeout(function () { finishClose(overlay); }, ms);
+    } else {
+      finishClose(overlay);
+    }
   }
 
   var shows = document.querySelectorAll("[data-wfm-show-overlay]");
@@ -119,6 +154,32 @@ export const OVERLAY_RUNTIME_JS = `(function () {
     if (!overlay) return;
     if (overlay.getAttribute("data-wfm-overlay-escape") === "false") return;
     closeOverlay(overlay);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Tab") return;
+    var overlay = anyOpen();
+    if (!overlay) return;
+    var items = focusables(overlay);
+    if (!items.length) {
+      event.preventDefault();
+      return;
+    }
+    var first = items[0];
+    var last = items[items.length - 1];
+    var active = document.activeElement;
+    if (!overlay.contains(active) || active === overlay) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+      return;
+    }
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   });
 })();
 `;

@@ -87,6 +87,8 @@ describe("overlay CSS", () => {
     expect(css).toContain(".wfm-overlay.wfm-overlay-open");
     expect(css).toContain(".wfm-overlay--center");
     expect(css).toContain("wfm-overlay-enter-node_overlay");
+    expect(css).toContain("wfm-overlay-exit-node_overlay");
+    expect(css).toContain(".wfm-overlay-closing");
     expect(css).toContain(
       '.wfm-overlay[data-wfm-overlay="node_overlay"].wfm-overlay-open .wfm-overlay__content',
     );

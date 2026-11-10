@@ -416,17 +416,47 @@ export function Preview(): ReactElement {
       id ? canvas.querySelector<HTMLElement>(`[data-wfm-overlay="${id}"]`) : null;
     const anyOpen = (): HTMLElement | null =>
       canvas.querySelector<HTMLElement>(".wfm-overlay-open");
+    let lastFocused: Element | null = null;
+    const timers: number[] = [];
+    const focusables = (overlay: HTMLElement): HTMLElement[] =>
+      Array.from(
+        overlay.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      );
     const openOverlay = (overlay: HTMLElement | null): void => {
       if (!overlay) return;
+      lastFocused = document.activeElement;
+      overlay.classList.remove("wfm-overlay-closing");
       overlay.classList.add("wfm-overlay-open");
       overlay.setAttribute("aria-hidden", "false");
       document.documentElement.classList.add("wfm-overlay-locked");
+      const first = focusables(overlay)[0] ?? overlay;
+      first.focus();
     };
-    const closeOverlay = (overlay: HTMLElement | null): void => {
-      if (!overlay) return;
-      overlay.classList.remove("wfm-overlay-open");
+    const finishClose = (overlay: HTMLElement): void => {
+      overlay.classList.remove("wfm-overlay-open", "wfm-overlay-closing");
       overlay.setAttribute("aria-hidden", "true");
       if (!anyOpen()) document.documentElement.classList.remove("wfm-overlay-locked");
+      if (lastFocused instanceof HTMLElement) lastFocused.focus();
+      lastFocused = null;
+    };
+    const closeOverlay = (overlay: HTMLElement | null): void => {
+      if (!overlay || overlay.classList.contains("wfm-overlay-closing")) return;
+      overlay.classList.add("wfm-overlay-closing");
+      let ms = 0;
+      const content = overlay.querySelector(".wfm-overlay__content");
+      if (content instanceof HTMLElement) {
+        const style = window.getComputedStyle(content);
+        if (style.animationName && style.animationName !== "none") {
+          ms = (Number.parseFloat(style.animationDuration) || 0) * 1000;
+        }
+      }
+      if (ms > 0) {
+        timers.push(window.setTimeout(() => finishClose(overlay), ms));
+      } else {
+        finishClose(overlay);
+      }
     };
     const nearestOverlay = (element: Element | null): HTMLElement | null => {
       let current: Element | null = element;
@@ -516,16 +546,44 @@ export function Preview(): ReactElement {
       event.preventDefault();
       closeOverlay(overlay);
     };
+    const onTab = (event: KeyboardEvent): void => {
+      if (event.key !== "Tab") return;
+      const overlay = anyOpen();
+      if (!overlay) return;
+      const items = focusables(overlay);
+      if (items.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = document.activeElement;
+      if (!overlay.contains(active) || active === overlay) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
     canvas.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
+    document.addEventListener("keydown", onTab, true);
     return () => {
       canvas.removeEventListener("click", onClick, true);
       document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("keydown", onTab, true);
       for (const cleanup of cleanups) cleanup();
+      for (const timer of timers) window.clearTimeout(timer);
       for (const overlay of Array.from(
         canvas.querySelectorAll<HTMLElement>(".wfm-overlay-open"),
       )) {
-        overlay.classList.remove("wfm-overlay-open");
+        overlay.classList.remove("wfm-overlay-open", "wfm-overlay-closing");
       }
       document.documentElement.classList.remove("wfm-overlay-locked");
     };

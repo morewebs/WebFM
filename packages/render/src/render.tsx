@@ -154,6 +154,7 @@ function renderOverlayLayer(
     <div
       key={node.id}
       className={`wfm-overlay wfm-overlay--${settings.position}`}
+      tabIndex={-1}
       {...overlayWrapperAttributes(node.id, settings)}
       aria-hidden="true"
     >

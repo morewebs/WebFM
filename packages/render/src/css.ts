@@ -708,10 +708,14 @@ function overlayCss(page: Page): string {
       }),
     );
     const animation = `wfm-overlay-enter-${node.id.replace(/[^a-zA-Z0-9_-]+/g, "-")}`;
+    const exitAnimation = `wfm-overlay-exit-${node.id.replace(/[^a-zA-Z0-9_-]+/g, "-")}`;
     const from =
       settings.effect === "fade" ? "opacity: 0;" : "opacity: 0; transform: scale(0.96);";
     rules.push(
       `@keyframes ${animation} {\n  from { ${from} }\n  to { opacity: 1; transform: none; }\n}`,
+    );
+    rules.push(
+      `@keyframes ${exitAnimation} {\n  from { opacity: 1; transform: none; }\n  to { ${from} }\n}`,
     );
     rules.push(
       rule(`${selector}.wfm-overlay-open .wfm-overlay__content`, {
@@ -719,7 +723,15 @@ function overlayCss(page: Page): string {
       }),
     );
     rules.push(
-      `@media (prefers-reduced-motion: reduce) {\n  ${rule(`${selector}.wfm-overlay-open .wfm-overlay__content`, { animation: "none" })}\n}`,
+      rule(`${selector}.wfm-overlay-closing .wfm-overlay__content`, {
+        animation: `${exitAnimation} ${settings.duration}ms ${overlayEasingCss(settings)} 0ms both`,
+      }),
+    );
+    rules.push(
+      rule(`${selector}.wfm-overlay-closing`, { pointerEvents: "none" }),
+    );
+    rules.push(
+      `@media (prefers-reduced-motion: reduce) {\n  ${rule(`${selector}.wfm-overlay-open .wfm-overlay__content`, { animation: "none" })}\n  ${rule(`${selector}.wfm-overlay-closing .wfm-overlay__content`, { animation: "none" })}\n}`,
     );
   }
   return rules.join("\n");
