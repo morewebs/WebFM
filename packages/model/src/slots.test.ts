@@ -10,6 +10,7 @@ import {
 import {
   cloneNodesForPaste,
   duplicateNode,
+  moveNodesToInstanceSlot,
   removeNode,
   renameComponentSlot,
   replaceComponentInstance,
@@ -259,6 +260,57 @@ describe("slots", () => {
     if (!next || next.type !== "componentInstance") return;
     expect(next.componentId).toBe("component_other");
     expect(next.slotContents).toBeUndefined();
+  });
+
+  it("moves existing layers into a slot and refuses instance ancestors", () => {
+    const { project, page, instance } = fixture();
+    const donor = createFrame({
+      id: "node_donor",
+      name: "Donor",
+      children: [createText({ id: "node_donor_text", content: "Moved" })],
+    });
+    page.root.children.push(donor);
+    const prepared = produce(project, (draft) => {
+      setNodeSlot(draft, defaultTarget("node_slot_default"), "Content");
+      moveNodesToInstanceSlot(
+        draft,
+        { pageId: page.id, nodeId: instance.id },
+        "Content",
+        ["node_donor"],
+      );
+    });
+    const nextInstance = prepared.pages[0]!.root.children.find(
+      (node) => node.id === instance.id,
+    );
+    if (!nextInstance || nextInstance.type !== "componentInstance") return;
+    expect(nextInstance.slotContents?.Content?.map((node) => node.id)).toEqual([
+      "node_donor",
+    ]);
+    expect(prepared.pages[0]!.root.children.some((node) => node.id === "node_donor")).toBe(
+      false,
+    );
+
+    expect(() =>
+      produce(prepared, (draft) => {
+        moveNodesToInstanceSlot(
+          draft,
+          { pageId: page.id, nodeId: instance.id },
+          "Content",
+          [instance.id],
+        );
+      }),
+    ).toThrow(/its own slot/);
+
+    expect(() =>
+      produce(prepared, (draft) => {
+        moveNodesToInstanceSlot(
+          draft,
+          { pageId: page.id, nodeId: instance.id },
+          "Content",
+          [prepared.pages[0]!.root.id],
+        );
+      }),
+    ).toThrow(/page root/);
   });
 
   it("clones slot content with fresh ids and remapped targets", () => {

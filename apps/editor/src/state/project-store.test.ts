@@ -1849,6 +1849,29 @@ describe("slot actions", () => {
     expect(instance.slotContents).toBeUndefined();
   });
 
+  it("moves existing layers into a slot and selects them", async () => {
+    const { project, childId } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    store.getState().select(childId);
+    const created = store.getState().createComponentFromSelection("Card")!;
+    const slotId = store.getState().insertNode(createFrame({ id: "node_slot_frame" }))!;
+    store.getState().makeSlot(slotId);
+    store.getState().exitComponent();
+
+    const donorId = store.getState().insertNode(createFrame({ id: "node_donor" }))!;
+    expect(store.getState().moveNodesToSlot([donorId], created.instanceId, "Slot")).toBe(
+      true,
+    );
+    expect(store.getState().selection).toEqual([donorId]);
+    const instance = instanceNode(store.getState().project, created.instanceId);
+    expect(instance.slotContents?.Slot?.map((node) => node.id)).toEqual([donorId]);
+    const root = store.getState().project!.pages[0]!.root;
+    expect(root.children.some((node) => node.id === donorId)).toBe(false);
+  });
+
   it("detaches an instance with its slot content baked in", async () => {
     const { project, childId } = fixture();
     const { api } = makeApi(project);

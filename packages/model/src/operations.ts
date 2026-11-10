@@ -1868,6 +1868,61 @@ export function setInstanceSlotContent(
   node.slotContents[slotName] = castDraft(children) as Draft<SceneNode[]>;
 }
 
+/**
+ * Moves existing layers from anywhere in the scene into an instance slot. The
+ * nodes keep their ids and styles; the caller normalizes positions if needed.
+ */
+export function moveNodesToInstanceSlot(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  slotName: string,
+  nodeIds: NodeId[],
+): void {
+  const instance = instanceWithSlotOrThrow(draft, location, slotName);
+  const root = getTargetRoot(draft, location);
+  const unique = [...new Set(nodeIds)];
+  if (unique.length === 0) return;
+
+  const moving: Draft<SceneNode>[] = [];
+  for (const nodeId of unique) {
+    if (nodeId === root.id) {
+      throw new Error(`Cannot move the ${describeRootNode(location)} into a slot.`);
+    }
+    const node = findNodeDraft(root, nodeId);
+    if (!node) {
+      throw new Error(`Node "${nodeId}" was not found in the scene.`);
+    }
+    if (node.id === instance.id || subtreeContains(node, instance.id)) {
+      throw new Error("Cannot move an instance or its ancestor into its own slot.");
+    }
+    if (unique.some((other) => other !== nodeId && subtreeContains(node, other))) {
+      throw new Error("Cannot move a layer and one of its descendants into a slot together.");
+    }
+    moving.push(node);
+  }
+
+  for (const nodeId of unique) {
+    const parent = findParentDraft(root, nodeId);
+    if (parent) {
+      const index = parent.children.findIndex((child) => child.id === nodeId);
+      if (index === -1) throw new Error(`Node "${nodeId}" is not a child of its parent.`);
+      parent.children.splice(index, 1);
+      continue;
+    }
+    const host = findSlotHostDraft(root, nodeId);
+    if (!host) throw new Error(`Cannot move node "${nodeId}": it has no parent.`);
+    const slotIndex = host.children.findIndex((child) => child.id === nodeId);
+    if (slotIndex === -1) {
+      throw new Error(`Node "${nodeId}" is not a child of its parent.`);
+    }
+    host.children.splice(slotIndex, 1);
+  }
+
+  instance.slotContents = instance.slotContents ?? {};
+  const current = instance.slotContents[slotName] ?? [];
+  instance.slotContents[slotName] = [...current, ...castDraft(moving)];
+}
+
 /** Appends one layer to an instance slot, starting from empty content. */
 export function appendInstanceSlotContent(
   draft: Draft<Project>,

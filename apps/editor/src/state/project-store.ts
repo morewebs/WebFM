@@ -70,6 +70,7 @@ import {
   insertCodeComponentNode as insertCodeComponentNodeOperation,
   insertComponentInstance as insertComponentInstanceOperation,
   insertNode as insertNodeOperation,
+  moveNodesToInstanceSlot as moveNodesToInstanceSlotOperation,
   cloneNodesForPaste,
   isSelfOrDescendant,
   type NodeId,
@@ -258,6 +259,8 @@ export interface ProjectStoreState {
   removeSlotContent(instanceId: NodeId, slotName: string, nodeId: NodeId): void;
   /** Drops per-instance content so the master defaults show again. */
   clearSlotContent(instanceId: NodeId, slotName: string): void;
+  /** Moves existing layers from the scene into an instance slot. */
+  moveNodesToSlot(nodeIds: NodeId[], instanceId: NodeId, slotName: string): boolean;
   setHovered(nodeId: NodeId | null): void;
   setZoom(zoom: number): void;
   setPan(pan: Pan): void;
@@ -1343,6 +1346,25 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
             null,
           );
         });
+      },
+
+      moveNodesToSlot(nodeIds, instanceId, slotName) {
+        const scene = currentScene();
+        if (!scene || nodeIds.length === 0) return false;
+        const moved =
+          applyRecipeWithResult("Move to slot", (draft) => {
+            moveNodesToInstanceSlotOperation(
+              draft,
+              withTarget(scene.target, { nodeId: instanceId }),
+              slotName,
+              nodeIds,
+            );
+            return true;
+          }) === true;
+        if (moved) {
+          set({ selection: [...new Set(nodeIds)], hoveredNodeId: null });
+        }
+        return moved;
       },
 
       toggleVisibility(nodeId) {

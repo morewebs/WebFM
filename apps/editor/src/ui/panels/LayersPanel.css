@@ -202,3 +202,14 @@
   color: var(--wfm-component);
   font-style: normal;
 }
+
+.wfm-layer-row__slot-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wfm-text-faint);
+  font-size: 10px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -10,6 +10,7 @@
  */
 
 import {
+  componentSlotNames,
   findNode,
   findParent,
   findSlotContentHost,
@@ -420,6 +421,51 @@ export function LayersPanel() {
     });
   };
 
+  const slotDropKey = (instanceId: NodeId, slotName: string): string =>
+    `slot:${instanceId}:${slotName}`;
+
+  const handleSlotDragOver = (
+    event: ReactDragEvent<HTMLDivElement>,
+    instanceId: NodeId,
+    slotName: string,
+  ): void => {
+    const draggedIds = draggedIdsRef.current;
+    if (!root || draggedIds.length === 0) {
+      setDrop(null);
+      return;
+    }
+    // A layer cannot be moved into a slot of its own instance or child.
+    const invalid = draggedIds.some(
+      (draggedId) =>
+        draggedId === instanceId || isSelfOrDescendant(root, draggedId, instanceId),
+    );
+    if (invalid) {
+      event.dataTransfer.dropEffect = "none";
+      setDrop(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const key = slotDropKey(instanceId, slotName);
+    setDrop((current) =>
+      current?.nodeId === key && current.position === "inside"
+        ? current
+        : { nodeId: key, position: "inside" },
+    );
+  };
+
+  const handleSlotDrop = (
+    event: ReactDragEvent<HTMLDivElement>,
+    instanceId: NodeId,
+    slotName: string,
+  ): void => {
+    event.preventDefault();
+    const draggedIds = [...draggedIdsRef.current];
+    clearDrag();
+    if (!scene || draggedIds.length === 0) return;
+    useProjectStore.getState().moveNodesToSlot(draggedIds, instanceId, slotName);
+  };
+
   const handleRowKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, node: SceneNode): void => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -454,10 +500,18 @@ export function LayersPanel() {
     const isRoot = node.id === root.id;
     const isSelected = selectionSet.has(node.id);
     const isEditing = editing?.id === node.id;
-    const expandable = isExpandable(node);
+    const isInstance = node.type === "componentInstance";
+    const instanceComponent = isInstance
+      ? (project?.components.find((candidate) => candidate.id === node.componentId) ?? null)
+      : null;
+    const slotNames = isInstance
+      ? instanceComponent
+        ? componentSlotNames(instanceComponent)
+        : Object.keys(node.slotContents ?? {})
+      : [];
+    const expandable = isExpandable(node) || slotNames.length > 0;
     const open = matching ? true : !collapsed.has(node.id);
     const dropPosition = drop?.nodeId === node.id ? drop.position : null;
-    const isInstance = node.type === "componentInstance";
     const rootLabel = isRoot
       ? (scene?.component?.name ?? scene?.variant?.name ?? node.name)
       : node.name;
@@ -603,21 +657,29 @@ export function LayersPanel() {
       if (parent.type === "frame") {
         return parent.children.map((child) => renderNode(child, childDepth));
       }
-      if (parent.type === "componentInstance" && parent.slotContents) {
-        return Object.entries(parent.slotContents).flatMap(([slotName, children]) => {
+      if (parent.type === "componentInstance") {
+        return slotNames.flatMap((slotName) => {
+          const children = parent.slotContents?.[slotName] ?? [];
           const visibleChildren = matching
             ? children.filter((child) => matching.has(child.id))
             : children;
-          if (visibleChildren.length === 0) return [];
+          if (matching && visibleChildren.length === 0) return [];
+          const key = slotDropKey(parent.id, slotName);
+          const isDrop = drop?.nodeId === key;
           return [
             <div
-              key={`slot:${parent.id}:${slotName}`}
-              className="wfm-layer-row wfm-layer-row--slot"
+              key={key}
+              className={`wfm-layer-row wfm-layer-row--slot${isDrop ? " is-drop-inside" : ""}`}
               style={{ paddingLeft: 8 + childDepth * 12 }}
+              onDragOver={(event) => handleSlotDragOver(event, parent.id, slotName)}
+              onDrop={(event) => handleSlotDrop(event, parent.id, slotName)}
             >
               <span className="wfm-layer-row__lead" />
               <Icon name="component" size={16} className="wfm-layer-row__glyph" />
               <span className="wfm-list-row__name">{slotName}</span>
+              {children.length === 0 ? (
+                <span className="wfm-layer-row__slot-hint">Drop layers here</span>
+              ) : null}
               <span className="wfm-badge wfm-badge--slot">Slot</span>
             </div>,
             ...visibleChildren.map((child) => renderNode(child, childDepth + 1, true)),
