@@ -4386,9 +4386,9 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                 </>
               ) : null}
               {interaction.effect === "set-variant" &&
-              !["appear", "hover", "tap", "press"].includes(interaction.trigger) ? (
+              !["appear", "hover", "tap", "press", "scroll"].includes(interaction.trigger) ? (
                 <p className="wfm-pp__note">
-                  Set variant effects run on Appear, Hover, Tap and Press.
+                  Set variant effects run on Appear, Scroll, Hover, Tap and Press.
                 </p>
               ) : null}
               {(interaction.effect === "show-overlay" ||

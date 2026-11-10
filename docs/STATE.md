@@ -47,7 +47,7 @@ revision.
 | Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
 | Interactions | done (conditions) | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Trigger conditions (Cookie, URL parameter, Visited page, Form submitted, Link clicked) gate the first effect's trigger in Preview and publish through a shared runtime. Page-root overlays support Show/Close overlay effects with placement, backdrop, Escape, focus trapping, focus restore and enter/exit animations. Set variant switches a targeted component instance with a crossfade. Verified. |
-| Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky behavior and scroll variants are not built. |
+| Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky layout is a position mode; Scroll-triggered Set variant actions switch variants on enter and revert on exit. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
 | Settings | done (core) | Site title, description, canonical URL, favicon and social image, custom head/body code and robots.txt; Settings workspace (Alt+5); publish emits the title, description, favicon and Open Graph tags, injects the custom code and writes robots.txt. Verified. Redirects are not built. |
@@ -565,6 +565,12 @@ Second" and
   cleared both classes and set `aria-hidden=true` after the animation. The
   served static page reproduced the same focus and exit behavior.
 
+- Scroll variants (2026-11-10): changed that Set variant effect to the Scroll
+  trigger. In Preview the target was Variant B while the source was in view and
+  reverted to Default after scrolling it out; a served static publish showed
+  Variant B active with the source in view. The source element is the same
+  `data-wfm-set-variant` hook and `webfm-variants.js` observes it.
+
 - Set variant (2026-11-10): a Tap -> Set variant effect on a text layer targeted
   the Variant Probe overlay instance and Variant B (version 228). Preview
   switched the active variant from Default to Variant B on click, with two
@@ -590,9 +596,8 @@ Second" and
 ## Next
 
 1. Overlay custom placement and scroll restoration.
-2. Sticky scroll behavior and scroll variants.
-3. Version history diff/preview and branching.
-4. Cloud/auth design discussion (deferred).
+2. Version history diff/preview and branching.
+3. Cloud/auth design discussion (deferred).
 
 ## Known limits
 
@@ -726,3 +731,7 @@ Second" and
   swapped variant with a different size is clipped to the initial box instead of
   animating layout. The transition is an opacity crossfade; hover and press
   revert when the pointer leaves or releases.
+
+- Scroll-triggered Set variant actions switch on entry and revert when the
+  source leaves the viewport; there is no scroll-progress mapping or threshold
+  setting.

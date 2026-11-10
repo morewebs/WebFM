@@ -952,6 +952,7 @@ describe("static adapter Set variant runtime", () => {
 
     expect(runtime).toContain("__wfmVariantReady = true");
     expect(runtime).toContain('querySelectorAll("[data-wfm-set-variant]")');
+    expect(runtime).toContain("IntersectionObserver");
     expect(result.files["index.html"]).toContain(
       '<script defer src="webfm-variants.js"></script>',
     );

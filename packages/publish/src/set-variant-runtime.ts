@@ -91,6 +91,29 @@ export const SET_VARIANT_RUNTIME_JS = `(function () {
         element.addEventListener("pointerleave", pressUp);
         return;
       }
+      if (spec.trigger === "scroll") {
+        if (typeof IntersectionObserver !== "function") {
+          if (allowed(element, "scroll")) activate(target, spec.variant, duration);
+          return;
+        }
+        var scrollPrevious = null;
+        var observer = new IntersectionObserver(
+          function (entries) {
+            for (var j = 0; j < entries.length; j += 1) {
+              if (entries[j].isIntersecting) {
+                if (!allowed(element, "scroll")) continue;
+                if (scrollPrevious === null) scrollPrevious = activeVariant(target);
+                activate(target, spec.variant, duration);
+              } else if (scrollPrevious) {
+                activate(target, scrollPrevious, duration);
+              }
+            }
+          },
+          { threshold: 0.01 }
+        );
+        observer.observe(element);
+        return;
+      }
       element.addEventListener("click", function (event) {
         if (!allowed(element, "tap")) return;
         event.preventDefault();

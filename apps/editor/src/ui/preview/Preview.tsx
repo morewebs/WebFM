@@ -369,6 +369,30 @@ export function Preview(): ReactElement {
         });
         continue;
       }
+      if (spec.trigger === "scroll") {
+        if (typeof IntersectionObserver !== "function") {
+          if (allowed(element, "scroll")) activate(target, spec.variant, duration);
+          continue;
+        }
+        let previous: string | null = null;
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                if (!allowed(element, "scroll")) continue;
+                if (previous === null) previous = activeVariant(target);
+                activate(target, spec.variant, duration);
+              } else if (previous) {
+                activate(target, previous, duration);
+              }
+            }
+          },
+          { threshold: 0.01, root: stageRef.current },
+        );
+        observer.observe(element);
+        cleanups.push(() => observer.disconnect());
+        continue;
+      }
       const click = (event: Event): void => {
         if (!allowed(element, "tap")) return;
         event.preventDefault();
