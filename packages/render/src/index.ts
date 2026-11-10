@@ -6,6 +6,7 @@ export {
   resolveCmsText,
 } from "./cms";
 export {
+  applySlotContents,
   type ResolvedComponentInstance,
   type ResolvedComponentScene,
   resolveComponentInstance,

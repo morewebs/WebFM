@@ -129,7 +129,7 @@ outside this project's scope.
 | Instance overrides for those properties | Done | Purple override state + reset. |
 | Style overrides on instances | Done | Fill (including color-style links/swatches), border, radius, shadow, opacity/blend, overflow and effects in the instance Styles section; sparse per-breakpoint layers merge over the master; Overridden badge, active-breakpoint Reset and an Overrides selector that removes one property at a time. Color styles can be created/applied from an instance selection. Verified; published CSS uses disjoint breakpoint blocks. |
 | Per-variant property defaults | Done | Sparse per-variant values resolve after instance overrides and before component-wide defaults; the component Properties section edits the active variant's default with a Variant badge and reset. |
-| Nested components/slots | Partial | Nested creation and insertion are built; named slots are not. |
+| Nested components/slots | Partial | Nested creation and insertion are built. Frame slots are named in a component master; instances replace the slot defaults with per-instance content, matched by name across variants. Tree editing, slot styling and publish are built. Framer's slot property controls, Slot Connect tool and max-count are not. |
 | Replace with / unlink / update badges | Done | Replace keeps size and position and clears property values. Detach replaces an instance with a frame containing the resolved variant and fresh child ids. Instances track the master signature and show a Master updated badge with Update. Verified. |
 | Code components | Done | Assets -> Code section and code-file editor with live preview; server-side TSX compile; the primitive `addPropertyControls` subset in the inspector with override/reset; editor and Preview mounts; a self-contained `webfm-code.js` for static publish. Code overrides and arbitrary npm imports remain missing. |
 | Component effects | Done | Variant-root and instance interactions merge onto the instance wrapper; their effects compose, and the instance supplies the first timing where both exist. Renderer tests cover hover composition. Verified. |
@@ -177,8 +177,7 @@ outside this project's scope.
 
 ## P1 gaps
 
-- Overlays and set-variant actions; sticky scroll behavior and scroll variants.
-- Named component slots.
+- Slot Connect tool and slot property controls.
 - Code overrides and custom code (code components are done).
 - Deeper CMS (filters, pagination, rich text and rich-text on-page editing),
   localization and analytics.

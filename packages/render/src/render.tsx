@@ -14,7 +14,12 @@ import { resolveNodeProps } from "@webfm/model";
 import { type CSSProperties, Fragment, type ReactElement, type ReactNode } from "react";
 import { createAssetUrlResolver } from "./assets";
 import { resolveCmsImage, resolveCmsText } from "./cms";
-import { resolveComponentInstance, resolveInstanceBox, collectSetVariantTargets } from "./components";
+import {
+  applySlotContents,
+  collectSetVariantTargets,
+  resolveComponentInstance,
+  resolveInstanceBox,
+} from "./components";
 import { conditionsByTrigger, hasConditionedTriggers } from "./conditions";
 import { firstInteraction } from "./interactions";
 import { overlayTriggerAttributes, overlayWrapperAttributes } from "./overlays";
@@ -444,6 +449,7 @@ function renderComponentInstance(
 
   const mergedProps = resolveInstanceBox(project, node, options.breakpointId, resolved.root);
   if (!mergedProps) return null;
+  applySlotContents(resolved.root, node.slotContents);
 
   const variantTarget = editor ? undefined : options.setVariantTargets?.get(node.id);
   if (variantTarget) {
@@ -457,6 +463,7 @@ function renderComponentInstance(
         variantResolved.root,
       );
       if (!variantProps) return [];
+      applySlotContents(variantResolved.root, node.slotContents);
       return [{ variantId, resolved: variantResolved, props: variantProps }];
     });
     if (variants.length === 0) return null;

@@ -147,6 +147,28 @@ export function resolveComponentInstance(
  * Editor and publish both call this so their cascade cannot drift. Pass an
  * already-resolved root when the caller already has one.
  */
+/**
+ * Replaces named slot children in a resolved instance tree with the instance's
+ * own slot content. `root` is the fresh clone from `resolveComponentInstance`,
+ * so mutation is safe; absent keys keep the master's default children.
+ */
+export function applySlotContents(
+  root: FrameNode,
+  contents: Record<string, SceneNode[]> | undefined,
+): FrameNode {
+  if (!contents || Object.keys(contents).length === 0) return root;
+  const visit = (node: SceneNode): void => {
+    if (node.type !== "frame") return;
+    if (node.slotName && Object.hasOwn(contents, node.slotName)) {
+      node.children = contents[node.slotName] ?? [];
+      return;
+    }
+    for (const child of node.children) visit(child);
+  };
+  visit(root);
+  return root;
+}
+
 export interface SetVariantTargetInfo {
   /** Variants that must be rendered so a trigger can switch to them. */
   variantIds: VariantId[];

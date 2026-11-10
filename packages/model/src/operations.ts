@@ -27,6 +27,7 @@ import {
 import { createId } from "./ids";
 import { componentSignature } from "./signature";
 import {
+  componentSlotNames,
   findCmsBindingNodes,
   findCodeComponentNodes,
   findComponentInstances,
@@ -194,6 +195,13 @@ function findNodeDraft(root: Draft<SceneNode>, nodeId: NodeId): Draft<SceneNode>
       const found = findNodeDraft(child, nodeId);
       if (found) return found;
     }
+  } else if (root.type === "componentInstance" && root.slotContents) {
+    for (const children of Object.values(root.slotContents)) {
+      for (const child of children) {
+        const found = findNodeDraft(child, nodeId);
+        if (found) return found;
+      }
+    }
   }
   return null;
 }
@@ -205,8 +213,44 @@ function findParentDraft(root: Draft<SceneNode>, nodeId: NodeId): Draft<FrameNod
       const found = findParentDraft(child, nodeId);
       if (found) return found;
     }
+  } else if (root.type === "componentInstance" && root.slotContents) {
+    for (const children of Object.values(root.slotContents)) {
+      for (const child of children) {
+        // Top-level slot children have no frame parent; only nested content
+        // inside a content frame resolves here.
+        const found = findParentDraft(child, nodeId);
+        if (found) return found;
+      }
+    }
   }
   return null;
+}
+
+/** The instance slot array holding a top-level content node, for structural edits. */
+function findSlotHostDraft(
+  root: Draft<SceneNode>,
+  nodeId: NodeId,
+): { children: Draft<SceneNode>[] } | null {
+  const visit = (node: Draft<SceneNode>): { children: Draft<SceneNode>[] } | null => {
+    if (node.type === "componentInstance" && node.slotContents) {
+      for (const [slotName, children] of Object.entries(node.slotContents)) {
+        void slotName;
+        if (children.some((child) => child.id === nodeId)) return { children };
+        for (const child of children) {
+          const found = visit(child);
+          if (found) return found;
+        }
+      }
+    }
+    if (node.type === "frame") {
+      for (const child of node.children) {
+        const found = visit(child);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return visit(root);
 }
 
 function subtreeContains(node: Draft<SceneNode>, nodeId: NodeId): boolean {
@@ -258,6 +302,10 @@ function assignFreshIds(node: SceneNode, remap: Map<string, string>): void {
   }
   if (node.type === "frame") {
     for (const child of node.children) assignFreshIds(child, remap);
+  } else if (node.type === "componentInstance" && node.slotContents) {
+    for (const children of Object.values(node.slotContents)) {
+      for (const child of children) assignFreshIds(child, remap);
+    }
   }
 }
 
@@ -272,6 +320,10 @@ function rewriteTargetIds(node: SceneNode, remap: Map<string, string>): void {
   }
   if (node.type === "frame") {
     for (const child of node.children) rewriteTargetIds(child, remap);
+  } else if (node.type === "componentInstance" && node.slotContents) {
+    for (const children of Object.values(node.slotContents)) {
+      for (const child of children) rewriteTargetIds(child, remap);
+    }
   }
 }
 
@@ -463,7 +515,16 @@ export function removeNode(draft: Draft<Project>, location: NodeLocation): void 
   }
 
   const parent = findParentDraft(root, location.nodeId);
-  if (!parent) throw new Error(`Cannot remove node "${location.nodeId}": it has no parent.`);
+  if (!parent) {
+    const slot = findSlotHostDraft(root, location.nodeId);
+    if (!slot) throw new Error(`Cannot remove node "${location.nodeId}": it has no parent.`);
+    const slotIndex = slot.children.findIndex((child) => child.id === location.nodeId);
+    if (slotIndex === -1) {
+      throw new Error(`Node "${location.nodeId}" is not a child of its parent.`);
+    }
+    slot.children.splice(slotIndex, 1);
+    return;
+  }
   const index = parent.children.findIndex((child) => child.id === location.nodeId);
   if (index === -1) throw new Error(`Node "${location.nodeId}" is not a child of its parent.`);
   parent.children.splice(index, 1);
@@ -772,9 +833,19 @@ export function duplicateNode(draft: Draft<Project>, location: NodeLocation): No
 
   const parent = findParentDraft(root, location.nodeId);
   if (!parent) {
-    throw new Error(
-      `Cannot duplicate the ${describeRootNode(location)} node "${location.nodeId}".`,
-    );
+    const slot = findSlotHostDraft(root, location.nodeId);
+    if (!slot) {
+      throw new Error(
+        `Cannot duplicate the ${describeRootNode(location)} node "${location.nodeId}".`,
+      );
+    }
+    const slotIndex = slot.children.findIndex((child) => child.id === location.nodeId);
+    if (slotIndex === -1) {
+      throw new Error(`Node "${location.nodeId}" is not a child of its parent.`);
+    }
+    const slotClone = cloneWithFreshIds(detachNode(node));
+    slot.children.splice(slotIndex + 1, 0, castDraft(slotClone));
+    return slotClone.id;
   }
 
   const index = parent.children.findIndex((child) => child.id === location.nodeId);
@@ -1605,6 +1676,229 @@ export function renameComponent(
   getComponentOrThrow(draft, options.componentId).name = trimmed;
 }
 
+/** Every instance of a component in the project, including inside slot content. */
+function componentInstancesDraft(
+  draft: Draft<Project>,
+  componentId: ComponentId,
+): ComponentInstanceNode[] {
+  const instances: ComponentInstanceNode[] = [];
+  for (const page of draft.pages) {
+    instances.push(...(findComponentInstances(page, componentId) as ComponentInstanceNode[]));
+  }
+  for (const component of draft.components) {
+    for (const variant of component.variants) {
+      instances.push(
+        ...(findComponentInstances(variant.root, componentId) as ComponentInstanceNode[]),
+      );
+    }
+  }
+  return instances;
+}
+
+const UNSAFE_SLOT_NAMES = new Set(["__proto__", "prototype", "constructor"]);
+
+function validateSlotName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length === 0) throw new Error("Slot name cannot be empty.");
+  if (UNSAFE_SLOT_NAMES.has(trimmed)) {
+    throw new Error(`"${trimmed}" is not a valid slot name.`);
+  }
+  return trimmed;
+}
+
+/**
+ * True when another slot frame in the same variant root already uses `name`.
+ * Different variants may declare the same slot name: that is how one slot is
+ * shared by a multi-variant component.
+ */
+function slotNameTakenInRoot(
+  root: Draft<SceneNode>,
+  name: string,
+  except?: NodeId,
+): boolean {
+  let found = false;
+  const visit = (node: Draft<SceneNode>): void => {
+    if (found || node.type !== "frame") return;
+    if (node.slotName === name && node.id !== except) {
+      found = true;
+      return;
+    }
+    for (const child of node.children) visit(child);
+  };
+  visit(root);
+  return found;
+}
+
+/**
+ * Marks a frame inside a component as a named slot, or clears the mark. Slot
+ * names are unique within the component across all variants. Clearing the last
+ * frame with a name drops that slot's per-instance content; if another variant
+ * still declares the slot, instance content survives.
+ */
+export function setNodeSlot(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  slotName: string | null,
+): void {
+  if (isPageTarget(location)) {
+    throw new Error("Slots live inside components; a page frame cannot be a slot.");
+  }
+  const root = getTargetRoot(draft, location);
+  const node = findNodeDraft(root, location.nodeId);
+  if (!node) {
+    throw new Error(`Node "${location.nodeId}" was not found in the component.`);
+  }
+  if (node.type !== "frame") {
+    throw new Error(`Node "${location.nodeId}" is a ${node.type}; slots must be frames.`);
+  }
+  if (findSlotHostDraft(root, location.nodeId)) {
+    throw new Error("Slot content cannot itself become a slot.");
+  }
+  const component = getComponentOrThrow(draft, location.componentId);
+
+  if (slotName === null) {
+    const previous = node.slotName ?? null;
+    node.slotName = null;
+    if (previous && !componentSlotNames(component).includes(previous)) {
+      for (const instance of componentInstancesDraft(draft, component.id)) {
+        if (!instance.slotContents) continue;
+        delete instance.slotContents[previous];
+        if (Object.keys(instance.slotContents).length === 0) {
+          instance.slotContents = undefined;
+        }
+      }
+    }
+    return;
+  }
+
+  const trimmed = validateSlotName(slotName);
+  if (slotNameTakenInRoot(root, trimmed, node.id)) {
+    throw new Error(`A slot named "${trimmed}" already exists in this variant.`);
+  }
+  node.slotName = trimmed;
+}
+
+/**
+ * Renames a slot across every variant that declares it and migrates each
+ * instance's content key, so existing slot content survives the rename.
+ */
+export function renameComponentSlot(
+  draft: Draft<Project>,
+  options: { componentId: ComponentId; nodeId: NodeId; name: string },
+): void {
+  const component = getComponentOrThrow(draft, options.componentId);
+  const trimmed = validateSlotName(options.name);
+
+  let source: Draft<FrameNode> | null = null;
+  for (const variant of component.variants) {
+    const node = findNodeDraft(variant.root, options.nodeId);
+    if (node && node.type === "frame" && node.slotName) {
+      source = node;
+      break;
+    }
+  }
+  if (!source || !source.slotName) {
+    throw new Error(`Node "${options.nodeId}" is not a slot in this component.`);
+  }
+  const previous = source.slotName;
+  if (previous === trimmed) return;
+
+  for (const variant of component.variants) {
+    const hasPrevious = slotNameTakenInRoot(variant.root, previous);
+    if (hasPrevious && slotNameTakenInRoot(variant.root, trimmed)) {
+      throw new Error(`A slot named "${trimmed}" already exists in this variant.`);
+    }
+  }
+
+  for (const variant of component.variants) {
+    const rename = (node: Draft<SceneNode>): void => {
+      if (node.type !== "frame") return;
+      if (node.slotName === previous) node.slotName = trimmed;
+      for (const child of node.children) rename(child);
+    };
+    rename(variant.root);
+  }
+
+  for (const instance of componentInstancesDraft(draft, component.id)) {
+    if (!instance.slotContents || !(previous in instance.slotContents)) continue;
+    const content = instance.slotContents[previous]!;
+    delete instance.slotContents[previous];
+    instance.slotContents[trimmed] = content;
+  }
+}
+
+function instanceWithSlotOrThrow(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  slotName: string,
+): Draft<ComponentInstanceNode> {
+  const root = getTargetRoot(draft, location);
+  const node = findNodeDraft(root, location.nodeId);
+  if (!node) {
+    throw new Error(`Node "${location.nodeId}" was not found.`);
+  }
+  if (node.type !== "componentInstance") {
+    throw new Error(`Node "${location.nodeId}" is a ${node.type}; expected a component instance.`);
+  }
+  const component = getComponentOrThrow(draft, node.componentId);
+  if (!componentSlotNames(component).includes(slotName)) {
+    throw new Error(`Component "${component.name}" has no slot named "${slotName}".`);
+  }
+  return node;
+}
+
+/**
+ * Replaces an instance's content for one slot. `null` removes the override and
+ * restores the master slot's default children.
+ */
+export function setInstanceSlotContent(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  slotName: string,
+  children: SceneNode[] | null,
+): void {
+  const node = instanceWithSlotOrThrow(draft, location, slotName);
+  if (children === null) {
+    if (!node.slotContents) return;
+    delete node.slotContents[slotName];
+    if (Object.keys(node.slotContents).length === 0) node.slotContents = undefined;
+    return;
+  }
+  node.slotContents = node.slotContents ?? {};
+  node.slotContents[slotName] = castDraft(children) as Draft<SceneNode[]>;
+}
+
+/** Appends one layer to an instance slot, starting from empty content. */
+export function appendInstanceSlotContent(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  slotName: string,
+  node: SceneNode,
+): NodeId {
+  const instance = instanceWithSlotOrThrow(draft, location, slotName);
+  instance.slotContents = instance.slotContents ?? {};
+  const children = instance.slotContents[slotName] ?? [];
+  instance.slotContents[slotName] = [...children, castDraft(detachNode(node))];
+  return node.id;
+}
+
+/** Removes one top-level layer from an instance slot. */
+export function removeInstanceSlotContent(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  slotName: string,
+  nodeId: NodeId,
+): void {
+  const instance = instanceWithSlotOrThrow(draft, location, slotName);
+  const children = instance.slotContents?.[slotName];
+  if (!children) return;
+  const index = children.findIndex((child) => child.id === nodeId);
+  if (index === -1) {
+    throw new Error(`Node "${nodeId}" is not content of slot "${slotName}".`);
+  }
+  children.splice(index, 1);
+}
+
 export function deleteComponent(
   draft: Draft<Project>,
   options: { componentId: ComponentId },
@@ -1673,6 +1967,8 @@ export function replaceComponentInstance(
   node.variantId = variant.id;
   node.componentSignature = componentSignature(component);
   node.propertyValues = {};
+  // Slot content is authored against the old master's slot names.
+  node.slotContents = undefined;
   node.name = component.name;
 }
 

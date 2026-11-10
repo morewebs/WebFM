@@ -30,6 +30,7 @@ import {
   type ComponentPropertyValue,
   type ComponentVariant,
   componentSignature,
+  componentSlotNames,
   createId,
   DEFAULT_CONSTRAINTS,
   type DeepPartial,
@@ -37,6 +38,8 @@ import {
   findComponentInstances,
   findNode,
   findParent,
+  findSlotContentHost,
+  type FrameNode,
   type GradientStop,
   getInstanceStyleOverrideLayer,
   hasInstanceStyleOverride,
@@ -3338,6 +3341,147 @@ function InstancePropertyRow({
 }
 
 /**
+ * Marks a frame in a component as a named slot. Instances show the master's
+ * default children until they add their own content, which replaces them.
+ */
+function SlotSection({ node }: { node: FrameNode }) {
+  const makeSlot = useProjectStore((state) => state.makeSlot);
+  const renameSlot = useProjectStore((state) => state.renameSlot);
+  const removeSlot = useProjectStore((state) => state.removeSlot);
+
+  return (
+    <Section title="Slot" showAdd={false}>
+      {node.slotName ? (
+        <>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Name</span>
+            <TextCommitField
+              value={node.slotName}
+              onCommit={(name) => renameSlot(node.id, name)}
+              ariaLabel="Slot name"
+              className="wfm-row__grow"
+            />
+          </div>
+          <p className="wfm-pp__note">
+            Instances can replace this frame's content. The same slot name in another
+            variant shares instance content.
+          </p>
+          <button
+            type="button"
+            className="wfm-pp__add-button"
+            onClick={() => removeSlot(node.id)}
+          >
+            Remove slot
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="wfm-pp__add-button" onClick={() => makeSlot(node.id)}>
+            Make slot
+          </button>
+          <p className="wfm-pp__note">
+            Slot content is editable per instance. Master children act as the default.
+          </p>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/**
+ * Instance-side slot controls: one block per slot declared by the master, with
+ * its current content, add buttons and a reset that restores the defaults.
+ */
+function InstanceSlotsSection({
+  node,
+  component,
+}: {
+  node: ComponentInstanceNode;
+  component: ComponentDefinition;
+}) {
+  const addSlotContent = useProjectStore((state) => state.addSlotContent);
+  const removeSlotContent = useProjectStore((state) => state.removeSlotContent);
+  const clearSlotContent = useProjectStore((state) => state.clearSlotContent);
+  const select = useProjectStore((state) => state.select);
+  const slotNames = componentSlotNames(component);
+  if (slotNames.length === 0) return null;
+
+  return (
+    <Section title="Slots" showAdd={false}>
+      {slotNames.map((slotName) => {
+        const content = node.slotContents?.[slotName];
+        const hasContent = content !== undefined;
+        return (
+          <div className="wfm-pp__slot" key={slotName}>
+            <div className="wfm-row">
+              <span className="wfm-row__label">Slot</span>
+              <span className="wfm-style-value wfm-row__grow">
+                <span className="wfm-pp__value-text">{slotName}</span>
+              </span>
+              {hasContent ? (
+                <button
+                  type="button"
+                  className="wfm-pp__detach"
+                  onClick={() => clearSlotContent(node.id, slotName)}
+                >
+                  Reset
+                </button>
+              ) : null}
+            </div>
+            {hasContent ? (
+              content.length > 0 ? (
+                <div className="wfm-pp__slot-list">
+                  {content.map((child) => (
+                    <div className="wfm-row wfm-pp__slot-item" key={child.id}>
+                      <span className="wfm-row__label wfm-row__grow">{child.name}</span>
+                      <button
+                        type="button"
+                        className="wfm-pp__detach"
+                        onClick={() => select(child.id)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="wfm-pp__detach"
+                        aria-label={`Remove ${child.name} from ${slotName}`}
+                        onClick={() => removeSlotContent(node.id, slotName, child.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="wfm-pp__note">Empty. The master defaults are hidden.</p>
+              )
+            ) : (
+              <p className="wfm-pp__note">Showing the master's default content.</p>
+            )}
+            <div className="wfm-pp__slot-add-row">
+              <button
+                type="button"
+                className="wfm-pp__add-button"
+                onClick={() => addSlotContent(node.id, slotName, "text")}
+              >
+                Add text
+              </button>
+              <button
+                type="button"
+                className="wfm-pp__add-button"
+                onClick={() => addSlotContent(node.id, slotName, "frame")}
+              >
+                Add frame
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </Section>
+  );
+}
+
+/**
  * Inspector for a selected component instance. The master owns layout and
  * appearance; the instance owns placement, the variant choice and sparse style
  * overrides layered over the master's resolved style.
@@ -3465,6 +3609,7 @@ function InstanceInspector({ node, project, breakpointId, target }: InstanceInsp
           Edit main component
         </button>
       </Section>
+      {component ? <InstanceSlotsSection node={node} component={component} /> : null}
       <Section title="Template" placeholder />
       <BreakpointSection nodeId={node.id} box={box} />
       <ConstraintsSection node={node} />
@@ -4854,6 +4999,8 @@ interface NodeInspectorProps {
   component: ComponentDefinition | null;
   target: SceneTarget;
   collection: Collection | null;
+  /** True when the selected frame is per-instance slot content. */
+  slotContent: boolean;
 }
 
 function NodeInspector({
@@ -4863,6 +5010,7 @@ function NodeInspector({
   component,
   target,
   collection,
+  slotContent,
 }: NodeInspectorProps) {
   const box = resolveNodeProps<BoxProps>(node, breakpointId, project.breakpoints);
 
@@ -4874,6 +5022,9 @@ function NodeInspector({
       <Section title="Template" placeholder />
       <BreakpointSection nodeId={node.id} box={box} />
       <ConstraintsSection node={node} />
+      {component && node.type === "frame" && !slotContent ? (
+        <SlotSection node={node} />
+      ) : null}
       {collection !== null && node.type === "text" ? (
         <CmsBindingSection node={node} collection={collection} mode="text" />
       ) : null}
@@ -4958,6 +5109,7 @@ export function PropertiesPanel() {
       component={scene.kind === "component" ? scene.component : null}
       target={scene.target}
       collection={cmsCollection}
+      slotContent={selectedId ? findSlotContentHost(scene.root, selectedId) !== null : false}
     />
   );
 }

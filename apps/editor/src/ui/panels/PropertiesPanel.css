@@ -905,3 +905,36 @@
   flex: 1;
   min-width: 0;
 }
+
+/* Slots ---------------------------------------------------------------- */
+
+.wfm-pp__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.wfm-pp__slot + .wfm-pp__slot {
+  border-top: 1px solid var(--wfm-border, rgba(255, 255, 255, 0.08));
+}
+
+.wfm-pp__slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 8px;
+}
+
+.wfm-pp__slot-item {
+  min-height: 24px;
+}
+
+.wfm-pp__slot-add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.wfm-pp__slot-add-row .wfm-pp__add-button {
+  flex: 1;
+}

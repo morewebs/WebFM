@@ -10,6 +10,7 @@
 import type { Asset, ProjectSummary } from "@webfm/model";
 import {
   addAssetFolder as addAssetFolderOperation,
+  appendInstanceSlotContent as appendInstanceSlotContentOperation,
   addBreakpoint as addBreakpointOperation,
   addCodeComponent as addCodeComponentOperation,
   addCollection as addCollectionOperation,
@@ -47,8 +48,11 @@ import {
   canUndo,
   clearInstanceStyleOverrides as clearInstanceStyleOverridesOperation,
   clearInstanceStyleProperty as clearInstanceStylePropertyOperation,
+  componentSlotNames,
   createComponentFromNode,
+  createFrame,
   createHistory,
+  createText,
   createPageTemplate as createPageTemplateOperation,
   type DeepPartial,
   defaultTextProps,
@@ -56,6 +60,7 @@ import {
   duplicateNode,
   findNode,
   findParent,
+  findSlotContentHost,
   type Guide,
   getPage,
   getInstanceStyleOverrideLayer,
@@ -82,6 +87,7 @@ import {
   removeCollectionField as removeCollectionFieldOperation,
   removeCollectionItem as removeCollectionItemOperation,
   removeFontAsset as removeFontAssetOperation,
+  removeInstanceSlotContent as removeInstanceSlotContentOperation,
   renameCollection as renameCollectionOperation,
   removeAssetFolder as removeAssetFolderOperation,
   removeColorStyle as removeColorStyleOperation,
@@ -93,6 +99,7 @@ import {
   removeTextStyle as removeTextStyleOperation,
   renameAssetFolder as renameAssetFolderOperation,
   renameComponent as renameComponentOperation,
+  renameComponentSlot as renameComponentSlotOperation,
   renamePageTemplate as renamePageTemplateOperation,
   renameComponentVariant as renameComponentVariantOperation,
   renameNode,
@@ -106,9 +113,11 @@ import {
   replaceComponentInstance as replaceComponentInstanceOperation,
   setInstanceVariant as setInstanceVariantOperation,
   syncComponentInstance as syncComponentInstanceOperation,
+  setInstanceSlotContent as setInstanceSlotContentOperation,
   setNodeCmsBinding as setNodeCmsBindingOperation,
   setNodeLocked,
   setNodeOverlay as setNodeOverlayOperation,
+  setNodeSlot as setNodeSlotOperation,
   setNodeVisible,
   type TextNode,
   type TextProps,
@@ -133,7 +142,7 @@ import {
   type VariantId,
   wrapNodes,
 } from "@webfm/model";
-import { resolveComponentInstance, resolveInstanceBox } from "@webfm/render";
+import { applySlotContents, resolveComponentInstance, resolveInstanceBox } from "@webfm/render";
 import type { Draft } from "immer";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { ApiError, api as defaultApi, type ProjectApi, type PublishResponse } from "../api/client";
@@ -238,6 +247,17 @@ export interface ProjectStoreState {
   toggleVisibility(nodeId: NodeId): void;
   /** Marks a page-root layer as an overlay, or clears the flag. */
   setNodeOverlay(nodeId: NodeId, settings: OverlaySettings | null): void;
+  /** Turns a frame in the active component into a named slot; returns the name. */
+  makeSlot(nodeId: NodeId): string | null;
+  /** Renames a slot across every variant and migrates instance content. */
+  renameSlot(nodeId: NodeId, name: string): boolean;
+  removeSlot(nodeId: NodeId): void;
+  /** Adds a text or frame layer to an instance slot and selects it. */
+  addSlotContent(instanceId: NodeId, slotName: string, kind: "frame" | "text"): NodeId | null;
+  /** Removes one top-level layer from an instance slot. */
+  removeSlotContent(instanceId: NodeId, slotName: string, nodeId: NodeId): void;
+  /** Drops per-instance content so the master defaults show again. */
+  clearSlotContent(instanceId: NodeId, slotName: string): void;
   setHovered(nodeId: NodeId | null): void;
   setZoom(zoom: number): void;
   setPan(pan: Pan): void;
@@ -869,12 +889,16 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       if (topLevel.length === 0) return;
       const first = topLevel[0];
       const parent = first ? findParent(scene.root, first) : null;
+      const slotHost = parent || !first ? null : findSlotContentHost(scene.root, first);
       applyRecipe("Delete selection", (draft) => {
         for (const nodeId of topLevel) {
           removeNode(draft, withTarget(scene.target, { nodeId }));
         }
       });
-      set({ selection: parent ? [parent.id] : [], hoveredNodeId: null });
+      set({
+        selection: parent ? [parent.id] : slotHost ? [slotHost.instance.id] : [],
+        hoveredNodeId: null,
+      });
     };
 
     return {
@@ -1206,6 +1230,121 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         });
       },
 
+      makeSlot(nodeId) {
+        const scene = currentScene();
+        if (!scene || scene.kind !== "component" || !scene.component) return null;
+        const node = findNode(scene.root, nodeId);
+        if (!node || node.type !== "frame") return null;
+        if (findSlotContentHost(scene.root, nodeId)) return null;
+
+        const names = new Set<string>();
+        const visit = (candidate: SceneNode): void => {
+          if (candidate.type !== "frame") return;
+          if (candidate.slotName) names.add(candidate.slotName);
+          for (const child of candidate.children) visit(child);
+        };
+        visit(scene.root);
+        let name = "Slot";
+        let suffix = 2;
+        while (names.has(name)) {
+          name = `Slot ${suffix}`;
+          suffix += 1;
+        }
+
+        return applyRecipeWithResult("Make slot", (draft) => {
+          setNodeSlotOperation(draft, withTarget(scene.target, { nodeId }), name);
+          return name;
+        });
+      },
+
+      renameSlot(nodeId, name) {
+        const scene = currentScene();
+        if (!scene || scene.kind !== "component" || !scene.component) return false;
+        const componentId = scene.component.id;
+        return (
+          applyRecipeWithResult("Rename slot", (draft) => {
+            renameComponentSlotOperation(draft, { componentId, nodeId, name });
+            return true;
+          }) === true
+        );
+      },
+
+      removeSlot(nodeId) {
+        const scene = currentScene();
+        if (!scene || scene.kind !== "component") return;
+        const node = findNode(scene.root, nodeId);
+        if (!node || node.type !== "frame" || !node.slotName) return;
+        applyRecipe("Remove slot", (draft) => {
+          setNodeSlotOperation(draft, withTarget(scene.target, { nodeId }), null);
+        });
+      },
+
+      addSlotContent(instanceId, slotName, kind) {
+        const scene = currentScene();
+        const project = get().project;
+        if (!scene || !project) return null;
+        const instance = findNode(scene.root, instanceId);
+        if (!instance || instance.type !== "componentInstance") return null;
+        const component = project.components.find(
+          (candidate) => candidate.id === instance.componentId,
+        );
+        if (!component || !componentSlotNames(component).includes(slotName)) return null;
+
+        const node =
+          kind === "text"
+            ? createText({ content: "" })
+            : createFrame({
+                name: "Frame",
+                props: {
+                  size: {
+                    width: { mode: "fixed", value: 200 },
+                    height: { mode: "fixed", value: 120 },
+                  },
+                },
+              });
+        applyRecipe("Add slot content", (draft) => {
+          appendInstanceSlotContentOperation(
+            draft,
+            withTarget(scene.target, { nodeId: instanceId }),
+            slotName,
+            node,
+          );
+        });
+        set({ selection: [node.id], hoveredNodeId: null });
+        return node.id;
+      },
+
+      removeSlotContent(instanceId, slotName, nodeId) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Remove slot content", (draft) => {
+          removeInstanceSlotContentOperation(
+            draft,
+            withTarget(scene.target, { nodeId: instanceId }),
+            slotName,
+            nodeId,
+          );
+        });
+        const selection = get().selection;
+        set({
+          selection: selection.includes(nodeId) ? [instanceId] : selection,
+          hoveredNodeId: null,
+        });
+      },
+
+      clearSlotContent(instanceId, slotName) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe("Reset slot content", (draft) => {
+          setInstanceSlotContentOperation(
+            draft,
+            withTarget(scene.target, { nodeId: instanceId }),
+            slotName,
+            null,
+          );
+        });
+      },
+
       toggleVisibility(nodeId) {
         const scene = currentScene();
         if (!scene) return;
@@ -1249,7 +1388,11 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         const state = get();
         const selectedId = state.selection.length === 1 ? state.selection[0] : undefined;
         const selected = selectedId ? findNode(scene.root, selectedId) : null;
-        if (selected && selected.id !== scene.root.id) {
+        const slotHost =
+          selected && selected.id !== scene.root.id
+            ? findSlotContentHost(scene.root, selected.id)
+            : null;
+        if (selected && selected.id !== scene.root.id && !slotHost) {
           parentId =
             selected.type === "frame"
               ? selected.id
@@ -1258,6 +1401,15 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         const clones = cloneNodesForPaste(clipboardNodes);
         applyRecipe("Paste", (draft) => {
           for (const node of clones) {
+            if (slotHost) {
+              appendInstanceSlotContentOperation(
+                draft,
+                withTarget(scene.target, { nodeId: slotHost.instance.id }),
+                slotHost.slotName,
+                node,
+              );
+              continue;
+            }
             insertNodeOperation(draft, withTarget(scene.target, { parentId, node }));
           }
         });
@@ -1373,6 +1525,24 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       insertNode(node, options = {}) {
         const scene = currentScene();
         if (!scene) return null;
+        if (options.parentId === undefined) {
+          // Drawing while top-level slot content is selected appends to that
+          // slot; the content has no frame parent for defaultInsertParent.
+          const selectedId = get().selection[0];
+          const host = selectedId ? findSlotContentHost(scene.root, selectedId) : null;
+          if (host) {
+            applyRecipe("Insert node", (draft) => {
+              appendInstanceSlotContentOperation(
+                draft,
+                withTarget(scene.target, { nodeId: host.instance.id }),
+                host.slotName,
+                node,
+              );
+            });
+            set({ selection: [node.id] });
+            return node.id;
+          }
+        }
         const parentId = options.parentId ?? defaultInsertParent(scene.root, get().selection);
         applyRecipe("Insert node", (draft) => {
           insertNodeOperation(
@@ -1390,10 +1560,14 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         const node = findNode(scene.root, nodeId);
         if (!node || node.id === scene.root.id) return;
         const parent = findParent(scene.root, nodeId);
+        const slotHost = parent ? null : findSlotContentHost(scene.root, nodeId);
         applyRecipe("Remove node", (draft) => {
           removeNode(draft, withTarget(scene.target, { nodeId }));
         });
-        set({ selection: parent ? [parent.id] : [], hoveredNodeId: null });
+        set({
+          selection: parent ? [parent.id] : slotHost ? [slotHost.instance.id] : [],
+          hoveredNodeId: null,
+        });
       },
 
       deleteSelection,
@@ -1803,6 +1977,7 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         if (!instance || instance.type !== "componentInstance") return false;
         const resolved = resolveComponentInstance(project, instance);
         if (!resolved) return false;
+        applySlotContents(resolved.root, instance.slotContents);
         const cloned = cloneNodesForPaste([resolved.root])[0];
         if (!cloned || cloned.type !== "frame") return false;
         const frame = cloned;

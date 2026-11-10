@@ -183,3 +183,22 @@
   background: rgb(176 108 255 / 16%);
   color: var(--wfm-component);
 }
+
+/* Slot content rows sit between an instance and its instance-owned children. */
+
+.wfm-layer-row--slot {
+  color: var(--wfm-text-dim);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.wfm-layer-row--slot .wfm-layer-row__glyph {
+  color: var(--wfm-component);
+  opacity: 0.7;
+}
+
+.wfm-badge--slot {
+  background: rgb(176 108 255 / 12%);
+  color: var(--wfm-component);
+  font-style: normal;
+}

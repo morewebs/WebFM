@@ -12,6 +12,7 @@ import { resolveNodeProps } from "@webfm/model";
 import type { CSSProperties } from "react";
 import { createAssetUrlResolver } from "./assets";
 import {
+  applySlotContents,
   collectSetVariantTargets,
   resolveComponentInstance,
   resolveInstanceBox,
@@ -473,6 +474,7 @@ function collectEntries(
               resolved.root,
             );
             if (!mergedProps) continue;
+            applySlotContents(resolved.root, node.slotContents);
             const variantClassName = nodeClassName(`${classId}--${variantId}`);
             entries.set(variantClassName, {
               className: variantClassName,
@@ -498,6 +500,7 @@ function collectEntries(
 
         const mergedProps = resolveInstanceBox(project, node, breakpointId, resolved.root);
         if (!mergedProps) break;
+        applySlotContents(resolved.root, node.slotContents);
         entries.set(className, {
           className,
           styles: resolveBoxStyles(mergedProps, context, resolveAssetUrl),

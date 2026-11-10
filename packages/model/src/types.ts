@@ -337,6 +337,12 @@ export interface NodeBase<P> {
 export interface FrameNode extends NodeBase<BoxProps> {
   type: "frame";
   children: SceneNode[];
+  /**
+   * Marks this frame as a named slot inside a component. Instances replace the
+   * slot's children with their own content keyed by this name. Names are unique
+   * within a component across variants.
+   */
+  slotName?: string | null;
 }
 
 export interface TextNode extends NodeBase<BoxProps & TextProps> {
@@ -360,6 +366,12 @@ export interface ComponentInstanceNode extends NodeBase<BoxProps> {
    * The instance's own `responsive` owns position and size only.
    */
   styleOverrides?: Responsive<DeepPartial<StyleProps>>;
+  /**
+   * Per-instance content for named slots, keyed by slot name. A present key
+   * (even an empty array) replaces the master slot's default children in this
+   * instance; an absent key keeps the defaults.
+   */
+  slotContents?: Record<string, SceneNode[]>;
 }
 
 /**

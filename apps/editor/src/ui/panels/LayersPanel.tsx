@@ -12,6 +12,7 @@
 import {
   findNode,
   findParent,
+  findSlotContentHost,
   getTargetRoot,
   indexOfNode,
   isSelfOrDescendant,
@@ -66,7 +67,11 @@ function glyphFor(node: SceneNode): IconName {
 }
 
 function isExpandable(node: SceneNode): boolean {
-  return node.type === "frame" && node.children.length > 0;
+  if (node.type === "frame") return node.children.length > 0;
+  if (node.type === "componentInstance" && node.slotContents) {
+    return Object.values(node.slotContents).some((children) => children.length > 0);
+  }
+  return false;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -109,6 +114,8 @@ export function LayersPanel() {
     if (!root || selection.length === 0) return;
     const ancestors = new Set<NodeId>();
     for (const id of selection) {
+      const host = findSlotContentHost(root, id);
+      if (host) ancestors.add(host.instance.id);
       let parent = findParent(root, id);
       while (parent) {
         ancestors.add(parent.id);
@@ -153,6 +160,12 @@ export function LayersPanel() {
         for (const child of node.children) {
           if (visit(child)) hit = true;
         }
+      } else if (node.type === "componentInstance" && node.slotContents) {
+        for (const children of Object.values(node.slotContents)) {
+          for (const child of children) {
+            if (visit(child)) hit = true;
+          }
+        }
       }
       if (hit) hits.add(node.id);
       return hit;
@@ -165,9 +178,15 @@ export function LayersPanel() {
     const order: NodeId[] = [];
     const visit = (node: SceneNode): void => {
       order.push(node.id);
-      if (node.type !== "frame") return;
-      if (collapsed.has(node.id) && !matching) return;
-      for (const child of node.children) visit(child);
+      if (node.type === "frame") {
+        if (collapsed.has(node.id) && !matching) return;
+        for (const child of node.children) visit(child);
+      } else if (node.type === "componentInstance" && node.slotContents) {
+        if (collapsed.has(node.id) && !matching) return;
+        for (const children of Object.values(node.slotContents)) {
+          for (const child of children) visit(child);
+        }
+      }
     };
     if (root) visit(root);
     return order;
@@ -424,7 +443,11 @@ export function LayersPanel() {
     startRename(node);
   };
 
-  const renderNode = (node: SceneNode, depth: number): ReactNode => {
+  const renderNode = (
+    node: SceneNode,
+    depth: number,
+    topLevelSlotContent = false,
+  ): ReactNode => {
     if (!root) return null;
     if (matching && !matching.has(node.id)) return null;
 
@@ -457,7 +480,7 @@ export function LayersPanel() {
         tabIndex={0}
         className={rowClass.join(" ")}
         style={{ paddingLeft: 8 + depth * 12 }}
-        draggable={!isEditing && !isRoot && !node.locked}
+        draggable={!isEditing && !isRoot && !node.locked && !topLevelSlotContent}
         onClick={(event) => {
           // Shift selects a contiguous run of rows, as in Framer's layer list.
           if (event.shiftKey && rangeAnchorRef.current) {
@@ -576,10 +599,38 @@ export function LayersPanel() {
 
     if (!expandable || !open) return <Fragment key={node.id}>{row}</Fragment>;
 
+    const renderChildren = (parent: SceneNode, childDepth: number): ReactNode => {
+      if (parent.type === "frame") {
+        return parent.children.map((child) => renderNode(child, childDepth));
+      }
+      if (parent.type === "componentInstance" && parent.slotContents) {
+        return Object.entries(parent.slotContents).flatMap(([slotName, children]) => {
+          const visibleChildren = matching
+            ? children.filter((child) => matching.has(child.id))
+            : children;
+          if (visibleChildren.length === 0) return [];
+          return [
+            <div
+              key={`slot:${parent.id}:${slotName}`}
+              className="wfm-layer-row wfm-layer-row--slot"
+              style={{ paddingLeft: 8 + childDepth * 12 }}
+            >
+              <span className="wfm-layer-row__lead" />
+              <Icon name="component" size={16} className="wfm-layer-row__glyph" />
+              <span className="wfm-list-row__name">{slotName}</span>
+              <span className="wfm-badge wfm-badge--slot">Slot</span>
+            </div>,
+            ...visibleChildren.map((child) => renderNode(child, childDepth + 1, true)),
+          ];
+        });
+      }
+      return null;
+    };
+
     return (
       <Fragment key={node.id}>
         {row}
-        {node.type === "frame" ? node.children.map((child) => renderNode(child, depth + 1)) : null}
+        {renderChildren(node, depth + 1)}
       </Fragment>
     );
   };

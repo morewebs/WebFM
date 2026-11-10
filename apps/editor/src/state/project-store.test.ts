@@ -1799,3 +1799,76 @@ describe("version history actions", () => {
     expect(saveProject.mock.calls[0]?.[2]).toBe(current.version);
   });
 });
+
+describe("slot actions", () => {
+  it("makes, renames and fills a slot from the instance inspector", async () => {
+    const { project, childId } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    store.getState().select(childId);
+    const created = store.getState().createComponentFromSelection("Card")!;
+    const slotId = store.getState().insertNode(createFrame({ id: "node_slot_frame" }))!;
+
+    expect(store.getState().makeSlot(slotId)).toBe("Slot");
+    let master = variantFrame(
+      store.getState().project!,
+      created.componentId,
+      created.variantId,
+    );
+    let slotNode = findNode(master, slotId);
+    expect(slotNode?.type === "frame" ? slotNode.slotName : null).toBe("Slot");
+
+    expect(store.getState().renameSlot(slotId, "Body")).toBe(true);
+    master = variantFrame(store.getState().project!, created.componentId, created.variantId);
+    slotNode = findNode(master, slotId);
+    expect(slotNode?.type === "frame" ? slotNode.slotName : null).toBe("Body");
+
+    store.getState().exitComponent();
+    store.getState().select(created.instanceId);
+    const textId = store.getState().addSlotContent(created.instanceId, "Body", "text")!;
+    expect(textId).toBeTruthy();
+    expect(store.getState().selection).toEqual([textId]);
+
+    let instance = instanceNode(store.getState().project, created.instanceId);
+    expect(instance.slotContents?.Body?.map((node) => node.id)).toEqual([textId]);
+
+    const frameId = store.getState().insertNode(createFrame({ id: "node_extra" }))!;
+    instance = instanceNode(store.getState().project, created.instanceId);
+    expect(instance.slotContents?.Body?.map((node) => node.id)).toEqual([textId, frameId]);
+
+    store.getState().removeNodeById(frameId);
+    expect(store.getState().selection).toEqual([created.instanceId]);
+    store.getState().removeNodeById(textId);
+    instance = instanceNode(store.getState().project, created.instanceId);
+    expect(instance.slotContents?.Body).toEqual([]);
+
+    store.getState().clearSlotContent(created.instanceId, "Body");
+    instance = instanceNode(store.getState().project, created.instanceId);
+    expect(instance.slotContents).toBeUndefined();
+  });
+
+  it("detaches an instance with its slot content baked in", async () => {
+    const { project, childId } = fixture();
+    const { api } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    store.getState().select(childId);
+    const created = store.getState().createComponentFromSelection("Card")!;
+    const slotId = store.getState().insertNode(createFrame({ id: "node_slot_frame" }))!;
+    store.getState().makeSlot(slotId);
+    store.getState().exitComponent();
+    store.getState().select(created.instanceId);
+    store.getState().addSlotContent(created.instanceId, "Slot", "text");
+    store.getState().addSlotContent(created.instanceId, "Slot", "frame");
+
+    expect(store.getState().unlinkComponentInstance(created.instanceId)).toBe(true);
+    const detached = frameAt(store.getState().project, created.instanceId);
+    expect(detached.type).toBe("frame");
+    const detachedSlot = detached.children[0]!;
+    if (detachedSlot.type !== "frame") throw new Error("slot frame missing");
+    expect(detachedSlot.children.map((node) => node.name)).toEqual(["Text", "Frame"]);
+  });
+});

@@ -3,6 +3,7 @@ import type {
   CodeComponentNode,
   CollectionId,
   SceneNode as SceneNodeType,
+  ComponentDefinition,
   ComponentId,
   ComponentInstanceNode,
   FrameNode,
@@ -21,6 +22,10 @@ export function walkNode(node: SceneNode, visitor: (node: SceneNode) => void): v
   visitor(node);
   if (node.type === "frame") {
     for (const child of node.children) walkNode(child, visitor);
+  } else if (node.type === "componentInstance" && node.slotContents) {
+    for (const children of Object.values(node.slotContents)) {
+      for (const child of children) walkNode(child, visitor);
+    }
   }
 }
 
@@ -41,6 +46,13 @@ export function findNode(root: SceneNode, nodeId: NodeId): SceneNode | null {
       const found = findNode(child, nodeId);
       if (found) return found;
     }
+  } else if (root.type === "componentInstance" && root.slotContents) {
+    for (const children of Object.values(root.slotContents)) {
+      for (const child of children) {
+        const found = findNode(child, nodeId);
+        if (found) return found;
+      }
+    }
   }
   return null;
 }
@@ -52,8 +64,80 @@ export function findParent(root: SceneNode, nodeId: NodeId): FrameNode | null {
       const found = findParent(child, nodeId);
       if (found) return found;
     }
+  } else if (root.type === "componentInstance" && root.slotContents) {
+    for (const children of Object.values(root.slotContents)) {
+      for (const child of children) {
+        const found = findParent(child, nodeId);
+        if (found) return found;
+      }
+    }
   }
   return null;
+}
+
+/**
+ * Where a piece of instance slot content lives. Top-level slot children have no
+ * frame parent; structural edits splice the owning instance's slot array.
+ */
+export interface SlotContentHost {
+  instance: ComponentInstanceNode;
+  slotName: string;
+  index: number;
+}
+
+export function findSlotContentHost(
+  root: SceneNode,
+  nodeId: NodeId,
+): SlotContentHost | null {
+  const visit = (node: SceneNode): SlotContentHost | null => {
+    if (node.type === "componentInstance" && node.slotContents) {
+      for (const [slotName, children] of Object.entries(node.slotContents)) {
+        const index = children.findIndex((child) => child.id === nodeId);
+        if (index !== -1) return { instance: node, slotName, index };
+        for (const child of children) {
+          const found = visit(child);
+          if (found) return found;
+        }
+      }
+    }
+    if (node.type === "frame") {
+      for (const child of node.children) {
+        const found = visit(child);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return visit(root);
+}
+
+/**
+ * Slot names declared by a component, in first-seen order across variants.
+ * Slots are matched by name so one instance can hold content across variants.
+ */
+export function componentSlotNames(component: ComponentDefinition): string[] {
+  const names: string[] = [];
+  for (const variant of component.variants) {
+    for (const frame of slotFrames(variant.root)) {
+      if (frame.slotName && !names.includes(frame.slotName)) names.push(frame.slotName);
+    }
+  }
+  return names;
+}
+
+/**
+ * Every frame in a variant root that is marked as a slot. Does not descend into
+ * instance slot content: those frames belong to other components' masters.
+ */
+export function slotFrames(root: SceneNode): FrameNode[] {
+  const frames: FrameNode[] = [];
+  const visit = (node: SceneNode): void => {
+    if (node.type !== "frame") return;
+    if (node.slotName) frames.push(node);
+    for (const child of node.children) visit(child);
+  };
+  visit(root);
+  return frames;
 }
 
 export function indexOfNode(parent: FrameNode, nodeId: NodeId): number {
