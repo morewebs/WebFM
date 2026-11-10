@@ -163,6 +163,36 @@ export function buildServer(options: ServerOptions = {}): FastifyInstance {
     return project;
   });
 
+  app.get<{ Params: { id: string } }>(
+    "/api/projects/:id/history",
+    async (request, reply) => {
+      try {
+        return await store.listHistory(request.params.id);
+      } catch (error) {
+        if (sendInvalidId(reply, error)) return reply;
+        throw error;
+      }
+    },
+  );
+
+  app.get<{ Params: { id: string; version: string } }>(
+    "/api/projects/:id/history/:version",
+    async (request, reply) => {
+      const version = Number(request.params.version);
+      if (!Number.isInteger(version) || version < 1) {
+        return reply.code(400).send({ error: "invalid_version" });
+      }
+      try {
+        const project = await store.getHistory(request.params.id, version);
+        if (project === null) return reply.code(404).send({ error: "not_found" });
+        return project;
+      } catch (error) {
+        if (sendInvalidId(reply, error)) return reply;
+        throw error;
+      }
+    },
+  );
+
   app.put<{ Params: { id: string }; Body: { project?: unknown; expectedVersion?: unknown } }>(
     "/api/projects/:id",
     async (request, reply) => {

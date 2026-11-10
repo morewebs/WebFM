@@ -7,6 +7,7 @@ import { Canvas } from "./ui/canvas/Canvas";
 import { CodeEditorDialog } from "./ui/code/CodeEditorDialog";
 import { CmsView } from "./ui/cms/CmsView";
 import { SettingsView } from "./ui/settings/SettingsView";
+import { HistoryDialog } from "./ui/dialogs/HistoryDialog";
 import { PageSettingsDialog } from "./ui/dialogs/PageSettingsDialog";
 import { PublishDialog } from "./ui/dialogs/PublishDialog";
 import { ensureProjectFonts } from "./ui/fonts";
@@ -41,6 +42,7 @@ export function App() {
   const previewOpen = useUIStore((state) => state.previewOpen);
   const codeEditor = useUIStore((state) => state.codeEditor);
   const pageSettingsId = useUIStore((state) => state.pageSettingsId);
+  const historyOpen = useUIStore((state) => state.historyOpen);
   const mainView = useUIStore((state) => state.mainView);
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
@@ -103,6 +105,7 @@ export function App() {
         toggleGuides: () => useUIStore.getState().toggleGuides(),
         openPreview: () => useUIStore.getState().setPreviewOpen(true),
         openPublish: () => useUIStore.getState().setPublishOpen(true),
+        openHistory: () => useUIStore.getState().setHistoryOpen(true),
         createComponent: () => useProjectStore.getState().createComponentFromSelection(),
         backToPage: () => {
           const state = useProjectStore.getState();
@@ -187,6 +190,7 @@ export function App() {
       {previewOpen ? <Preview /> : null}
       {codeEditor ? <CodeEditorDialog /> : null}
       {pageSettingsId ? <PageSettingsDialog /> : null}
+      {historyOpen ? <HistoryDialog /> : null}
     </div>
   );
 }

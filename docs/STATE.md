@@ -2,14 +2,16 @@
 
 Living record. Update after every integrated milestone. Dates are absolute.
 
-**Updated:** 2026-11-09
+**Updated:** 2026-11-10
 
 ## Current milestone
 
 The core editor, component slice (including instance style overrides),
 interactions (Appear/Hover/Tap/Scroll/Loop), guides/snapping and linked color/text
 styles are built. Code components and the CMS core are built and verified; the
-remaining backlog is richer interactions and deeper CMS features.
+remaining backlog is richer interactions and deeper CMS features. Project
+version history archives every replaced save and restores one as a new
+revision.
 
 ## Areas
 
@@ -25,6 +27,7 @@ remaining backlog is richer interactions and deeper CMS features.
 | Canvas | done | Select, move, resize, text edit, draw tools, zoom/pan, breakpoint bar states, component stage and bar. |
 | Panels | done | Layers (component breadcrumb, instance purple accent, Create/Edit component), Pages, Assets (Components, Colors, Text styles, Images), Properties (instance inspector), Insert, menus, Publish dialog, Preview. |
 | Pages | done (core) | Add/switch/rename/search; the Design section + adds editor-only design pages that never publish. Page menu with Page settings, Rename, Duplicate and Delete. Page settings edits name, path, any background fill (solid, gradient or image), page head/body code, an optional enter transition and an optional CMS collection; any page can become a dynamic template (path must include :slug). Duplicates deep-copy with fresh node, effect and guide ids and unique name/path; last page deletion is refused and deleting the active page activates a neighbour. Publish inlines each page fill so per-page backgrounds survive the shared stylesheet. Page templates are saved and applied from Assets. Verified. |
+| Version history | done | Every save archives the outgoing project document (newest 50 on disk); File → Version history lists the current document plus archived versions with timestamps and page counts, and Restore loads a snapshot as a new autosaved revision. Shift+Cmd+H opens it. Verified. |
 | Color styles | done | Assets Colors section: create (auto-links the source layer), rename/recolor/opacity, delete with usage counts. Linked solid fills and text colors; edits propagate across pages and component variants following the breakpoint cascade; manual edits and Delete detach. No-op apply/edit adds no history. Publishing uses denormalized values. Verified. |
 | Text styles | done | Assets Text styles section (create from selection, inline editor for all typography fields, "Aa" preview, usage counts, apply/delete) and a Typography text-style control with linked badge and Detach. Edits propagate across pages and component variants along the breakpoint cascade; manual typography edits detach and freeze resolved values at that breakpoint; applying a text style clears the color link while applying a color style keeps the text link. Color wins for color only. No-op apply/edit adds no history. Verified. |
 | Breakpoints | done | 1200/810/390 defaults, per-breakpoint overrides, custom add (narrower than primary) and remove; verified. |
@@ -551,12 +554,19 @@ Second" and
   1.03 with per-property 200ms/400ms timings. Renderer tests cover the
   composition. No project mutation.
 
+- Version history (2026-11-10): File → Version history listed the current
+  document (v218) plus archived v217 with Restore. Restoring v217 kept both
+  pages, closed the dialog and autosaved as v219; the history then listed v218
+  and v217 again, and the snapshots compared equal apart from
+  version/timestamps.
+
 ## Next
 
 1. More interactions: show overlay/set variant actions and trigger
    conditions.
 2. Sticky scroll behavior and scroll variants.
-3. Cloud/auth design discussion (deferred).
+3. Version history diff/preview and branching.
+4. Cloud/auth design discussion (deferred).
 
 ## Known limits
 
@@ -668,3 +678,7 @@ Second" and
 - The grid overlay is a fixed 12-column, 20px-gutter, 40px-margin aid in the
   editor only; column/gutter/margin settings, per-breakpoint grids and
   Preview/publish rendering are not built.
+
+- Version history keeps the newest 50 whole-project snapshots, one per saved
+  version. There is no diff, thumbnail, per-page history or branching, and
+  restoring replaces the document wholesale and clears undo.

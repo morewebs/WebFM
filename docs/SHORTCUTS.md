@@ -55,13 +55,14 @@ unless the live editor shows otherwise.
 | Show guides | `Alt+G` | `Alt+G` (Ctrl+G is Group on Windows) |
 | Open preview | `Cmd+P` | `Ctrl+P` |
 | Publish site | `Cmd+Shift+P` | `Ctrl+Shift+P` |
+| Version history | `Shift+Cmd+H` | `Shift+Ctrl+H` |
 | Bring to front / send to back | `]` / `[` | `]` / `[` |
 | Create component | `Cmd+Alt+K` | `Ctrl+Alt+K` |
 
 ## Later slices (component / CMS / views)
 
-- Create component from code `Cmd+Shift+K`, version history `Shift+Cmd+H`,
-  library `Cmd+/`, CMS and Localization view shortcuts, Agent shortcuts.
+- Create component from code `Cmd+Shift+K`, library `Cmd+/`, CMS and
+  Localization view shortcuts, Agent shortcuts.
 - View shortcuts: Canvas `Alt+1`, CMS `Alt+2`, Localization `Alt+3`,
   Analytics `Alt+4`, Settings `Alt+5`.
 

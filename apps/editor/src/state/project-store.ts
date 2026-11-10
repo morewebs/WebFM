@@ -7,7 +7,7 @@
  * 600 ms debounce; conflicts are surfaced instead of overwriting the server.
  */
 
-import type { Asset } from "@webfm/model";
+import type { Asset, ProjectSummary } from "@webfm/model";
 import {
   addAssetFolder as addAssetFolderOperation,
   addBreakpoint as addBreakpointOperation,
@@ -190,6 +190,12 @@ export interface ProjectStoreState {
   conflict: ConflictState | null;
 
   openProject(id: string): Promise<void>;
+  /** Archived project versions, newest first. */
+  listProjectHistory(): Promise<ProjectSummary[]>;
+  /** Loads one archived version for the history dialog. */
+  loadProjectHistoryVersion(version: number): Promise<Project | null>;
+  /** Restores a snapshot as a new working revision and schedules a save. */
+  restoreProjectVersion(snapshot: Project): boolean;
   createProject(name: string): Promise<void>;
   closeProject(): void;
   setActivePage(pageId: PageId): void;
@@ -883,6 +889,68 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
       loadState: "idle",
       error: null,
       conflict: null,
+
+      async listProjectHistory() {
+        const project = get().project;
+        if (!project || !api.listProjectHistory) return [];
+        try {
+          return await api.listProjectHistory(project.id);
+        } catch (error) {
+          set({ error: errorMessage(error) });
+          return [];
+        }
+      },
+
+      async loadProjectHistoryVersion(version) {
+        const project = get().project;
+        if (!project || !api.getProjectHistoryVersion) return null;
+        try {
+          return normalizeProject(await api.getProjectHistoryVersion(project.id, version));
+        } catch (error) {
+          set({ error: errorMessage(error) });
+          return null;
+        }
+      },
+
+      restoreProjectVersion(snapshot) {
+        const state = get();
+        const current = state.project;
+        if (!current || snapshot.id !== current.id) return false;
+        cancelScheduledSave();
+        const restored = normalizeProject({
+          ...snapshot,
+          id: current.id,
+          version: current.version,
+          createdAt: current.createdAt,
+          updatedAt: current.updatedAt,
+        });
+        const page =
+          restored.pages.find((candidate) => candidate.id === state.activePageId) ??
+          restored.pages[0] ??
+          null;
+        const breakpoint =
+          restored.breakpoints.find(
+            (candidate) => candidate.id === state.activeBreakpointId,
+          ) ??
+          restored.breakpoints[0] ??
+          null;
+        set({
+          project: restored,
+          history: newHistory(restored),
+          activePageId: page?.id ?? "",
+          activeBreakpointId: breakpoint?.id ?? "",
+          editingComponent: null,
+          selection: [],
+          hoveredNodeId: null,
+          dirty: true,
+          saving: false,
+          lastSavedAt: now(),
+          error: null,
+          conflict: null,
+        });
+        get().scheduleSave();
+        return true;
+      },
 
       async openProject(id) {
         const token = ++loadToken;

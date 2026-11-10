@@ -41,7 +41,7 @@ describe("shortcut registry", () => {
     expect(bindings.map((binding) => binding.id).sort()).toEqual(
       SHORTCUT_DEFINITIONS.map((definition) => definition.id).sort(),
     );
-    expect(SHORTCUT_DEFINITIONS).toHaveLength(40);
+    expect(SHORTCUT_DEFINITIONS).toHaveLength(41);
   });
 
   it("maps the alignment shortcuts", () => {

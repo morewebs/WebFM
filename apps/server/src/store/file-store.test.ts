@@ -89,6 +89,19 @@ describe("FileProjectStore", () => {
     expect(leftovers).toEqual([]);
   });
 
+  it("archives previous versions on save", async () => {
+    const created = await store.create({ name: "History" });
+    const second = await store.save({ ...created, name: "Second" }, created.version);
+    await store.save({ ...second, name: "Third" }, second.version);
+
+    const history = await store.listHistory(created.id);
+    expect(history.map((entry) => entry.version)).toEqual([2, 1]);
+
+    const first = await store.getHistory(created.id, 1);
+    expect(first?.name).toBe("History");
+    expect(await store.getHistory(created.id, 99)).toBeNull();
+  });
+
   it("serializes concurrent saves for one project", async () => {
     const created = await store.create({ name: "Concurrent" });
 

@@ -40,6 +40,10 @@ export interface ProjectStore {
    * rejects with `VersionConflictError`.
    */
   save(project: Project, expectedVersion?: number): Promise<Project>;
+  /** Previous saved versions, newest first. */
+  listHistory(id: string): Promise<ProjectSummary[]>;
+  /** One archived version, or null when it is missing. */
+  getHistory(id: string, version: number): Promise<Project | null>;
   /** Removes the project directory. Returns false when it did not exist. */
   delete(id: string): Promise<boolean>;
 }

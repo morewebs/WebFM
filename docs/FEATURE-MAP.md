@@ -38,7 +38,7 @@ outside this project's scope.
 | Canvas view | Done | Framer 3.0 geometry, dark tokens, extracted font/SVGs. |
 | Five-view switcher (Canvas/CMS/Localization/Analytics/Settings) | Partial | Canvas, CMS and Settings are live (Alt+1/Alt+2/Alt+5); Localization and Analytics are disabled. |
 | Top bar tools (Insert, Layout, Text, Vector) | Partial | Insert menu, layout flyout, text and vector placeholders; the shape flyout has Rectangle (R), Rounded (U), Oval (O), Polygon and Star. Missing pen/link/scale tools. |
-| Project name + branch | Partial | Branch pill is visual only; branching/version history missing. |
+| Project name + branch | Partial | Branch pill is visual only; project version history lives in File → Version history; branching is missing. |
 | Preview button | Done | Overlay with breakpoint selector; missing fullscreen/highlights/inspect/responsive toggles. |
 | Publish button | Partial | Static export dialog; no versions/staging/domains/SEO/custom code. |
 | Invite / collaboration | Out | Single-user local build. |
@@ -156,7 +156,7 @@ outside this project's scope.
 | Analytics view | Missing | |
 | Settings view (site settings, code, fonts, redirects, robots) | Partial | Site title, description, site URL, favicon and social image are editable and published (meta description, favicon, Open Graph tags). Custom head/body code and robots.txt are editable and published; redirects are missing. |
 | Code overrides/custom code/plugins | Missing | Code components are built; overrides, custom code and plugins are not. |
-| Branching/version history | Missing | |
+| Branching/version history | Partial | Each save archives the previous project document (newest 50 kept); File → Version history (Shift+Cmd+H) lists them and restores one as a new working revision. Branching is missing. |
 | Figma import | Missing | |
 | Comments/multiplayer | Out for now | |
 | Hosting/domains/versions/staging | Out | Publishing produces static artifacts only. |

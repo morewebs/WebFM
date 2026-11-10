@@ -43,6 +43,8 @@ interface UIState {
   pageRenameId: PageId | null;
   /** Page open in the page settings modal. */
   pageSettingsId: PageId | null;
+  /** Version history modal. */
+  historyOpen: boolean;
   /** Editor rulers around the canvas. Off by default, like Framer. */
   rulersVisible: boolean;
   /** Page guides drawn on the canvas. On by default, like Framer. */
@@ -67,6 +69,7 @@ interface UIState {
   setLayoutMenuOpen(open: boolean): void;
   setProjectMenuOpen(open: boolean): void;
   setPublishOpen(open: boolean): void;
+  setHistoryOpen(open: boolean): void;
   setPreviewOpen(open: boolean): void;
   setZoomMenuOpen(open: boolean): void;
   setRulersVisible(visible: boolean): void;
@@ -103,6 +106,7 @@ export const useUIStore = create<UIState>()((set) => ({
   contextMenu: null,
   pageRenameId: null,
   pageSettingsId: null,
+  historyOpen: false,
   rulersVisible: false,
   guidesVisible: true,
   gridOverlayVisible: false,
@@ -119,6 +123,7 @@ export const useUIStore = create<UIState>()((set) => ({
   setLayoutMenuOpen: (layoutMenuOpen) => set({ layoutMenuOpen }),
   setProjectMenuOpen: (projectMenuOpen) => set({ projectMenuOpen }),
   setPublishOpen: (publishOpen) => set({ publishOpen }),
+  setHistoryOpen: (historyOpen) => set({ historyOpen }),
   setPreviewOpen: (previewOpen) => set({ previewOpen }),
   setZoomMenuOpen: (zoomMenuOpen) => set({ zoomMenuOpen }),
   setRulersVisible: (rulersVisible) => set({ rulersVisible }),

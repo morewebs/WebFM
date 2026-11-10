@@ -31,6 +31,7 @@ export type ShortcutId =
   | "toggle-guides"
   | "preview"
   | "publish"
+  | "version-history"
   | "zoom-100"
   | "align-left"
   | "align-center-h"
@@ -96,6 +97,7 @@ export interface ShortcutActions {
   toggleGuides?(): void;
   openPreview?(): void;
   openPublish?(): void;
+  openHistory?(): void;
   setZoom?(zoom: number): void;
   align?(mode: string): void;
   createComponent?(): void;
@@ -142,6 +144,7 @@ export const SHORTCUT_DEFINITIONS: ReadonlyArray<Pick<ShortcutBinding, "id" | "k
   { id: "toggle-guides", keys: "Alt+G", label: "Show Guides" },
   { id: "preview", keys: "Mod+P", label: "Open Preview" },
   { id: "publish", keys: "Mod+Shift+P", label: "Publish Site" },
+  { id: "version-history", keys: "Mod+Shift+H", label: "Version history" },
   { id: "zoom-100", keys: "Mod+0", label: "Zoom to 100%" },
   { id: "create-component", keys: "Mod+Alt+K", label: "Create Component" },
   { id: "back-to-page", keys: "Alt+Escape", label: "Back to page" },
@@ -217,6 +220,13 @@ export function createShortcutBindings(actions: ShortcutActions): ShortcutBindin
       label: "Publish Site",
       match: (event) => hasPrimary(event) && event.shiftKey === true && key(event) === "p",
       run: () => actions.openPublish?.(),
+    },
+    {
+      id: "version-history",
+      keys: "Mod+Shift+H",
+      label: "Version History",
+      match: (event) => hasPrimary(event) && event.shiftKey === true && !event.altKey && key(event) === "h",
+      run: () => actions.openHistory?.(),
     },
     {
       id: "preview",

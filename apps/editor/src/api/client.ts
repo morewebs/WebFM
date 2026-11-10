@@ -110,6 +110,9 @@ export interface ProjectApi {
   createProject(name: string): Promise<Project>;
   getProject(id: string): Promise<Project>;
   saveProject(id: string, project: Project, expectedVersion: number): Promise<Project>;
+  /** Archived versions, newest first. Optional for lightweight test clients. */
+  listProjectHistory?(id: string): Promise<ProjectSummary[]>;
+  getProjectHistoryVersion?(id: string, version: number): Promise<Project>;
   deleteProject(id: string): Promise<void>;
   uploadAsset(id: string, file: File | Blob): Promise<UploadAssetResponse>;
   publish(
@@ -196,6 +199,17 @@ export class ApiClient implements ProjectApi {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ project, expectedVersion }),
     });
+    return unwrapProject(body);
+  }
+
+  async listProjectHistory(id: string): Promise<ProjectSummary[]> {
+    return this.request<ProjectSummary[]>(`/api/projects/${encodeURIComponent(id)}/history`);
+  }
+
+  async getProjectHistoryVersion(id: string, version: number): Promise<Project> {
+    const body = await this.request<unknown>(
+      `/api/projects/${encodeURIComponent(id)}/history/${version}`,
+    );
     return unwrapProject(body);
   }
 

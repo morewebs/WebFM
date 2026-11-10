@@ -25,6 +25,8 @@ import {
   type PutAssetInput,
 } from "./types";
 
+const MAX_HISTORY_VERSIONS = 50;
+
 function assertSafeId(id: string): void {
   if (!isSafeId(id)) throw new InvalidIdError(id);
 }
@@ -151,6 +153,37 @@ export class FileProjectStore implements ProjectStore, AssetStore {
     return path.join(this.projectDir(id), "project.json");
   }
 
+  private historyDir(id: string): string {
+    return path.join(this.projectDir(id), "history");
+  }
+
+  private historyFile(id: string, version: number): string {
+    return path.join(this.historyDir(id), `${version}.json`);
+  }
+
+  private async archiveProject(id: string, project: Project): Promise<void> {
+    await mkdir(this.historyDir(id), { recursive: true });
+    await atomicWriteFile(
+      this.historyFile(id, project.version),
+      `${JSON.stringify(project, null, 2)}\n`,
+    );
+    let entries: string[];
+    try {
+      entries = await readdir(this.historyDir(id));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+    const versions = entries
+      .map((entry) => /^(\d+)\.json$/.exec(entry))
+      .filter((match): match is RegExpExecArray => match !== null)
+      .map((match) => Number(match[1]))
+      .sort((a, b) => b - a);
+    for (const version of versions.slice(MAX_HISTORY_VERSIONS)) {
+      await rm(this.historyFile(id, version), { force: true });
+    }
+  }
+
   private enqueue<T>(key: string, task: () => Promise<T>): Promise<T> {
     const previous = this.queues.get(key) ?? Promise.resolve();
     const next = previous.catch(() => undefined).then(task);
@@ -236,6 +269,7 @@ export class FileProjectStore implements ProjectStore, AssetStore {
         throw new VersionConflictError(existing.version);
       }
 
+      await this.archiveProject(id, existing);
       const next: Project = {
         ...project,
         id,
@@ -246,6 +280,45 @@ export class FileProjectStore implements ProjectStore, AssetStore {
       await atomicWriteFile(this.projectFile(id), `${JSON.stringify(next, null, 2)}\n`);
       return next;
     });
+  }
+
+  async listHistory(id: string): Promise<ProjectSummary[]> {
+    assertSafeId(id);
+    let entries: string[];
+    try {
+      entries = await readdir(this.historyDir(id));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+    const summaries = await Promise.all(
+      entries
+        .map((entry) => /^(\d+)\.json$/.exec(entry))
+        .filter((match): match is RegExpExecArray => match !== null)
+        .map(async (match) => {
+          try {
+            const raw = await readFile(path.join(this.historyDir(id), match[0]), "utf8");
+            return toSummary(normalizeProject(JSON.parse(raw) as Project));
+          } catch {
+            return null;
+          }
+        }),
+    );
+    return summaries
+      .filter((summary): summary is ProjectSummary => summary !== null)
+      .sort((a, b) => b.version - a.version);
+  }
+
+  async getHistory(id: string, version: number): Promise<Project | null> {
+    assertSafeId(id);
+    if (!Number.isInteger(version) || version < 1) return null;
+    try {
+      const raw = await readFile(this.historyFile(id, version), "utf8");
+      return normalizeProject(JSON.parse(raw) as Project);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
   }
 
   async delete(id: string): Promise<boolean> {

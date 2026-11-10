@@ -53,6 +53,7 @@ export function MainMenu({ style, onClose }: MainMenuProps): ReactElement {
   const setLeftTab = useUIStore((state) => state.setLeftTab);
   const setProjectMenuOpen = useUIStore((state) => state.setProjectMenuOpen);
   const setPublishOpen = useUIStore((state) => state.setPublishOpen);
+  const setHistoryOpen = useUIStore((state) => state.setHistoryOpen);
   const rulersVisible = useUIStore((state) => state.rulersVisible);
   const guidesVisible = useUIStore((state) => state.guidesVisible);
   const toggleRulers = useUIStore((state) => state.toggleRulers);
@@ -256,6 +257,11 @@ export function MainMenu({ style, onClose }: MainMenuProps): ReactElement {
               label: "Publish site",
               shortcut: "Ctrl+Shift+P",
               action: () => setPublishOpen(true),
+            },
+            {
+              id: "version-history",
+              label: "Version history",
+              action: () => setHistoryOpen(true),
             },
           ],
         },

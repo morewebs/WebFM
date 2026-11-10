@@ -1721,3 +1721,81 @@ describe("cms actions", () => {
     expect(store.getState().removeCollection(collectionId!)).toBe(false);
   });
 });
+
+describe("version history actions", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("lists and loads archived versions through bound api methods", async () => {
+    const { project } = fixture();
+    const archived = { ...structuredClone(project), name: "Archived", version: 4 };
+    const summary = {
+      id: project.id,
+      name: "Archived",
+      createdAt: project.createdAt,
+      updatedAt: "2025-12-31T00:00:00.000Z",
+      version: 4,
+      pageCount: project.pages.length,
+    };
+    const historyApi: ProjectApi = {
+      ...makeApi(project).api,
+      listProjectHistory(this: ProjectApi, id: string) {
+        // Regression: the store once extracted this method and called it
+        // unbound, which threw inside ApiClient and silently returned [].
+        if (this !== historyApi) throw new Error("listProjectHistory called unbound");
+        expect(id).toBe(project.id);
+        return Promise.resolve([summary]);
+      },
+      getProjectHistoryVersion(this: ProjectApi, id: string, version: number) {
+        if (this !== historyApi) throw new Error("getProjectHistoryVersion called unbound");
+        expect(id).toBe(project.id);
+        expect(version).toBe(4);
+        return Promise.resolve(structuredClone(archived));
+      },
+    };
+    const store = createProjectStore({ api: historyApi, now: () => 1000 });
+    await store.getState().openProject(project.id);
+
+    await expect(store.getState().listProjectHistory()).resolves.toEqual([summary]);
+    const snapshot = await store.getState().loadProjectHistoryVersion(4);
+    expect(snapshot?.name).toBe("Archived");
+    expect(snapshot?.version).toBe(4);
+    expect(store.getState().error).toBeNull();
+  });
+
+  it("restores a snapshot as a new working revision and autosaves it", async () => {
+    const { project } = fixture();
+    const { api, saveProject } = makeApi(project);
+    const store = createProjectStore({ api, now: () => 1000 });
+    await store.getState().openProject(project.id);
+    const current = store.getState().project!;
+
+    const snapshot: Project = {
+      ...structuredClone(current),
+      name: "Restored",
+      version: 3,
+      createdAt: "2025-01-01T00:00:00.000Z",
+      updatedAt: "2025-01-01T00:00:00.000Z",
+    };
+
+    expect(store.getState().restoreProjectVersion(snapshot)).toBe(true);
+    const restored = store.getState().project!;
+    expect(restored.name).toBe("Restored");
+    expect(restored.version).toBe(current.version);
+    expect(restored.createdAt).toBe(current.createdAt);
+    expect(restored.updatedAt).toBe(current.updatedAt);
+    expect(store.getState().dirty).toBe(true);
+    expect(store.getState().history?.past).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveProject).toHaveBeenCalledTimes(1);
+    const savedDraft = saveProject.mock.calls[0]?.[1] as Project;
+    expect(savedDraft.name).toBe("Restored");
+    expect(saveProject.mock.calls[0]?.[2]).toBe(current.version);
+  });
+});
