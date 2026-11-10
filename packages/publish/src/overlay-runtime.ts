@@ -46,6 +46,24 @@ export const OVERLAY_RUNTIME_JS = `(function () {
   }
 
   var lastFocused = null;
+  var scrollLock = null;
+
+  function lockScroll() {
+    if (scrollLock) return;
+    scrollLock = {
+      x: window.scrollX || window.pageXOffset || 0,
+      y: window.scrollY || window.pageYOffset || 0
+    };
+    root.classList.add("wfm-overlay-locked");
+  }
+
+  function unlockScroll() {
+    if (!scrollLock) return;
+    var saved = scrollLock;
+    scrollLock = null;
+    root.classList.remove("wfm-overlay-locked");
+    try { window.scrollTo(saved.x, saved.y); } catch (error) {}
+  }
 
   function focusables(overlay) {
     return overlay.querySelectorAll(
@@ -59,7 +77,7 @@ export const OVERLAY_RUNTIME_JS = `(function () {
     overlay.classList.remove("wfm-overlay-closing");
     overlay.classList.add("wfm-overlay-open");
     overlay.setAttribute("aria-hidden", "false");
-    root.classList.add("wfm-overlay-locked");
+    lockScroll();
     var first = focusables(overlay)[0] || overlay;
     try { first.focus(); } catch (error) {}
   }
@@ -67,7 +85,7 @@ export const OVERLAY_RUNTIME_JS = `(function () {
   function finishClose(overlay) {
     overlay.classList.remove("wfm-overlay-open", "wfm-overlay-closing");
     overlay.setAttribute("aria-hidden", "true");
-    if (!anyOpen()) root.classList.remove("wfm-overlay-locked");
+    if (!anyOpen()) unlockScroll();
     if (lastFocused && typeof lastFocused.focus === "function") {
       try { lastFocused.focus(); } catch (error) {}
     }

@@ -263,6 +263,7 @@ export function Preview(): ReactElement {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const stage = stageRef.current;
 
     const parseSpec = (
       element: Element,
@@ -411,6 +412,7 @@ export function Preview(): ReactElement {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const stage = stageRef.current;
 
     const parseSpec = (
       element: Element,
@@ -441,6 +443,28 @@ export function Preview(): ReactElement {
     const anyOpen = (): HTMLElement | null =>
       canvas.querySelector<HTMLElement>(".wfm-overlay-open");
     let lastFocused: Element | null = null;
+    let scrollLock: { top: number; left: number; overflow: string } | null = null;
+    const lockScroll = (): void => {
+      if (scrollLock) return;
+      scrollLock = {
+        top: stage?.scrollTop ?? 0,
+        left: stage?.scrollLeft ?? 0,
+        overflow: stage?.style.overflow ?? "",
+      };
+      if (stage) stage.style.overflow = "hidden";
+      document.documentElement.classList.add("wfm-overlay-locked");
+    };
+    const unlockScroll = (): void => {
+      if (!scrollLock) return;
+      const saved = scrollLock;
+      scrollLock = null;
+      if (stage) {
+        stage.style.overflow = saved.overflow;
+        stage.scrollTop = saved.top;
+        stage.scrollLeft = saved.left;
+      }
+      document.documentElement.classList.remove("wfm-overlay-locked");
+    };
     const timers: number[] = [];
     const focusables = (overlay: HTMLElement): HTMLElement[] =>
       Array.from(
@@ -454,14 +478,14 @@ export function Preview(): ReactElement {
       overlay.classList.remove("wfm-overlay-closing");
       overlay.classList.add("wfm-overlay-open");
       overlay.setAttribute("aria-hidden", "false");
-      document.documentElement.classList.add("wfm-overlay-locked");
+      lockScroll();
       const first = focusables(overlay)[0] ?? overlay;
       first.focus();
     };
     const finishClose = (overlay: HTMLElement): void => {
       overlay.classList.remove("wfm-overlay-open", "wfm-overlay-closing");
       overlay.setAttribute("aria-hidden", "true");
-      if (!anyOpen()) document.documentElement.classList.remove("wfm-overlay-locked");
+      if (!anyOpen()) unlockScroll();
       if (lastFocused instanceof HTMLElement) lastFocused.focus();
       lastFocused = null;
     };
@@ -609,7 +633,7 @@ export function Preview(): ReactElement {
       )) {
         overlay.classList.remove("wfm-overlay-open", "wfm-overlay-closing");
       }
-      document.documentElement.classList.remove("wfm-overlay-locked");
+      unlockScroll();
     };
   }, [activePageId, breakpointId]);
 

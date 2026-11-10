@@ -46,7 +46,7 @@ revision.
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
 | Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
-| Interactions | done (conditions) | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Trigger conditions (Cookie, URL parameter, Visited page, Form submitted, Link clicked) gate the first effect's trigger in Preview and publish through a shared runtime. Page-root overlays support Show/Close overlay effects with placement, a pixel offset, backdrop, Escape, focus trapping, focus restore and enter/exit animations. Set variant switches a targeted component instance with a crossfade. Verified. |
+| Interactions | done (conditions) | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Trigger conditions (Cookie, URL parameter, Visited page, Form submitted, Link clicked) gate the first effect's trigger in Preview and publish through a shared runtime. Page-root overlays support Show/Close overlay effects with placement, a pixel offset, backdrop, Escape, focus trapping, focus and page-scroll restoration, and enter/exit animations. The published lock saves and restores window scroll; Preview saves and restores its stage scroll. Set variant switches a targeted component instance with a crossfade. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky layout is a position mode; Scroll-triggered Set variant actions switch variants on enter and revert on exit. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
@@ -55,6 +55,13 @@ revision.
 | Manual verification | done for core+components | See verified list below. |
 
 ## Verified in Chrome
+
+- Overlay scroll restoration (2026-11-10): in Preview, scrolled the stage to
+  120 and opened the Variant Probe overlay; the stage got `overflow: hidden`
+  and kept scrollTop 120, and Escape removed the lock, restored the inline
+  overflow and kept 120. A served static publish scrolled to 120, opened the
+  overlay with `wfm-overlay-locked`, and after Escape closed it, removed the
+  lock and kept `window.scrollY` at 120.
 
 - Overlay offsets (2026-11-10): set the Variant Probe overlay to Offset X 120,
   Y -60 (version 252) and opened it from its Tap trigger in Preview. The content
@@ -619,7 +626,7 @@ Second" and
 ## Next
 
 1. Slot Connect tool and slot property controls.
-2. Overlay body scroll restoration and drag-to-place alignment.
+2. Overlay drag-to-place alignment.
 3. Version history diff/preview and branching.
 4. Cloud/auth design discussion (deferred).
 
@@ -751,10 +758,10 @@ Second" and
 
 - Overlays support five placement presets with centre alignment, a pixel X/Y
   content offset, an optional dimmed backdrop, Escape-close, a fade/scale enter
-  and exit animation, focus trapping and focus restore. There is no drag-to-place
-  custom alignment or body scroll restoration, and overlay triggers do not run
-  on Scroll, Drag or Loop. Show overlay needs an existing overlay target; Close
-  overlay can target one or the nearest overlay.
+  and exit animation, focus trapping, focus restore and scroll-position
+  restoration. There is no drag-to-place custom alignment, and overlay triggers
+  do not run on Scroll, Drag or Loop. Show overlay needs an existing overlay
+  target; Close overlay can target one or the nearest overlay.
 
 - Set variant targets component instances in the page tree; actions authored
   inside a component master do not find page instances. Every reachable variant

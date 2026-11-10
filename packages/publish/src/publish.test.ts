@@ -880,6 +880,8 @@ describe("static adapter overlay runtime", () => {
     expect(runtime).toContain('querySelectorAll("[data-wfm-show-overlay]")');
     expect(runtime).toContain("wfm-overlay-closing");
     expect(runtime).toContain("event.key !== \"Tab\"");
+    expect(runtime).toContain("lockScroll");
+    expect(runtime).toContain("window.scrollTo(saved.x, saved.y)");
     expect(result.files["index.html"]).toContain(
       '<script defer src="webfm-overlays.js"></script>',
     );
