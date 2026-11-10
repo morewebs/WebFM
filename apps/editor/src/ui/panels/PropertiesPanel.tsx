@@ -3810,6 +3810,8 @@ const OVERLAY_EFFECTS: ReadonlyArray<EffectOption<OverlaySettings["effect"]>> = 
 
 const DEFAULT_OVERLAY: OverlaySettings = {
   position: "center",
+  offsetX: 0,
+  offsetY: 0,
   backdrop: true,
   closeOnEscape: true,
   effect: "fade",
@@ -3876,6 +3878,25 @@ function OverlaysSection({ node, target, project }: OverlaysSectionProps) {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Offset</span>
+            <NumberField
+              value={overlay.offsetX ?? 0}
+              onCommit={(offsetX) => write({ offsetX })}
+              ariaLabel="Overlay offset X"
+              min={-2000}
+              max={2000}
+            />
+            <span className="wfm-pp__unit">X</span>
+            <NumberField
+              value={overlay.offsetY ?? 0}
+              onCommit={(offsetY) => write({ offsetY })}
+              ariaLabel="Overlay offset Y"
+              min={-2000}
+              max={2000}
+            />
+            <span className="wfm-pp__unit">Y</span>
           </div>
           <div className="wfm-row">
             <span className="wfm-row__label">Backdrop</span>

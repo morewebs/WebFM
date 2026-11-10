@@ -301,6 +301,10 @@ export type OverlayPosition = "center" | "top" | "bottom" | "left" | "right";
  */
 export interface OverlaySettings {
   position: OverlayPosition;
+  /** Pixel offset applied to the content inside the placement preset. */
+  offsetX?: number;
+  /** Pixel offset applied to the content inside the placement preset. */
+  offsetY?: number;
   /** Dim the page and close when the backdrop is clicked. */
   backdrop: boolean;
   /** Close on Escape. */

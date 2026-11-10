@@ -96,6 +96,13 @@ describe("overlay CSS", () => {
     expect(css).toContain(`.wfm-overlay .${nodeClassName("node_overlay")}`);
   });
 
+  it("translates the content by the configured offset", () => {
+    const { project, page, overlay } = overlayFixture();
+    overlay.overlay = { ...SETTINGS, offsetX: 40, offsetY: -20 };
+    const css = buildPageCss(project, page, PUBLISH);
+    expect(css).toContain("translate: 40px -20px");
+  });
+
   it("adds no overlay chrome for ordinary pages", () => {
     const { project, page } = projectWith([createFrame({ id: "node_card" })]);
     const css = buildPageCss(project, page, PUBLISH);

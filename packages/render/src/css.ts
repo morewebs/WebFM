@@ -710,6 +710,15 @@ function overlayCss(page: Page): string {
         margin: "0",
       }),
     );
+    const offsetX = settings.offsetX ?? 0;
+    const offsetY = settings.offsetY ?? 0;
+    if (offsetX !== 0 || offsetY !== 0) {
+      rules.push(
+        rule(`${selector} .wfm-overlay__content`, {
+          translate: `${offsetX}px ${offsetY}px`,
+        }),
+      );
+    }
     const animation = `wfm-overlay-enter-${node.id.replace(/[^a-zA-Z0-9_-]+/g, "-")}`;
     const exitAnimation = `wfm-overlay-exit-${node.id.replace(/[^a-zA-Z0-9_-]+/g, "-")}`;
     const from =
