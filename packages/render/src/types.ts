@@ -9,6 +9,7 @@ import type {
   SceneNode,
 } from "@webfm/model";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { SetVariantTargetInfo } from "./components";
 
 export type RenderMode = "editor" | "publish";
 
@@ -40,6 +41,11 @@ export interface RenderOptions {
     project: Project,
     breakpointId: BreakpointId,
   ) => ReactNode;
+  /**
+   * Publish/Preview: component instances that Set variant effects can switch,
+   * with every variant that must be rendered. PageView computes it when absent.
+   */
+  setVariantTargets?: ReadonlyMap<string, SetVariantTargetInfo>;
 }
 
 export interface PageViewProps {

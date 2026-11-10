@@ -46,7 +46,7 @@ revision.
 | Rulers and guides | done | Ctrl+R rulers, Alt+G guides, drag from a ruler to create, drag to move, drag off the page to delete; page-owned guides persist. Verified. |
 | Grid overlay | partial (verified) | Bottom-toolbar toggle draws a fixed 12-column grid (20px gutters, 40px margins, zoom-scaled) over the page in the editor only. Verified. Column/gutter settings and publish rendering are missing. |
 | Smart-guide snapping | done | Parent/sibling/page/guide edges and centers, 4px screen threshold, snap lines, Alt bypasses; rects measured synchronously at pointer-down. Verified. |
-| Interactions | done (conditions) | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Trigger conditions (Cookie, URL parameter, Visited page, Form submitted, Link clicked) gate the first effect's trigger in Preview and publish through a shared runtime. Page-root overlays support Show/Close overlay effects with placement, backdrop, Escape and enter animation. Verified. |
+| Interactions | done (conditions) | Appear/Hover/Tap/Press/Drag/Scroll/Loop with fade/slide/scale, duration, delay and easing; multiple effects of the same trigger compose, with the first supplying timing; Preview and publish CSS plus a dependency-free press/drag pointer runtime; Loop runs infinite alternate and disables under reduced motion. Trigger conditions (Cookie, URL parameter, Visited page, Form submitted, Link clicked) gate the first effect's trigger in Preview and publish through a shared runtime. Page-root overlays support Show/Close overlay effects with placement, backdrop, Escape and enter animation. Set variant switches a targeted component instance with a crossfade. Verified. |
 | Scroll effects | partial (verified) | Scroll trigger with fade/slide/scale, duration, delay, easing and an optional Speed parallax offset; `data-wfm-scroll`, `data-wfm-scroll-speed`, `.wfm-js` progressive enhancement, per-breakpoint keyframes and a generated `webfm-scroll.js` (IntersectionObserver plus scroll-speed updates); Preview mirrors it. Verified. Hover/tap survive reveal, reduced motion and print show final content, and variant-root effects apply to instance wrappers. Sticky behavior and scroll variants are not built. |
 | Assets | done | Upload API, panel listing, image insertion, publish copy. Asset folders: create, prompt rename, delete, filter and per-asset assignment; uploads use the active folder. Templates: save the active page, add a page from a template, rename and delete. One flat folder level. Verified. File picker handoff blocked by a Chrome extension setting. |
 | Fonts | done | Uploaded WOFF2/WOFF/TTF/OTF files registered as project families with weight and style; @font-face in the editor, Preview and publish; Custom optgroups in the font pickers. Verified. |
@@ -560,6 +560,12 @@ Second" and
   and v217 again, and the snapshots compared equal apart from
   version/timestamps.
 
+- Set variant (2026-11-10): a Tap -> Set variant effect on a text layer targeted
+  the Variant Probe overlay instance and Variant B (version 228). Preview
+  switched the active variant from Default to Variant B on click, with two
+  variant wrappers rendered. A static publish emitted `webfm-variants.js`; the
+  served page reproduced the switch and set the crossfade duration.
+
 - Overlays (2026-11-10): marked a Variant Probe instance as an overlay from the
   new Overlays section (version 222). A Tap -> Show overlay effect on Polygon
   (version 224) opened it in Preview with `display: flex`, `aria-hidden=false`
@@ -578,7 +584,7 @@ Second" and
 
 ## Next
 
-1. Set variant actions; overlay focus trapping, custom placement and exit animation.
+1. Overlay focus trapping, custom placement and exit animation.
 2. Sticky scroll behavior and scroll variants.
 3. Version history diff/preview and branching.
 4. Cloud/auth design discussion (deferred).
@@ -708,3 +714,10 @@ Second" and
   focus trap, custom x/y placement, exit animation or body scroll restoration,
   and overlay triggers do not run on Scroll, Drag or Loop. Show overlay needs an
   existing overlay target; Close overlay can target one or the nearest overlay.
+
+- Set variant targets component instances in the page tree; actions authored
+  inside a component master do not find page instances. Every reachable variant
+  renders as an absolutely positioned wrapper inside the instance box, so a
+  swapped variant with a different size is clipped to the initial box instead of
+  animating layout. The transition is an opacity crossfade; hover and press
+  revert when the pointer leaves or releases.

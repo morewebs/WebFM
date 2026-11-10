@@ -991,6 +991,7 @@ const INTERACTION_EFFECTS: readonly InteractionEffect[] = [
   "scale",
   "show-overlay",
   "close-overlay",
+  "set-variant",
 ];
 const OVERLAY_POSITIONS: readonly OverlayPosition[] = [
   "center",
@@ -1135,6 +1136,13 @@ function validateInteraction(input: Partial<InteractionInput>): void {
   ) {
     throw new Error("Interaction targetNodeId must be a node id or null.");
   }
+  if (
+    input.targetVariantId !== undefined &&
+    input.targetVariantId !== null &&
+    typeof input.targetVariantId !== "string"
+  ) {
+    throw new Error("Interaction targetVariantId must be a variant id or null.");
+  }
   if (input.conditions !== undefined) {
     if (!Array.isArray(input.conditions)) {
       throw new Error("Interaction conditions must be an array.");
@@ -1158,6 +1166,37 @@ function validateInteraction(input: Partial<InteractionInput>): void {
  * Show overlay needs an existing page-root overlay. Close overlay may name one,
  * or omit it to close the overlay that contains the trigger.
  */
+function validateSetVariantTarget(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  input: Partial<Pick<Interaction, "effect" | "targetNodeId" | "targetVariantId">>,
+): void {
+  if (input.effect !== "set-variant") return;
+  if (!input.targetNodeId) {
+    throw new Error("A Set variant effect needs a component instance target.");
+  }
+  const root = getTargetRoot(draft, location);
+  const target = findNodeDraft(root, input.targetNodeId);
+  if (!target) {
+    throw new Error(`Set variant target "${input.targetNodeId}" was not found.`);
+  }
+  if (target.type !== "componentInstance") {
+    throw new Error(`Node "${input.targetNodeId}" is not a component instance.`);
+  }
+  const component = draft.components.find((entry) => entry.id === target.componentId);
+  if (!component) {
+    throw new Error(`Component "${target.componentId}" was not found.`);
+  }
+  if (!input.targetVariantId) {
+    throw new Error("A Set variant effect needs a variant target.");
+  }
+  if (!component.variants.some((variant) => variant.id === input.targetVariantId)) {
+    throw new Error(
+      `Variant "${input.targetVariantId}" was not found on component "${component.id}".`,
+    );
+  }
+}
+
 function validateOverlayEffectTarget(
   draft: Draft<Project>,
   location: NodeLocation,
@@ -1196,6 +1235,7 @@ export function addInteraction(
 ): string {
   validateInteraction(input);
   validateOverlayEffectTarget(draft, location, input);
+  validateSetVariantTarget(draft, location, input);
   const node = getTargetNodeOrThrow(draft, location, location.nodeId);
 
   if (!node.interactions) node.interactions = [];
@@ -1236,6 +1276,15 @@ export function updateInteraction(
     targetNodeId:
       patch.targetNodeId !== undefined ? patch.targetNodeId : interaction.targetNodeId,
   });
+  validateSetVariantTarget(draft, location, {
+    effect: patch.effect ?? interaction.effect,
+    targetNodeId:
+      patch.targetNodeId !== undefined ? patch.targetNodeId : interaction.targetNodeId,
+    targetVariantId:
+      patch.targetVariantId !== undefined
+        ? patch.targetVariantId
+        : interaction.targetVariantId,
+  });
 
   if (patch.trigger !== undefined) interaction.trigger = patch.trigger;
   if (patch.effect !== undefined) interaction.effect = patch.effect;
@@ -1243,6 +1292,10 @@ export function updateInteraction(
   if (patch.targetNodeId !== undefined) {
     if (patch.targetNodeId === null) delete interaction.targetNodeId;
     else interaction.targetNodeId = patch.targetNodeId;
+  }
+  if (patch.targetVariantId !== undefined) {
+    if (patch.targetVariantId === null) delete interaction.targetVariantId;
+    else interaction.targetVariantId = patch.targetVariantId;
   }
   if (patch.duration !== undefined) interaction.duration = patch.duration;
   if (patch.delay !== undefined) interaction.delay = patch.delay;

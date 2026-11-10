@@ -8,12 +8,21 @@ import type {
   ComponentVariant,
   DeepPartial,
   FrameNode,
+  NodeId,
+  Page,
   Project,
   PropertyId,
+  SceneNode,
   StyleProps,
   VariantId,
 } from "@webfm/model";
-import { findNode, mergeDeep, resolveNodeProps, resolveResponsive } from "@webfm/model";
+import {
+  findNode,
+  mergeDeep,
+  resolveNodeProps,
+  resolveResponsive,
+  walkNode,
+} from "@webfm/model";
 
 export interface ResolvedComponentInstance {
   component: ComponentDefinition;
@@ -88,11 +97,15 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown):
 export function resolveComponentInstance(
   project: Project,
   instance: ComponentInstanceNode,
+  variantIdOverride?: VariantId | null,
 ): ResolvedComponentInstance | null {
   const component = project.components.find((entry) => entry.id === instance.componentId);
   if (!component) return null;
 
-  const variant = pickVariant(component, instance.variantId);
+  const variant = pickVariant(
+    component,
+    variantIdOverride !== undefined ? variantIdOverride : instance.variantId,
+  );
   if (!variant) return null;
 
   const root = structuredClone(variant.root);
@@ -134,6 +147,56 @@ export function resolveComponentInstance(
  * Editor and publish both call this so their cascade cannot drift. Pass an
  * already-resolved root when the caller already has one.
  */
+export interface SetVariantTargetInfo {
+  /** Variants that must be rendered so a trigger can switch to them. */
+  variantIds: VariantId[];
+  /** Variant shown before any trigger fires. */
+  initialVariantId: VariantId;
+  /** Crossfade time in milliseconds, from the first effect. */
+  duration: number;
+}
+
+/**
+ * Component instances on a page that some Set variant effect switches, with
+ * every variant the page can show. Sources must live in the page tree; actions
+ * authored inside a component master are not scanned.
+ */
+export function collectSetVariantTargets(
+  project: Project,
+  page: Page,
+): Map<NodeId, SetVariantTargetInfo> {
+  const targets = new Map<NodeId, SetVariantTargetInfo>();
+  walkNode(page.root, (node: SceneNode) => {
+    if (!node.interactions) return;
+    for (const interaction of node.interactions) {
+      if (interaction.effect !== "set-variant") continue;
+      if (!interaction.targetNodeId || !interaction.targetVariantId) continue;
+      const target = findNode(page.root, interaction.targetNodeId);
+      if (!target || target.type !== "componentInstance") continue;
+      const component = project.components.find(
+        (entry) => entry.id === target.componentId,
+      );
+      if (!component) continue;
+      if (!component.variants.some((variant) => variant.id === interaction.targetVariantId)) {
+        continue;
+      }
+      const initialResolved = resolveComponentInstance(project, target);
+      if (!initialResolved) continue;
+      const existing = targets.get(target.id);
+      const variantIds = new Set<VariantId>(
+        existing?.variantIds ?? [initialResolved.variantId],
+      );
+      variantIds.add(interaction.targetVariantId);
+      targets.set(target.id, {
+        variantIds: [...variantIds],
+        initialVariantId: existing?.initialVariantId ?? initialResolved.variantId,
+        duration: existing?.duration ?? Math.max(0, interaction.duration),
+      });
+    }
+  });
+  return targets;
+}
+
 export function resolveInstanceBox(
   project: Project,
   instance: ComponentInstanceNode,

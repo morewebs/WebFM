@@ -6,11 +6,17 @@ import type {
   Page,
   Project,
   SceneNode,
+  StyleProps,
 } from "@webfm/model";
 import { resolveNodeProps } from "@webfm/model";
 import type { CSSProperties } from "react";
 import { createAssetUrlResolver } from "./assets";
-import { resolveComponentInstance, resolveInstanceBox } from "./components";
+import {
+  collectSetVariantTargets,
+  resolveComponentInstance,
+  resolveInstanceBox,
+  type SetVariantTargetInfo,
+} from "./components";
 import { conditionsFor } from "./conditions";
 import { pageOverlays } from "./overlays";
 import { interactionsFor } from "./interactions";
@@ -360,11 +366,27 @@ function scrollRules(entry: StyleEntry, breakpointId?: string): string[] {
  * Collects the styles of every rendered element at one breakpoint. The tree
  * walk mirrors the renderer, including component variant expansion.
  */
+/** A box whose visual style is owned by the rendered variant wrappers. */
+const NEUTRAL_STYLE: StyleProps = {
+  fill: null,
+  border: null,
+  radius: { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 },
+  shadows: [],
+  opacity: 1,
+  overflow: "visible",
+  overflowX: null,
+  overflowY: null,
+  blendMode: "normal",
+  rotate: 0,
+  clip: null,
+};
+
 function collectEntries(
   project: Project,
   page: Page,
   breakpointId: string,
   resolveAssetUrl: AssetUrlResolver,
+  setVariantTargets: ReadonlyMap<string, SetVariantTargetInfo>,
 ): StyleEntry[] {
   const entries = new Map<string, StyleEntry>();
 
@@ -420,6 +442,57 @@ function collectEntries(
       }
       case "componentInstance": {
         if (depth > 8) break;
+        const variantTarget = setVariantTargets.get(node.id);
+        if (variantTarget) {
+          const initialResolved = resolveComponentInstance(
+            project,
+            node,
+            variantTarget.initialVariantId,
+          );
+          const initialProps = initialResolved
+            ? resolveInstanceBox(project, node, breakpointId, initialResolved.root)
+            : null;
+          if (!initialResolved || !initialProps) break;
+          const positioningProps: BoxProps = {
+            ...initialProps,
+            layout: { ...initialProps.layout, mode: "none" },
+            style: NEUTRAL_STYLE,
+          };
+          entries.set(className, {
+            className,
+            styles: resolveBoxStyles(positioningProps, context, resolveAssetUrl),
+            interactions: node.interactions ?? [],
+          });
+          for (const variantId of variantTarget.variantIds) {
+            const resolved = resolveComponentInstance(project, node, variantId);
+            if (!resolved || !resolved.root.visible) continue;
+            const mergedProps = resolveInstanceBox(
+              project,
+              node,
+              breakpointId,
+              resolved.root,
+            );
+            if (!mergedProps) continue;
+            const variantClassName = nodeClassName(`${classId}--${variantId}`);
+            entries.set(variantClassName, {
+              className: variantClassName,
+              styles: {
+                ...resolveBoxStyles(mergedProps, context, resolveAssetUrl),
+                position: "absolute",
+                left: "0px",
+                top: "0px",
+                width: "100%",
+                height: "100%",
+                margin: "0",
+              },
+              interactions: resolved.root.interactions ?? [],
+            });
+            for (const child of resolved.root.children) {
+              visit(child, childContext(mergedProps), depth + 1, `${classId}--${variantId}--`);
+            }
+          }
+          break;
+        }
         const resolved = resolveComponentInstance(project, node);
         if (!resolved || !resolved.root.visible) break;
 
@@ -686,10 +759,17 @@ export function buildPageCss(project: Project, page: Page, options: RenderOption
     }),
   );
 
+  const setVariantTargets = collectSetVariantTargets(project, page);
   const breakpoints = project.breakpoints;
   const primary = breakpoints[0];
   if (primary) {
-    const entries = collectEntries(project, page, primary.id, resolveAssetUrl);
+    const entries = collectEntries(
+      project,
+      page,
+      primary.id,
+      resolveAssetUrl,
+      setVariantTargets,
+    );
     const keyframes = keyframesForEntries(entries);
     if (keyframes.length > 0) chunks.push(keyframes.join("\n\n"));
     const body = rulesForEntries(entries);
@@ -708,7 +788,13 @@ export function buildPageCss(project: Project, page: Page, options: RenderOption
     const query = isNarrowest
       ? `(max-width: ${maxWidth}px)`
       : `(max-width: ${maxWidth}px) and (min-width: ${breakpoint.width}px)`;
-    const entries = collectEntries(project, page, breakpoint.id, resolveAssetUrl);
+    const entries = collectEntries(
+      project,
+      page,
+      breakpoint.id,
+      resolveAssetUrl,
+      setVariantTargets,
+    );
     const keyframes = keyframesForEntries(entries, breakpoint.id);
     if (keyframes.length > 0) chunks.push(keyframes.join("\n\n"));
     chunks.push(`@media ${query} {\n${indent(rulesForEntries(entries, breakpoint.id))}\n}`);
@@ -716,5 +802,29 @@ export function buildPageCss(project: Project, page: Page, options: RenderOption
 
   const overlays = overlayCss(page);
   if (overlays) chunks.push(overlays);
+  if (setVariantTargets.size > 0) {
+    chunks.push(
+      [
+        rule(".wfm-variant", {
+          position: "absolute",
+          left: "0px",
+          top: "0px",
+          width: "100%",
+          height: "100%",
+          opacity: "0",
+          visibility: "hidden",
+          pointerEvents: "none",
+          transition:
+            "opacity var(--wfm-variant-duration, 300ms) ease, visibility 0s var(--wfm-variant-duration, 300ms)",
+        }),
+        rule('.wfm-variant[data-wfm-variant-active="true"]', {
+          opacity: "1",
+          visibility: "visible",
+          pointerEvents: "auto",
+          transition: "opacity var(--wfm-variant-duration, 300ms) ease, visibility 0s",
+        }),
+      ].join("\n"),
+    );
+  }
   return chunks.filter(Boolean).join("\n\n");
 }

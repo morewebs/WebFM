@@ -258,6 +258,130 @@ export function Preview(): ReactElement {
     };
   }, [activePageId, breakpointId]);
 
+  // Mirrors the published Set variant runtime inside the preview canvas.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-bind only when the page or breakpoint changes.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const parseSpec = (
+      element: Element,
+    ): { target?: string | null; variant?: string | null; trigger?: string; duration?: number } | null => {
+      const raw = element.getAttribute("data-wfm-set-variant");
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw) as {
+          target?: string | null;
+          variant?: string | null;
+          trigger?: string;
+          duration?: number;
+        };
+      } catch {
+        return null;
+      }
+    };
+    const allowed = (element: Element, trigger: string): boolean => {
+      const raw = element.getAttribute("data-wfm-conditions");
+      if (!raw) return true;
+      let map: Record<string, unknown>;
+      try {
+        map = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        return true;
+      }
+      if (!map || !map[trigger]) return true;
+      return element.classList.contains(`wfm-${trigger}-met`);
+    };
+    const findTarget = (id: string | null | undefined): HTMLElement | null =>
+      id ? canvas.querySelector<HTMLElement>(`[data-wfm-variant-target="${id}"]`) : null;
+    const activeVariant = (target: HTMLElement): string | null =>
+      target
+        .querySelector('[data-wfm-variant-active="true"]')
+        ?.getAttribute("data-wfm-variant") ?? null;
+    const activate = (
+      target: HTMLElement | null,
+      variantId: string | null | undefined,
+      duration: number,
+    ): void => {
+      if (!target || !variantId) return;
+      target.style.setProperty("--wfm-variant-duration", `${duration || 300}ms`);
+      for (const variant of Array.from(
+        target.querySelectorAll<HTMLElement>("[data-wfm-variant]"),
+      )) {
+        variant.setAttribute(
+          "data-wfm-variant-active",
+          variant.getAttribute("data-wfm-variant") === variantId ? "true" : "false",
+        );
+      }
+    };
+
+    const cleanups: Array<() => void> = [];
+    const sources = Array.from(
+      canvas.querySelectorAll<HTMLElement>("[data-wfm-set-variant]"),
+    );
+    for (const element of sources) {
+      const spec = parseSpec(element);
+      if (!spec?.target || !spec.variant) continue;
+      const target = findTarget(spec.target);
+      if (!target) continue;
+      const duration = Number(spec.duration) || 300;
+      if (spec.trigger === "appear") {
+        if (allowed(element, "appear")) activate(target, spec.variant, duration);
+        continue;
+      }
+      if (spec.trigger === "hover") {
+        let previous: string | null = null;
+        const enter = (): void => {
+          if (!allowed(element, "hover")) return;
+          previous = activeVariant(target);
+          activate(target, spec.variant, duration);
+        };
+        const leave = (): void => {
+          if (!allowed(element, "hover")) return;
+          if (previous) activate(target, previous, duration);
+        };
+        element.addEventListener("pointerenter", enter);
+        element.addEventListener("pointerleave", leave);
+        cleanups.push(() => {
+          element.removeEventListener("pointerenter", enter);
+          element.removeEventListener("pointerleave", leave);
+        });
+        continue;
+      }
+      if (spec.trigger === "press") {
+        let previous: string | null = null;
+        const down = (): void => {
+          if (!allowed(element, "press")) return;
+          previous = activeVariant(target);
+          activate(target, spec.variant, duration);
+        };
+        const up = (): void => {
+          if (!allowed(element, "press")) return;
+          if (previous) activate(target, previous, duration);
+        };
+        element.addEventListener("pointerdown", down);
+        element.addEventListener("pointerup", up);
+        element.addEventListener("pointerleave", up);
+        cleanups.push(() => {
+          element.removeEventListener("pointerdown", down);
+          element.removeEventListener("pointerup", up);
+          element.removeEventListener("pointerleave", up);
+        });
+        continue;
+      }
+      const click = (event: Event): void => {
+        if (!allowed(element, "tap")) return;
+        event.preventDefault();
+        activate(target, spec.variant, duration);
+      };
+      element.addEventListener("click", click);
+      cleanups.push(() => element.removeEventListener("click", click));
+    }
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+    };
+  }, [activePageId, breakpointId]);
+
   // Mirrors the published overlay runtime inside the preview canvas.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-bind only when the page or breakpoint changes.
   useEffect(() => {

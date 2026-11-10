@@ -5,6 +5,8 @@ import {
   addCollectionPage,
   createCodeComponent,
   createCodeComponentNode,
+  createComponentDefinition,
+  createComponentInstance,
   createFrame,
   createImage,
   createPage,
@@ -889,5 +891,77 @@ describe("static adapter overlay runtime", () => {
     expect(home).toContain("__wfmOverlayReady");
     expect(home).toContain('data-wfm-overlay="node_overlay"');
     expect(result.files["styles.css"]).toContain(".wfm-overlay {");
+  });
+});
+
+describe("static adapter Set variant runtime", () => {
+  function variantProject(): Project {
+    const component = createComponentDefinition({
+      id: "component_card",
+      name: "Card",
+      root: createFrame({ id: "node_default_root", name: "Default" }),
+    });
+    component.variants.push({
+      id: "variant_alt",
+      name: "Alt",
+      root: createFrame({ id: "node_alt_root", name: "Alt" }),
+    });
+    const instance = createComponentInstance({
+      id: "node_instance",
+      componentId: "component_card",
+    });
+    const source = createFrame({ id: "node_source", name: "Switch" });
+    source.interactions = [
+      {
+        id: "i_switch",
+        trigger: "tap",
+        effect: "set-variant",
+        direction: "down",
+        duration: 400,
+        delay: 0,
+        easing: "ease",
+        targetNodeId: "node_instance",
+        targetVariantId: "variant_alt",
+      },
+    ];
+    const project = projectWithPages([
+      page("Home", "/", [source, instance], "home"),
+    ]);
+    project.components = [component];
+    return project;
+  }
+
+  it("does not emit the runtime when there are no Set variant effects", async () => {
+    const project = projectWithPages([
+      page("Home", "/", [textNode("node_home", "Home")], "home"),
+    ]);
+    const result = await staticAdapter.publish(request(project));
+    expect(result.files["webfm-variants.js"]).toBeUndefined();
+    expect(result.files["index.html"]).not.toContain("webfm-variants.js");
+  });
+
+  it("emits the runtime once and links it relative to route depth", async () => {
+    const project = variantProject();
+    project.pages.push(page("About", "/about", [], "about"));
+    project.pages.push(page("Team", "/a/b", [], "team"));
+
+    const result = await staticAdapter.publish(request(project));
+    const runtime = result.files["webfm-variants.js"] as string;
+
+    expect(runtime).toContain("__wfmVariantReady = true");
+    expect(runtime).toContain('querySelectorAll("[data-wfm-set-variant]")');
+    expect(result.files["index.html"]).toContain(
+      '<script defer src="webfm-variants.js"></script>',
+    );
+    expect(result.files["about/index.html"]).toContain(
+      '<script defer src="../webfm-variants.js"></script>',
+    );
+    expect(result.files["a/b/index.html"]).toContain(
+      '<script defer src="../../webfm-variants.js"></script>',
+    );
+    const home = result.files["index.html"] as string;
+    expect(home).toContain("__wfmVariantReady");
+    expect(home).toContain('data-wfm-variant-target="node_instance"');
+    expect(result.files["styles.css"]).toContain(".wfm-variant {");
   });
 });

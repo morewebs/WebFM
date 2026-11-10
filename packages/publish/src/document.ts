@@ -49,6 +49,12 @@ export function relativeOverlayScriptHref(depth: number): string {
   return `${"../".repeat(safeDepth)}webfm-overlays.js`;
 }
 
+/** Relative path to the shared Set variant runtime from a route's depth. */
+export function relativeVariantScriptHref(depth: number): string {
+  const safeDepth = Number.isFinite(depth) ? Math.max(0, Math.floor(depth)) : 0;
+  return `${"../".repeat(safeDepth)}webfm-variants.js`;
+}
+
 export interface PageDocumentOptions {
   title: string;
   /** Relative link to the shared stylesheet, e.g. "../styles.css". */
@@ -92,6 +98,11 @@ export interface PageDocumentOptions {
    * no overlays and no Show/Close overlay effects.
    */
   overlayScriptHref?: string;
+  /**
+   * Relative link to the optional Set variant runtime. Omitted when the
+   * project has no Set variant effects.
+   */
+  variantScriptHref?: string;
   /** Rendered page fragment (the `.wfm-page` element). */
   body: string;
 }
@@ -113,6 +124,7 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     codeScriptHref,
     conditionsScriptHref,
     overlayScriptHref,
+    variantScriptHref,
     body,
   } = options;
   const hasDescription = description.trim().length > 0;
@@ -143,9 +155,9 @@ export function renderPageDocument(options: PageDocumentOptions): string {
     ...(hasHeadStyle ? [`<style>${headStyle}</style>`] : []),
     // Mark JavaScript as available before the body paints, so scroll layers
     // never flash in their final state before the deferred observer runs.
-    ...(scriptHref || conditionsScriptHref || overlayScriptHref
+    ...(scriptHref || conditionsScriptHref || overlayScriptHref || variantScriptHref
       ? [
-          '<script>document.documentElement.classList.add("wfm-js");window.setTimeout(function(){if(!window.__wfmScrollReady&&!window.__wfmConditionsReady&&!window.__wfmOverlayReady){document.documentElement.classList.remove("wfm-js");}},3000);</script>',
+          '<script>document.documentElement.classList.add("wfm-js");window.setTimeout(function(){if(!window.__wfmScrollReady&&!window.__wfmConditionsReady&&!window.__wfmOverlayReady&&!window.__wfmVariantReady){document.documentElement.classList.remove("wfm-js");}},3000);</script>',
         ]
       : []),
     ...(hasHeadCode ? [customHeadCode] : []),
@@ -164,6 +176,9 @@ export function renderPageDocument(options: PageDocumentOptions): string {
       : []),
     ...(overlayScriptHref
       ? [`<script defer src="${escapeHtml(overlayScriptHref)}"></script>`]
+      : []),
+    ...(variantScriptHref
+      ? [`<script defer src="${escapeHtml(variantScriptHref)}"></script>`]
       : []),
     ...(hasBodyCode ? [customBodyCode] : []),
     "</body>",

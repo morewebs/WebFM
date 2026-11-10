@@ -13,6 +13,7 @@ import {
   relativeConditionsScriptHref,
   relativeOverlayScriptHref,
   relativePointerScriptHref,
+  relativeVariantScriptHref,
   relativeScriptHref,
   relativeStylesheetHref,
   renderPageDocument,
@@ -23,6 +24,7 @@ import {
   projectHasInteractionConditions,
 } from "../conditions-runtime";
 import { OVERLAY_RUNTIME_JS, projectHasOverlays } from "../overlay-runtime";
+import { projectHasSetVariantActions, SET_VARIANT_RUNTIME_JS } from "../set-variant-runtime";
 import { POINTER_RUNTIME_JS, projectHasPointerInteractions } from "../pointer-runtime";
 import { projectHasScrollInteractions, SCROLL_RUNTIME_JS } from "../scroll-runtime";
 import type {
@@ -189,6 +191,7 @@ export const staticAdapter: PublishAdapter = {
     const hasPointer = projectHasPointerInteractions(project);
     const hasConditions = projectHasInteractionConditions(project);
     const hasOverlays = projectHasOverlays(project);
+    const hasVariants = projectHasSetVariantActions(project);
     const hasCodeComponents = projectHasCodeComponents(project);
     const codeRuntime = hasCodeComponents ? await buildCodeRuntime(project) : null;
 
@@ -218,6 +221,7 @@ export const staticAdapter: PublishAdapter = {
             ? relativeConditionsScriptHref(depth)
             : undefined,
           overlayScriptHref: hasOverlays ? relativeOverlayScriptHref(depth) : undefined,
+          variantScriptHref: hasVariants ? relativeVariantScriptHref(depth) : undefined,
           body: renderPageToHtml(project, page, pageOptions),
         });
         documentCount += 1;
@@ -237,6 +241,7 @@ export const staticAdapter: PublishAdapter = {
     if (codeRuntime) files["webfm-code.js"] = codeRuntime;
     if (hasConditions) files["webfm-conditions.js"] = CONDITIONS_RUNTIME_JS;
     if (hasOverlays) files["webfm-overlays.js"] = OVERLAY_RUNTIME_JS;
+    if (hasVariants) files["webfm-variants.js"] = SET_VARIANT_RUNTIME_JS;
 
     return {
       files,

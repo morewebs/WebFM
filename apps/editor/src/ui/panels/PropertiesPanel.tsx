@@ -79,6 +79,7 @@ import {
   textStyleValuesFromText,
   updateInteraction,
   type VariantId,
+  walkNode,
 } from "@webfm/model";
 import {
   customFontOptions,
@@ -3608,6 +3609,7 @@ const EFFECT_KINDS: ReadonlyArray<EffectOption<InteractionEffect>> = [
   { value: "scale", label: "Scale" },
   { value: "show-overlay", label: "Show overlay" },
   { value: "close-overlay", label: "Close overlay" },
+  { value: "set-variant", label: "Set variant" },
 ];
 
 const EFFECT_DIRECTIONS: ReadonlyArray<EffectOption<InteractionDirection>> = [
@@ -4089,6 +4091,12 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
       ? project.pages.find((candidate) => candidate.id === target.pageId)
       : null;
   const overlayOptions = page ? page.root.children.filter((child) => child.overlay) : [];
+  const instanceOptions: ComponentInstanceNode[] = [];
+  if (page) {
+    walkNode(page.root, (candidate) => {
+      if (candidate.type === "componentInstance") instanceOptions.push(candidate);
+    });
+  }
 
   const addEffect = (trigger: InteractionTrigger) => {
     applyRecipe("Add effect", (draft) => {
@@ -4158,6 +4166,24 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                       updateEffect(interaction.id, { effect, targetNodeId: null });
                       return;
                     }
+                    if (effect === "set-variant") {
+                      const instance = instanceOptions[0];
+                      if (!instance) return;
+                      const component = project?.components.find(
+                        (candidate) => candidate.id === instance.componentId,
+                      );
+                      const targetVariantId =
+                        instance.variantId ??
+                        component?.defaultVariantId ??
+                        component?.variants[0]?.id;
+                      if (!targetVariantId) return;
+                      updateEffect(interaction.id, {
+                        effect,
+                        targetNodeId: instance.id,
+                        targetVariantId,
+                      });
+                      return;
+                    }
                     updateEffect(interaction.id, { effect });
                   }}
                 >
@@ -4165,7 +4191,10 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                     <option
                       key={option.value}
                       value={option.value}
-                      disabled={option.value === "show-overlay" && overlayOptions.length === 0}
+                      disabled={
+                        (option.value === "show-overlay" && overlayOptions.length === 0) ||
+                        (option.value === "set-variant" && instanceOptions.length === 0)
+                      }
                     >
                       {option.label}
                     </option>
@@ -4289,6 +4318,78 @@ function EffectsSection({ node, target }: EffectsSectionProps) {
                     ))}
                   </select>
                 </div>
+              ) : null}
+              {interaction.effect === "set-variant" ? (
+                <>
+                  <div className="wfm-row wfm-pp__effect-row">
+                    <span className="wfm-row__label wfm-pp__effect-label">Instance</span>
+                    <select
+                      className="wfm-select wfm-row__grow"
+                      value={interaction.targetNodeId ?? ""}
+                      aria-label="Variant target"
+                      onChange={(event) => {
+                        const targetNodeId = event.target.value || null;
+                        const instance = instanceOptions.find(
+                          (candidate) => candidate.id === targetNodeId,
+                        );
+                        if (!instance) return;
+                        const component = project?.components.find(
+                          (candidate) => candidate.id === instance.componentId,
+                        );
+                        const targetVariantId =
+                          instance.variantId ??
+                          component?.defaultVariantId ??
+                          component?.variants[0]?.id;
+                        if (!targetVariantId) return;
+                        updateEffect(interaction.id, { targetNodeId, targetVariantId });
+                      }}
+                    >
+                      {instanceOptions.map((instance) => (
+                        <option key={instance.id} value={instance.id}>
+                          {instance.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {(() => {
+                    const instance = instanceOptions.find(
+                      (candidate) => candidate.id === interaction.targetNodeId,
+                    );
+                    const component = instance
+                      ? project?.components.find(
+                          (candidate) => candidate.id === instance.componentId,
+                        )
+                      : null;
+                    if (!component) return null;
+                    return (
+                      <div className="wfm-row wfm-pp__effect-row">
+                        <span className="wfm-row__label wfm-pp__effect-label">Variant</span>
+                        <select
+                          className="wfm-select wfm-row__grow"
+                          value={interaction.targetVariantId ?? ""}
+                          aria-label="Variant"
+                          onChange={(event) =>
+                            updateEffect(interaction.id, {
+                              targetVariantId: event.target.value,
+                            })
+                          }
+                        >
+                          {component.variants.map((variant) => (
+                            <option key={variant.id} value={variant.id}>
+                              {variant.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })()}
+                </>
+              ) : null}
+              {interaction.effect === "set-variant" &&
+              !["appear", "hover", "tap", "press"].includes(interaction.trigger) ? (
+                <p className="wfm-pp__note">
+                  Set variant effects run on Appear, Hover, Tap and Press.
+                </p>
               ) : null}
               {(interaction.effect === "show-overlay" ||
                 interaction.effect === "close-overlay") &&

@@ -224,7 +224,8 @@ export type InteractionEffect =
   | "slide"
   | "scale"
   | "show-overlay"
-  | "close-overlay";
+  | "close-overlay"
+  | "set-variant";
 export type InteractionDirection = "up" | "down" | "left" | "right";
 export type InteractionConditionType =
   | "cookie"
@@ -277,8 +278,10 @@ export interface Interaction {
    * trigger supplies the group's conditions.
    */
   conditions?: InteractionCondition[];
-  /** Overlay layer to show or close, for the overlay effect kinds. */
+  /** Overlay layer or component instance the effect targets. */
   targetNodeId?: NodeId | null;
+  /** Variant to switch the target component instance to. */
+  targetVariantId?: VariantId | null;
 }
 
 export type OverlayPosition = "center" | "top" | "bottom" | "left" | "right";

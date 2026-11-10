@@ -14,10 +14,11 @@ import { resolveNodeProps } from "@webfm/model";
 import { type CSSProperties, Fragment, type ReactElement, type ReactNode } from "react";
 import { createAssetUrlResolver } from "./assets";
 import { resolveCmsImage, resolveCmsText } from "./cms";
-import { resolveComponentInstance, resolveInstanceBox } from "./components";
+import { resolveComponentInstance, resolveInstanceBox, collectSetVariantTargets } from "./components";
 import { conditionsByTrigger, hasConditionedTriggers } from "./conditions";
 import { firstInteraction } from "./interactions";
 import { overlayTriggerAttributes, overlayWrapperAttributes } from "./overlays";
+import { setVariantAttributes } from "./set-variant";
 import {
   type AssetUrlResolver,
   imageClassName,
@@ -54,6 +55,18 @@ function imageClassFor(prefix: string, node: SceneNode): string {
 /** The prefix instance children use in publish CSS, including nested ones. */
 function childClassPrefix(prefix: string, node: SceneNode): string {
   return `${prefix.length > 0 ? `${prefix}${node.id}` : node.id}--`;
+}
+
+/** One rendered variant of a Set variant target. */
+function variantClassFor(prefix: string, node: SceneNode, variantId: string): string {
+  return nodeClassName(
+    `${prefix.length > 0 ? `${prefix}${node.id}` : node.id}--${variantId}`,
+  );
+}
+
+/** Children of one variant keep separate classes so variants cannot collide. */
+function variantChildPrefix(prefix: string, node: SceneNode, variantId: string): string {
+  return `${prefix.length > 0 ? `${prefix}${node.id}` : node.id}--${variantId}--`;
 }
 
 /** Editor attributes; Preview inspect mode opts publish markup into them. */
@@ -192,7 +205,7 @@ function renderFrame(
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
       {...overlayTriggerAttributes(node.interactions)}
-      {...overlayTriggerAttributes(node.interactions)}
+      {...setVariantAttributes(node.interactions)}
     >
       {flowChildren.map((child) => (
         <Fragment key={child.id}>
@@ -274,6 +287,7 @@ function renderText(
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
       {...overlayTriggerAttributes(node.interactions)}
+      {...setVariantAttributes(node.interactions)}
     >
       <div
         className={textClassFor(prefix, node)}
@@ -309,6 +323,7 @@ function renderImage(
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
       {...overlayTriggerAttributes(node.interactions)}
+      {...setVariantAttributes(node.interactions)}
     >
       {src ? (
         <img
@@ -352,6 +367,7 @@ function renderCodeComponent(
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
       {...overlayTriggerAttributes(node.interactions)}
+      {...setVariantAttributes(node.interactions)}
       {...(publish
         ? {
             "data-wfm-code": node.codeComponentId,
@@ -415,6 +431,10 @@ function renderComponentInstance(
           ...(node.interactions ?? []),
           ...(resolved?.root.interactions ?? []),
         ])}
+        {...setVariantAttributes([
+          ...(node.interactions ?? []),
+          ...(resolved?.root.interactions ?? []),
+        ])}
       >
         {node.name}
       </div>
@@ -423,6 +443,61 @@ function renderComponentInstance(
 
   const mergedProps = resolveInstanceBox(project, node, options.breakpointId, resolved.root);
   if (!mergedProps) return null;
+
+  const variantTarget = editor ? undefined : options.setVariantTargets?.get(node.id);
+  if (variantTarget) {
+    const variants = variantTarget.variantIds.flatMap((variantId) => {
+      const variantResolved = resolveComponentInstance(project, node, variantId);
+      if (!variantResolved || !variantResolved.root.visible) return [];
+      const variantProps = resolveInstanceBox(
+        project,
+        node,
+        options.breakpointId,
+        variantResolved.root,
+      );
+      if (!variantProps) return [];
+      return [{ variantId, resolved: variantResolved, props: variantProps }];
+    });
+    if (variants.length === 0) return null;
+    return (
+      <div
+        className={classNameFor(prefix, node)}
+        data-wfm-variant-target={node.id}
+        {...nodeDataAttributes(node, options)}
+        {...scrollDataAttributes(node)}
+        {...pointerDataAttributes(node.interactions)}
+        {...conditionDataAttributes(node.interactions)}
+        {...overlayTriggerAttributes(node.interactions)}
+      {...setVariantAttributes(node.interactions)}
+      >
+        {variants.map((variant) => (
+          <div
+            key={variant.variantId}
+            className={variantClassFor(prefix, node, variant.variantId)}
+            data-wfm-variant={variant.variantId}
+            data-wfm-variant-active={
+              variant.variantId === variantTarget.initialVariantId ? "true" : "false"
+            }
+          >
+            {variant.resolved.root.children.map((child) => (
+              <Fragment key={child.id}>
+                {renderNodeInternal(
+                  child,
+                  project,
+                  page,
+                  options,
+                  childContext(variant.props, options.mode),
+                  resolveAssetUrl,
+                  variantChildPrefix(prefix, node, variant.variantId),
+                  depth + 1,
+                )}
+              </Fragment>
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   const scroll =
     firstInteraction(node.interactions, "scroll") ??
@@ -444,6 +519,10 @@ function renderComponentInstance(
         ...(resolved.root.interactions ?? []),
       ])}
       {...overlayTriggerAttributes([
+        ...(node.interactions ?? []),
+        ...(resolved.root.interactions ?? []),
+      ])}
+      {...setVariantAttributes([
         ...(node.interactions ?? []),
         ...(resolved.root.interactions ?? []),
       ])}
@@ -572,6 +651,14 @@ export function renderNode(node: SceneNode, project: Project, options: RenderOpt
  */
 export function PageView({ project, page, options }: PageViewProps): ReactElement {
   const resolveAssetUrl = createAssetUrlResolver(project, options);
+  const setVariantTargets =
+    options.mode === "editor" || options.setVariantTargets
+      ? options.setVariantTargets
+      : collectSetVariantTargets(project, page);
+  const renderOptions =
+    setVariantTargets && setVariantTargets.size > 0
+      ? { ...options, setVariantTargets }
+      : options;
   const fillStyles = resolveFillStyles(page.background, resolveAssetUrl);
   const pageStyle: CSSProperties | undefined =
     options.mode === "editor"
@@ -586,7 +673,7 @@ export function PageView({ project, page, options }: PageViewProps): ReactElemen
         page.root,
         project,
         page,
-        options,
+        renderOptions,
         { parentLayout: "root", renderMode: options.mode },
         resolveAssetUrl,
         "",
