@@ -2625,6 +2625,12 @@ export function Canvas() {
       return;
     }
     if (node.type !== "text") return;
+    // A bound text layer inside a collection list repeats per item; edit the
+    // item's value in the CMS workspace instead of ambiguously targeting one row.
+    if (node.cmsBinding && nodeElement.closest("[data-wfm-cms-item]")) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     const caret = caretOffsetAtPoint(nodeElement, event.clientX, event.clientY);
     if (caret === undefined) {

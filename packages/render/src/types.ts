@@ -65,6 +65,8 @@ export interface StyleContext {
    * editor behavior when omitted.
    */
   renderMode?: RenderMode;
+  /** Collection item a repeated list subtree resolves bindings against. */
+  cmsItemId?: CollectionItemId | null;
 }
 
 export interface StyleResolver {

@@ -1,6 +1,7 @@
 import type {
   BoxProps,
   CodeComponentNode,
+  CollectionItemId,
   Interaction,
   ComponentInstanceNode,
   ImageContent,
@@ -13,7 +14,7 @@ import type {
 import { resolveNodeProps } from "@webfm/model";
 import { type CSSProperties, Fragment, type ReactElement, type ReactNode } from "react";
 import { createAssetUrlResolver } from "./assets";
-import { resolveCmsImage, resolveCmsText } from "./cms";
+import { resolveCmsImage, resolveCmsListItems, resolveCmsText } from "./cms";
 import {
   applySlotContents,
   collectSetVariantTargets,
@@ -75,13 +76,18 @@ function variantChildPrefix(prefix: string, node: SceneNode, variantId: string):
 }
 
 /** Editor attributes; Preview inspect mode opts publish markup into them. */
-function nodeDataAttributes(node: SceneNode, options: RenderOptions): Record<string, string> {
+function nodeDataAttributes(
+  node: SceneNode,
+  options: RenderOptions,
+  cmsItemId?: string | null,
+): Record<string, string> {
   if (options.mode !== "editor" && !options.inspect) return {};
   return {
     "data-node-id": node.id,
     "data-node-type": node.type,
     "data-node-name": node.name,
     "data-node-locked": node.locked ? "true" : "false",
+    ...(cmsItemId ? { "data-wfm-cms-item": cmsItemId } : {}),
   };
 }
 
@@ -135,11 +141,16 @@ function resolveImageSource(image: ImageContent, resolveAssetUrl: AssetUrlResolv
   return image.src.trim() ? image.src : null;
 }
 
-function childContext(props: BoxProps, renderMode: RenderMode): StyleContext {
+function childContext(
+  props: BoxProps,
+  renderMode: RenderMode,
+  cmsItemId?: CollectionItemId | null,
+): StyleContext {
   return {
     parentLayout: props.layout.mode,
     parentDirection: props.layout.direction,
     renderMode,
+    ...(cmsItemId ? { cmsItemId } : {}),
   };
 }
 
@@ -202,25 +213,32 @@ function renderFrame(
     overlayChildren.length > 0
       ? node.children.filter((child) => !child.overlay)
       : node.children;
+  const listItems = node.cmsList ? resolveCmsListItems(project, node.cmsList) : null;
+  const inheritedItem = context.cmsItemId ?? null;
+  const childEntries = listItems
+    ? flowChildren.flatMap((child) =>
+        listItems.map((item) => ({ child, itemId: item.id })),
+      )
+    : flowChildren.map((child) => ({ child, itemId: inheritedItem }));
   return (
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options)}
+      {...nodeDataAttributes(node, options, context.cmsItemId)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
       {...overlayTriggerAttributes(node.interactions)}
       {...setVariantAttributes(node.interactions)}
     >
-      {flowChildren.map((child) => (
-        <Fragment key={child.id}>
+      {childEntries.map(({ child, itemId }) => (
+        <Fragment key={`${child.id}:${itemId ?? ""}`}>
           {renderNodeInternal(
             child,
             project,
             page,
             options,
-            childContext(props, options.mode),
+            childContext(props, options.mode, itemId),
             resolveAssetUrl,
             prefix,
             depth,
@@ -273,7 +291,9 @@ function renderText(
 ): ReactElement {
   const editor = options.mode === "editor";
   const editing = editor && options.editingNodeId === node.id;
-  const bound = page ? resolveCmsText(project, page, node, options.cmsItemId) : null;
+  const bound = page
+    ? resolveCmsText(project, page, node, context.cmsItemId ?? options.cmsItemId)
+    : null;
   const content = bound ?? props.text.content;
   return (
     <div
@@ -288,7 +308,7 @@ function renderText(
             }
           : undefined
       }
-      {...nodeDataAttributes(node, options)}
+      {...nodeDataAttributes(node, options, context.cmsItemId)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
@@ -317,14 +337,16 @@ function renderImage(
 ): ReactElement {
   const editor = options.mode === "editor";
   // A CMS image replaces the asset source but keeps the authored fit and alt.
-  const cmsImage = page ? resolveCmsImage(project, page, node, options.cmsItemId) : null;
+  const cmsImage = page
+    ? resolveCmsImage(project, page, node, context.cmsItemId ?? options.cmsItemId)
+    : null;
   const image = cmsImage ? { ...props.image, assetId: cmsImage.assetId, src: "" } : props.image;
   const src = resolveImageSource(image, resolveAssetUrl);
   return (
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options)}
+      {...nodeDataAttributes(node, options, context.cmsItemId)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
@@ -368,7 +390,7 @@ function renderCodeComponent(
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(props, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options)}
+      {...nodeDataAttributes(node, options, context.cmsItemId)}
       {...scrollDataAttributes(node)}
       {...pointerDataAttributes(node.interactions)}
       {...conditionDataAttributes(node.interactions)}
@@ -423,7 +445,7 @@ function renderComponentInstance(
       <div
         className={classNameFor(prefix, node)}
         style={placeholder}
-        {...nodeDataAttributes(node, options)}
+        {...nodeDataAttributes(node, options, context.cmsItemId)}
         {...scrollHookAttributes(scroll)}
         {...pointerDataAttributes([
           ...(node.interactions ?? []),
@@ -471,7 +493,7 @@ function renderComponentInstance(
       <div
         className={classNameFor(prefix, node)}
         data-wfm-variant-target={node.id}
-        {...nodeDataAttributes(node, options)}
+        {...nodeDataAttributes(node, options, context.cmsItemId)}
         {...scrollDataAttributes(node)}
         {...pointerDataAttributes(node.interactions)}
         {...conditionDataAttributes(node.interactions)}
@@ -494,7 +516,7 @@ function renderComponentInstance(
                   project,
                   page,
                   options,
-                  childContext(variant.props, options.mode),
+                  childContext(variant.props, options.mode, context.cmsItemId),
                   resolveAssetUrl,
                   variantChildPrefix(prefix, node, variant.variantId),
                   depth + 1,
@@ -516,7 +538,7 @@ function renderComponentInstance(
     <div
       className={classNameFor(prefix, node)}
       style={editor ? resolveBoxStyles(mergedProps, context, resolveAssetUrl) : undefined}
-      {...nodeDataAttributes(node, options)}
+      {...nodeDataAttributes(node, options, context.cmsItemId)}
       {...scrollHookAttributes(scroll)}
       {...pointerDataAttributes([
         ...(node.interactions ?? []),
@@ -542,7 +564,7 @@ function renderComponentInstance(
             project,
             page,
             options,
-            childContext(mergedProps, options.mode),
+            childContext(mergedProps, options.mode, context.cmsItemId),
             resolveAssetUrl,
             childPrefix,
             depth + 1,

@@ -30,6 +30,7 @@ import {
   type ColorStyle,
   type ColorStyleId,
   type CmsBinding,
+  type CmsListSettings,
   type CodeComponentId,
   type CodeComponentPropValue,
   type CodePropertyControl,
@@ -116,6 +117,7 @@ import {
   syncComponentInstance as syncComponentInstanceOperation,
   setInstanceSlotContent as setInstanceSlotContentOperation,
   setNodeCmsBinding as setNodeCmsBindingOperation,
+  setNodeCmsList as setNodeCmsListOperation,
   setNodeLocked,
   setNodeOverlay as setNodeOverlayOperation,
   setNodeSlot as setNodeSlotOperation,
@@ -253,6 +255,8 @@ export interface ProjectStoreState {
   toggleVisibility(nodeId: NodeId): void;
   /** Marks a page-root layer as an overlay, or clears the flag. */
   setNodeOverlay(nodeId: NodeId, settings: OverlaySettings | null): void;
+  /** Marks a frame as a collection list/repeater, or clears it. */
+  setNodeCmsList(nodeId: NodeId, settings: CmsListSettings | null): void;
   /** Turns a frame in the active component into a named slot; returns the name. */
   makeSlot(nodeId: NodeId): string | null;
   /** Renames a slot across every variant and migrates instance content. */
@@ -1247,6 +1251,14 @@ export function createProjectStore(deps: ProjectStoreDeps = {}): ProjectStore {
         if (!scene) return;
         applyRecipe(settings ? "Set overlay" : "Remove overlay", (draft) => {
           setNodeOverlayOperation(draft, withTarget(scene.target, { nodeId }), settings);
+        });
+      },
+
+      setNodeCmsList(nodeId, settings) {
+        const scene = currentScene();
+        if (!scene) return;
+        applyRecipe(settings ? "Set collection list" : "Remove collection list", (draft) => {
+          setNodeCmsListOperation(draft, withTarget(scene.target, { nodeId }), settings);
         });
       },
 

@@ -2748,6 +2748,37 @@ export function setNodeCmsBinding(
   node.cmsBinding = { collectionId: binding.collectionId, fieldId: binding.fieldId };
 }
 
+/** Marks a frame as a collection list, or clears the marker. */
+export function setNodeCmsList(
+  draft: Draft<Project>,
+  location: NodeLocation,
+  settings: { collectionId: CollectionId; limit?: number | null } | null,
+): void {
+  const node = getTargetNodeOrThrow(draft, location, location.nodeId);
+  if (node.type !== "frame") {
+    throw new Error(
+      `Node "${location.nodeId}" is a ${node.type}; collection lists must be frames.`,
+    );
+  }
+  if (settings === null) {
+    delete node.cmsList;
+    return;
+  }
+  collectionOrThrow(draft, settings.collectionId);
+  if (settings.limit !== undefined && settings.limit !== null) {
+    if (!Number.isFinite(settings.limit) || settings.limit < 1) {
+      throw new Error("Collection list limit must be a positive number.");
+    }
+  }
+  node.cmsList = {
+    collectionId: settings.collectionId,
+    limit:
+      settings.limit === undefined || settings.limit === null
+        ? null
+        : Math.trunc(settings.limit),
+  };
+}
+
 export interface AddCollectionPageOptions {
   collectionId: CollectionId;
   name?: string;

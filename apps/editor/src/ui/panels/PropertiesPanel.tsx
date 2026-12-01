@@ -18,6 +18,7 @@ import {
   type BoxProps,
   type Breakpoint,
   type BreakpointId,
+  type CmsListSettings,
   type CodeComponentNode,
   type CodeComponentPropValue,
   type CodePropertyControl,
@@ -3340,6 +3341,91 @@ function InstancePropertyRow({
   );
 }
 
+/** The collection a selected layer binds against, from its nearest list ancestor. */
+function nearestListCollection(
+  project: Project,
+  root: SceneNode,
+  nodeId: NodeId,
+): Collection | null {
+  let parent = findParent(root, nodeId);
+  while (parent) {
+    if (parent.type === "frame" && parent.cmsList) {
+      const { collectionId } = parent.cmsList;
+      return (
+        project.collections.find(
+          (collection) => collection.id === collectionId,
+        ) ?? null
+      );
+    }
+    parent = findParent(root, parent.id);
+  }
+  return null;
+}
+
+/** Turns a frame into a collection list/repeater and edits its limit. */
+function CollectionListSection({ node, project }: { node: FrameNode; project: Project }) {
+  const setNodeCmsList = useProjectStore((state) => state.setNodeCmsList);
+  if (project.collections.length === 0) return null;
+  const list = node.cmsList ?? null;
+  const limit = list?.limit ?? 0;
+  const write = (patch: Partial<CmsListSettings>): void => {
+    if (!list) return;
+    setNodeCmsList(node.id, { ...list, ...patch });
+  };
+
+  return (
+    <Section title="Collection list" showAdd={false}>
+      <div className="wfm-row">
+        <span className="wfm-row__label">Collection</span>
+        <select
+          className="wfm-select wfm-row__grow"
+          aria-label="Collection list collection"
+          value={list?.collectionId ?? ""}
+          onChange={(event) => {
+            const collectionId = event.target.value;
+            setNodeCmsList(
+              node.id,
+              collectionId ? { collectionId, limit: list?.limit ?? null } : null,
+            );
+          }}
+        >
+          <option value="">None</option>
+          {project.collections.map((collection) => (
+            <option key={collection.id} value={collection.id}>
+              {collection.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {list ? (
+        <>
+          <div className="wfm-row">
+            <span className="wfm-row__label">Limit</span>
+            <NumberField
+              value={limit}
+              onCommit={(nextLimit) =>
+                write({ limit: nextLimit > 0 ? Math.trunc(nextLimit) : null })
+              }
+              ariaLabel="Collection list limit"
+              min={0}
+              max={1000}
+            />
+            <span className="wfm-pp__unit">0 = all</span>
+          </div>
+          <p className="wfm-pp__note">
+            Children repeat once per item in collection order. Bind text and image
+            layers in the subtree to this collection's fields.
+          </p>
+        </>
+      ) : (
+        <p className="wfm-pp__note">
+          Choose a collection to repeat this frame's children once per item.
+        </p>
+      )}
+    </Section>
+  );
+}
+
 /**
  * Marks a frame in a component as a named slot. Instances show the master's
  * default children until they add their own content, which replaces them.
@@ -5056,6 +5142,9 @@ function NodeInspector({
         <ImageSection node={node} project={project} breakpointId={breakpointId} />
       ) : null}
       <LayoutSection nodeId={node.id} layout={box.layout} />
+      {node.type === "frame" ? (
+        <CollectionListSection node={node} project={project} />
+      ) : null}
       <TypographySection
         node={node}
         breakpointId={breakpointId}
@@ -5095,12 +5184,18 @@ export function PropertiesPanel() {
 
   const selectedId = selection[0];
   const node = selectedId ? findNode(scene.root, selectedId) : null;
-  const cmsCollection =
+  const pageCollection =
     scene.kind === "page" && scene.page?.collectionId
       ? (project.collections.find(
           (candidate) => candidate.id === scene.page?.collectionId,
         ) ?? null)
       : null;
+  // A layer inside a collection list binds against the list's collection even
+  // when it sits on an ordinary page.
+  const listCollection = selectedId
+    ? nearestListCollection(project, scene.root, selectedId)
+    : null;
+  const cmsCollection = listCollection ?? pageCollection;
 
   if (!node) {
     if (scene.kind === "component" && scene.component && scene.variant) {

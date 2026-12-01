@@ -1,4 +1,5 @@
 import type {
+  CmsListSettings,
   Collection,
   CollectionItem,
   CollectionItemId,
@@ -15,6 +16,39 @@ function collectionFor(
 ): Collection | null {
   if (!page.collectionId || page.collectionId !== collectionId) return null;
   return project.collections.find((collection) => collection.id === collectionId) ?? null;
+}
+
+/**
+ * A binding resolves against an explicitly supplied item (a collection-list
+ * row) even when the page itself belongs to another collection. Without an
+ * item the page must be that collection's dynamic template.
+ */
+function collectionForBinding(
+  project: Project,
+  page: Page,
+  collectionId: string,
+  itemId: CollectionItemId | null | undefined,
+): Collection | null {
+  if (itemId === undefined || itemId === null) {
+    return collectionFor(project, page, collectionId);
+  }
+  return project.collections.find((collection) => collection.id === collectionId) ?? null;
+}
+
+/** Items rendered by a collection list frame, in collection order. */
+export function resolveCmsListItems(
+  project: Project,
+  settings: CmsListSettings,
+): CollectionItem[] {
+  const collection = project.collections.find(
+    (candidate) => candidate.id === settings.collectionId,
+  );
+  if (!collection) return [];
+  const limit =
+    settings.limit === undefined || settings.limit === null
+      ? collection.items.length
+      : Math.min(collection.items.length, Math.max(0, Math.trunc(settings.limit)));
+  return collection.items.slice(0, limit);
 }
 
 /**
@@ -78,11 +112,14 @@ export function resolveCmsText(
 ): string | null {
   const binding = node.cmsBinding;
   if (!binding) return null;
-  const collection = collectionFor(project, page, binding.collectionId);
+  const collection = collectionForBinding(project, page, binding.collectionId, itemId);
   if (!collection) return null;
   const field = collection.fields.find((candidate) => candidate.id === binding.fieldId);
   if (!field || field.type === "image") return null;
-  const item = resolveCmsItem(project, page, itemId);
+  const item =
+    itemId === undefined || itemId === null
+      ? resolveCmsItem(project, page)
+      : (collection.items.find((candidate) => candidate.id === itemId) ?? null);
   if (!item) return null;
   const value = item.values[binding.fieldId];
   if (field.type === "reference") {
@@ -111,11 +148,14 @@ export function resolveCmsImage(
 ): { assetId: string } | null {
   const binding = node.cmsBinding;
   if (!binding) return null;
-  const collection = collectionFor(project, page, binding.collectionId);
+  const collection = collectionForBinding(project, page, binding.collectionId, itemId);
   if (!collection) return null;
   const field = collection.fields.find((candidate) => candidate.id === binding.fieldId);
   if (!field || field.type !== "image") return null;
-  const item = resolveCmsItem(project, page, itemId);
+  const item =
+    itemId === undefined || itemId === null
+      ? resolveCmsItem(project, page)
+      : (collection.items.find((candidate) => candidate.id === itemId) ?? null);
   if (!item) return null;
   const value = item.values[binding.fieldId];
   if (typeof value !== "string" || value.length === 0) return null;

@@ -338,9 +338,21 @@ export interface NodeBase<P> {
   cmsBinding?: CmsBinding | null;
 }
 
+/**
+ * Repeats a frame's children once per item of a collection. CMS bindings in
+ * the repeated subtree resolve against each item instead of the page item.
+ */
+export interface CmsListSettings {
+  collectionId: CollectionId;
+  /** Maximum items rendered; null/absent means every item. */
+  limit?: number | null;
+}
+
 export interface FrameNode extends NodeBase<BoxProps> {
   type: "frame";
   children: SceneNode[];
+  /** Marks this frame as a collection list/repeater. */
+  cmsList?: CmsListSettings | null;
   /**
    * Marks this frame as a named slot inside a component. Instances replace the
    * slot's children with their own content keyed by this name. Names are unique
